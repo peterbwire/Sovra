@@ -11972,3 +11972,17 @@ acceptance but failed developer-tools packaging: VSIX source verification found
 extension/readme.md differed from the expected source. Source-identity checks
 remain intact; that independent packaging issue is still open and is not closed
 by these Linux server-driver tests.
+
+## 2026-11-29: preserve README identity in Windows VSIX packaging
+
+Reproduce VSIX README source mismatch with the exact pinned VSCE 3.6.2 packager:
+default packaging rewrites relative links, while the documented
+no-rewrite-relative-links option preserves bytes and passes the unchanged source
+verifier. CI omitted that option; align its package command with the documented
+command. Use absolute repository documentation links in the extension README so
+links also work outside the checkout. Add admission regressions requiring exact
+README bytes for LF and CRLF and refusing URL/line-ending transformations even
+with valid ZIP CRCs. Package actual LF and Windows-style CRLF fixtures, and run
+installed developer-tools acceptance against the corrected actual VSIX. Source
+identity/path/size/CRC checks are not weakened. Fresh Windows-hosted packaging
+execution remains a separate acceptance gate.

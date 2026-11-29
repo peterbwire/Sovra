@@ -118,7 +118,8 @@ jobs:
           $vsix = Join-Path $PWD 'target\ide\sovra-language.vsix'
           Push-Location toolchain\ide
           try {
-            npx --yes @vscode/vsce@3.6.2 package --no-dependencies --out $vsix
+            # VSIX admission compares source bytes, including the README.
+            npx --yes @vscode/vsce@3.6.2 package --no-dependencies --no-rewrite-relative-links --out $vsix
             if ($LASTEXITCODE -ne 0) { throw 'VS Code extension packaging failed' }
           } finally { Pop-Location }
           .\scripts\build-windows-toolchain.ps1 -IdeExtension $vsix

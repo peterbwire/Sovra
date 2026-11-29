@@ -30,4 +30,19 @@ for (const invalid of [
 ]) assert.throws(() => verifyIdeVsix(invalid, expected, ide));
 const damaged = zip(entries); damaged[damaged.indexOf(Buffer.from('<Types/>'))] ^= 1;
 assert.throws(() => verifyIdeVsix(damaged, expected, ide));
+// Markdown transformations must not bypass exact source identity, including on Windows.
+for (const newline of ['\n', '\r\n']) {
+    const readme = `# Sovra${newline}[Docs](../../docs/reference/data-host-v3.md)${newline}`;
+    const withReadme = [...entries, ['extension/readme.md', readme]];
+    const exact = new Map(expected);
+    exact.set('extension/readme.md', Buffer.from(readme));
+    verifyIdeVsix(zip(withReadme), exact, ide);
+    for (const changed of [
+        readme.replace('../../docs/', 'https://github.com/peterbwire/Sovra/blob/main/docs/'),
+        readme.replaceAll(newline, newline === '\n' ? '\r\n' : '\n'),
+    ]) {
+        assert.throws(() => verifyIdeVsix(zip([...entries, ['extension/readme.md', changed]]), exact, ide),
+            /VSIX differs from current source: extension\/readme\.md/);
+    }
+}
 console.log('VSIX admission: exact source, identity, duplicate/path/missing members, corruption, size limits and malformed directory passed.');
