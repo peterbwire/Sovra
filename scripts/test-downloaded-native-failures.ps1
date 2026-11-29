@@ -37,3 +37,6 @@ try {
     }
     if (Test-Path -LiteralPath $resolved) { Remove-Item -LiteralPath $resolved -Recurse -Force }
 }
+
+# Expected negative native calls may leave a nonzero status; assertions and cleanup passed.
+exit 0

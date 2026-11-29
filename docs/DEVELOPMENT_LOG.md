@@ -12018,3 +12018,20 @@ main/tag runs use unique run IDs and cannot cancel one another. Preserve all job
 permission and environment definitions. Cancellation is not a passing report, and
 this change does not retroactively cancel runs created by older workflow versions.
 Fresh observed Windows acceptance remains required.
+
+## 2026-11-29: combined qualification and accurate native-harness exit status
+
+Frozen-source G14 qualification at 88a0e64 passed 783 Rust tests and all 14 stages,
+with an independently recomputed unchanged source fingerprint. All 18 runner
+regressions and separate VSIX regressions passed. Retain the original source
+scope and report 20261129T083210.809958Z.
+
+Hosted run 46242023500 at dc1c1dc passed Windows Rust/formatter/build-install and
+downloaded-toolchain acceptance, plus macOS/Ubuntu and G13/G14 Linux profiles.
+The downloaded-native report itself records success/error null, but its wrapper
+leaks the nonzero exit code from an intentional corrupt-state rejection. Add
+explicit success exits after finally cleanup to both positive and negative
+command-line harnesses. Assertions, damaged-archive refusal and cleanup failures
+still throw; Task Manager application behavior is unchanged. PowerShell is not
+available locally, so fresh Windows harness execution remains required. No clean-
+machine, Windows network-runtime or production-server gate is inferred.

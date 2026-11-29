@@ -133,6 +133,30 @@ command path. Its follow-up selects the first executable in PATH order; fresh
 Windows packaging execution remains required. Local compile checking never
 establishes Windows runtime acceptance or production G14 completion.
 
+## Combined follow-up evidence (2026-11-29)
+
+Revision `88a0e64a4bca5132eb47c3f81abff272db067344` passed 783 Rust tests and
+all 14 stages, including Windows compile checking. All 18 runner regressions
+and separate VSIX admission regressions passed. The retained report is
+`target/checked-evidence/g14-qualification/20261129T083210.809958Z/`.
+The fingerprint was independently recomputed after completion and matched both
+report hashes: `faf6ea1ce4d91432b7acab32e1749fac9e0c8995d758597c76d3d158f560a9f1`.
+This consolidates drain controls, the actual shutdown driver and the current
+process/verifier regressions. Later harness/documentation changes do not alter
+that qualified revision.
+
+[Hosted run 46242023500](https://github.com/peterbwire/Sovra/actions/runs/46242023500)
+at `dc1c1dcea4cdff63eeaf00b1c2c3cab9ce1f6723` passed the complete Windows
+Rust/formatter/build-install job, the downloaded Windows toolchain job, macOS/
+Ubuntu checks and both supported G13/G14 Linux profiles. Its downloaded-native
+application report records success with developer tools absent from PATH, but
+that job failed because the PowerShell wrapper inherited an intentional negative
+native exit status. The follow-up explicitly exits zero only after all assertions
+and finally cleanup complete; failure paths still throw. Fresh Windows execution
+of that harness fix remains required. The report keeps clean-machine qualification
+false; passing these jobs does not establish Windows network runtime support or
+production G14 completion.
+
 ## Completion boundaries
 
 Implemented and locally qualified behavior covers the documented restricted
