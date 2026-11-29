@@ -213,3 +213,27 @@ callbacks are not preemptible. Read-only drain snapshots still do not expire
 owners. Existing connection deadlines and HTTP quotas are never reset. Tests
 cover duration caps, shortening/non-extension, preclaim cancellation, socket EOF,
 checked-source calls, real verifier reaping and cleanup-error precedence.
+
+## Scope-owned supervisor stop notification (2026-11-29)
+
+Trusted Rust callers may clone `NetworkHostV4::stop_handle()` and call
+`NetworkStopHandleV4::request_stop()` from a supervisor thread. The handle owns
+only an atomic sticky notification for that host instance. Repeated calls are
+idempotent; no reset exists. A retained handle after host destruction cannot
+address a new scope. It contains no listener/stream token or credentials.
+
+`NetworkHostV4::stop_requested()` and strict
+`{"version":4,"op":"net.stop_requested"}` return the observed Boolean. The
+versioned request accepts no additional fields and checks fatal cancellation
+before observation. Notification/observation never close listeners, poll or
+expire work, begin drain, modify a grace deadline, or cancel the VM. The
+execution thread must explicitly observe the request and drive existing drain
+operations while accepted work progresses. Another scope remains independent.
+
+This is a trusted embedding foundation. No OS handler is installed, no
+async-signal-safety guarantee is made, no CLI signal selector is provided, and
+the example does not yet consume the notification. Source cannot request or
+clear the supervisor flag. CLI/native policies do not embed a stop capability;
+normal constructed hosts report false unless their trusted owner requests stop.
+Signal integration and the operator-driven source loop remain planned under the
+[lifecycle plan](../design/G14_SERVER_LIFECYCLE_PLAN.md).

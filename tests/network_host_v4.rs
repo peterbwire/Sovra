@@ -971,3 +971,92 @@ fn checked_sovra_can_drive_timed_drain_completion() {
     assert_eq!(out.value().payload().unwrap().as_str(), Some("true"));
     drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
 }
+
+#[test]
+fn supervisor_stop_is_sticky_thread_safe_and_scope_local_without_implicit_cleanup() {
+    let mut h = host();
+    let other = host();
+    let (_, port) = listener(&mut h);
+    let stop = h.stop_handle();
+    assert!(!h.stop_requested());
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.stop_requested"}"#).unwrap(),
+        JsonValue::Bool(false)
+    );
+    std::thread::spawn(move || {
+        stop.request_stop();
+        stop.request_stop();
+    })
+    .join()
+    .unwrap();
+    assert!(h.stop_requested());
+    assert!(!other.stop_requested());
+    assert!(!h.is_draining());
+    assert_eq!(h.usage(), (1, 0));
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.stop_requested"}"#).unwrap(),
+        JsonValue::Bool(true)
+    );
+    let stale = h.stop_handle();
+    h.begin_drain_with_timeout(0).unwrap();
+    assert!(h.poll_drain().unwrap());
+    assert!(h.stop_requested());
+    drop(h);
+    stale.request_stop();
+    assert!(!other.stop_requested());
+    assert!(!host().stop_requested());
+    drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+}
+#[test]
+fn stop_observation_preserves_schema_and_fatal_checkpoint_errors() {
+    let mut h = host();
+    h.stop_handle().request_stop();
+    for malformed in [
+        r#"{"version":4,"op":"net.stop_requested","handle":1}"#,
+        r#"{"version":3,"op":"net.stop_requested"}"#,
+    ] {
+        assert_eq!(call(&mut h, malformed).unwrap_err().code, "input");
+    }
+    let duplicate = JsonValue::Object(vec![
+        ("version".into(), JsonValue::Int(4)),
+        ("op".into(), JsonValue::String("net.stop_requested".into())),
+        ("op".into(), JsonValue::String("net.stop_requested".into())),
+    ]);
+    assert_eq!(
+        h.call(&duplicate, || Ok::<_, ()>(()))
+            .unwrap()
+            .unwrap_err()
+            .code,
+        "input"
+    );
+    assert_eq!(
+        h.call(
+            &request(r#"{"version":4,"op":"net.stop_requested"}"#),
+            || Err("fatal")
+        )
+        .unwrap_err(),
+        "fatal"
+    );
+    assert!(h.stop_requested());
+    assert!(!h.is_draining());
+}
+#[test]
+fn checked_sovra_observes_supervisor_stop_without_automatic_drain() {
+    for requested in [false, true] {
+        let h = host();
+        if requested {
+            h.stop_handle().request_stop();
+        }
+        let source = r#"fn main()->std::Result<String,std::Error>{
+            let query=std::json_parse("{\"version\":4,\"op\":\"net.stop_requested\"}")?;
+            let stopped=std::host_call(query)?;
+            return std::json_stringify(stopped);
+        }"#;
+        let out = execute(source, h).unwrap();
+        assert_eq!(out.value().enum_tag(), Some(0));
+        assert_eq!(
+            out.value().payload().unwrap().as_str(),
+            Some(if requested { "true" } else { "false" })
+        );
+    }
+}

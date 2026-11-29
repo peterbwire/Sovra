@@ -6,7 +6,10 @@ use super::{
 use crate::compiler::execution::MaterializationLimits;
 use std::{
     collections::BTreeMap,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        Arc,
+    },
 };
 fn error(code: &'static str, message: &'static str) -> HostError {
     HostError {
@@ -50,11 +53,24 @@ enum Owner {
     PendingHead(Box<super::http_exchange_v4::PendingHead>),
     PendingBody(Box<super::http_exchange_v4::PendingBody>),
 }
+/// Trusted supervisor capability to request cooperative stop in one network scope.
+/// Clones share a sticky flag, not sockets or authority to execute/clean up work.
+/// No OS signal handlers are installed; callers choose their own supervisor.
+#[derive(Clone, Debug)]
+pub struct NetworkStopHandleV4(Arc<AtomicBool>);
+impl NetworkStopHandleV4 {
+    /// Request graceful stop. Repeated requests are idempotent and cannot reset it.
+    /// This only stores a flag; the execution thread must observe it and drive drain.
+    pub fn request_stop(&self) {
+        self.0.store(true, Ordering::Release);
+    }
+}
 /// Mutable trusted execution scope. Tokens alias one owner and never duplicate sockets.
 /// Closing invalidates all token aliases; tokens are never reused in this process.
 #[derive(Debug)]
 pub struct NetworkHostV4 {
     network: LoopbackNetwork,
+    stop: NetworkStopHandleV4,
     draining: bool,
     drain_deadline: Option<std::time::Instant>,
     owners: BTreeMap<i64, Owner>,
@@ -69,6 +85,7 @@ impl NetworkHostV4 {
     pub fn new(limits: NetworkLimits) -> Result<Self, HostError> {
         Ok(Self {
             network: LoopbackNetwork::new(limits)?,
+            stop: NetworkStopHandleV4(Arc::new(AtomicBool::new(false))),
             draining: false,
             drain_deadline: None,
             owners: BTreeMap::new(),
@@ -78,6 +95,14 @@ impl NetworkHostV4 {
             http_verifier: None,
             http_admission: None,
         })
+    }
+    /// Obtain a supervisor capability bound only to this execution scope.
+    pub fn stop_handle(&self) -> NetworkStopHandleV4 {
+        self.stop.clone()
+    }
+    /// Observe a sticky stop request without changing owners, deadlines or admission.
+    pub fn stop_requested(&self) -> bool {
+        self.stop.0.load(Ordering::Acquire)
     }
     /// Permanently stop listener admission in this execution scope.
     /// Existing streams retain their original deadlines and may finish normally.
@@ -221,9 +246,11 @@ impl NetworkHostV4 {
             let allowed: &[&str] = match op {
                 "net.listen" => &["version", "op", "port"],
                 "net.drain_for" => &["version", "op", "milliseconds"],
-                "net.yield" | "net.drain" | "net.drain_remaining" | "net.poll_drain" => {
-                    &["version", "op"]
-                }
+                "net.yield"
+                | "net.drain"
+                | "net.drain_remaining"
+                | "net.poll_drain"
+                | "net.stop_requested" => &["version", "op"],
                 "net.port" | "net.accept" | "net.try_accept" | "net.close" | "http.receive"
                 | "http.poll_head" | "http.poll_body" | "http.poll_response" => {
                     &["version", "op", "handle"]
@@ -256,6 +283,9 @@ impl NetworkHostV4 {
             Ok(op) => op,
             Err(e) => return Ok(Err(e)),
         };
+        if op == "net.stop_requested" {
+            return Ok(Ok(J::Bool(self.stop_requested())));
+        }
         if op == "net.drain_for" {
             let milliseconds = match get("milliseconds") {
                 Ok(J::Int(n)) if *n >= 0 => *n as u64,

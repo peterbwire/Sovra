@@ -683,7 +683,7 @@ pub use http_request_v4::{
 mod data_host_policy;
 pub use data_host_policy::DataHostPolicy;
 mod network_host_v4;
-pub use network_host_v4::NetworkHostV4;
+pub use network_host_v4::{NetworkHostV4, NetworkStopHandleV4};
 mod network_v4;
 pub use network_v4::{
     LoopbackListener, LoopbackNetwork, LoopbackStream, NetworkLimits, NetworkRead,

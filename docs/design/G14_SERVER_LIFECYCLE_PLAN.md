@@ -71,3 +71,12 @@ unsupported integrations explicitly; Windows compilation alone is insufficient.
 These checks do not close readiness-driven scheduling, streaming, TLS, remote
 binding, credential lifecycle, clean-machine distribution or additional-platform
 runtime gates. Production server support remains partial.
+
+## Implemented notification prerequisite (2026-11-29)
+
+`NetworkStopHandleV4` now provides a scope-owned sticky trusted supervisor flag,
+with read-only `net.stop_requested` observation through checked source. Tests
+cover cross-thread notification, scope/stale-handle isolation, strict schema,
+fatal callback precedence and absence of implicit drain. This implements the
+notification boundary only. Source-loop integration, outcome reporting,
+CLI/native lifecycle selection and actual OS-signal acceptance remain open.

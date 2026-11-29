@@ -12126,3 +12126,17 @@ finite-count entry points and make platform integration explicit. This is planne
 design and acceptance criteria, not implemented signal handling or production
 completion. Split this gate out of the broad production-controls checklist so
 future work has a concrete finish condition. Documentation targets pass.
+
+## 2026-11-29: scope-owned cooperative supervisor stop prerequisite
+
+Add exported NetworkStopHandleV4 with an idempotent cross-thread atomic stop
+request bound to one NetworkHostV4. Expose read-only stop_requested and strict
+version-four net.stop_requested, retaining fatal checkpoint precedence. Request
+and observation do not close owners, begin drain, reset deadlines or cancel the
+VM. Source cannot set/reset the flag; stale retained handles cannot target new
+scopes. This is a trusted embedding prerequisite, not OS signal handling or an
+operator-driven example loop. All 26 network-host tests pass, including actual
+checked-source true/false observation, scope/thread/stale isolation and schema
+refusal. Strict all-target/all-feature Clippy, exact Rust 1.74 all-target checking,
+formatting and documentation targets pass. CLI/native signal selection, source
+loop integration and the remaining lifecycle acceptance plan stay open.
