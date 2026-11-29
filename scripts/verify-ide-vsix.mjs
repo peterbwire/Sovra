@@ -49,7 +49,13 @@ export function verifyIdeVsix(bytes, expected, ide) {
             if (descriptor + 12 > directoryStart || bytes.readUInt32LE(descriptor) !== crc
                 || bytes.readUInt32LE(descriptor + 4) !== compressed || bytes.readUInt32LE(descriptor + 8) !== size) throw new Error('VSIX data descriptor differs from directory');
         }
-        const data = method === 0 ? bytes.subarray(start, start + compressed) : inflateRawSync(bytes.subarray(start, start + compressed), { maxOutputLength: 1024 * 1024 });
+        let data;
+        if (method === 0) data = bytes.subarray(start, start + compressed);
+        else {
+            const decoded = inflateRawSync(bytes.subarray(start, start + compressed), { maxOutputLength: 1024 * 1024, info: true });
+            if (decoded.engine.bytesWritten !== compressed) throw new Error('VSIX compressed payload has trailing bytes');
+            data = decoded.buffer;
+        }
         if (data.length !== size || crc32(data) !== bytes.readUInt32LE(cursor + 16) || (expected.has(name) && !data.equals(expected.get(name)))) throw new Error(`VSIX differs from current source: ${name}`);
         if (name === 'extension.vsixmanifest') {
             const xml = data.toString('utf8');

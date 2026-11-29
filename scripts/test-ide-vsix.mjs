@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
+import { deflateRawSync } from 'node:zlib';
 import { verifyIdeVsix, crc32 } from './verify-ide-vsix.mjs';
 
 assert.equal(crc32(Buffer.from('123456789')), 0xcbf43926);
-function zip(entries, descriptorStyle = null) {
+function zip(entries, descriptorStyle = null, deflated = false, trailing = Buffer.alloc(0)) {
     const local = [], central = []; let offset = 0;
     for (const [name, text] of entries) {
         const file = Buffer.from(name), data = Buffer.from(text), crc = crc32(data);
+        const packed = deflated ? Buffer.concat([deflateRawSync(data), name === 'extension/package.json' ? trailing : Buffer.alloc(0)]) : data;
         const header = Buffer.alloc(30); header.writeUInt32LE(0x04034b50); header.writeUInt16LE(20, 4);
-        header.writeUInt32LE(crc, 14); header.writeUInt32LE(data.length, 18); header.writeUInt32LE(data.length, 22); header.writeUInt16LE(file.length, 26);
+        header.writeUInt32LE(crc, 14); header.writeUInt32LE(packed.length, 18); header.writeUInt32LE(data.length, 22); header.writeUInt16LE(file.length, 26);
+        if (deflated) header.writeUInt16LE(8, 8);
         const streamed = descriptorStyle && name === 'extension/package.json';
         let descriptor = Buffer.alloc(0);
         if (streamed) {
@@ -15,13 +18,14 @@ function zip(entries, descriptorStyle = null) {
             const prefix = descriptorStyle === 'signed' ? 4 : 0;
             descriptor = Buffer.alloc(prefix + 12);
             if (prefix) descriptor.writeUInt32LE(0x08074b50);
-            descriptor.writeUInt32LE(crc, prefix); descriptor.writeUInt32LE(data.length, prefix + 4); descriptor.writeUInt32LE(data.length, prefix + 8);
+            descriptor.writeUInt32LE(crc, prefix); descriptor.writeUInt32LE(packed.length, prefix + 4); descriptor.writeUInt32LE(data.length, prefix + 8);
         }
-        local.push(header, file, data, descriptor);
+        local.push(header, file, packed, descriptor);
         const directory = Buffer.alloc(46); directory.writeUInt32LE(0x02014b50); directory.writeUInt16LE(20, 4); directory.writeUInt16LE(20, 6);
         if (streamed) directory.writeUInt16LE(8, 8);
-        directory.writeUInt32LE(crc, 16); directory.writeUInt32LE(data.length, 20); directory.writeUInt32LE(data.length, 24); directory.writeUInt16LE(file.length, 28); directory.writeUInt32LE(offset, 42);
-        central.push(directory, file); offset += header.length + file.length + data.length + descriptor.length;
+        if (deflated) directory.writeUInt16LE(8, 10);
+        directory.writeUInt32LE(crc, 16); directory.writeUInt32LE(packed.length, 20); directory.writeUInt32LE(data.length, 24); directory.writeUInt16LE(file.length, 28); directory.writeUInt32LE(offset, 42);
+        central.push(directory, file); offset += header.length + file.length + packed.length + descriptor.length;
     }
     const directory = Buffer.concat(central), end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50);
     end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10); end.writeUInt32LE(directory.length, 12); end.writeUInt32LE(offset, 16);
@@ -72,6 +76,13 @@ const directoryPackage = missingDescriptor.lastIndexOf(Buffer.from('extension/pa
 missingDescriptor.writeUInt16LE(8, localPackage + 6);
 missingDescriptor.writeUInt16LE(8, directoryPackage + 8);
 assert.throws(() => verifyIdeVsix(missingDescriptor, expected, ide), /VSIX data descriptor/);
+// Matching decoded bytes do not admit unused compressed bytes or a second stream.
+for (const style of [null, 'signed', 'unsigned']) {
+    verifyIdeVsix(zip(entries, style, true), expected, ide);
+    for (const suffix of [Buffer.from('unadmitted suffix'), deflateRawSync(Buffer.from('second stream'))]) {
+        assert.throws(() => verifyIdeVsix(zip(entries, style, true, suffix), expected, ide), /VSIX/);
+    }
+}
 // Markdown transformations must not bypass exact source identity, including on Windows.
 for (const newline of ['\n', '\r\n']) {
     const readme = `# Sovra${newline}[Docs](../../docs/reference/data-host-v3.md)${newline}`;
@@ -87,4 +98,4 @@ for (const newline of ['\n', '\r\n']) {
             /VSIX differs from current source: extension\/readme\.md/);
     }
 }
-console.log('VSIX admission: exact source, identity, duplicate/path/missing members, corruption, size limits and malformed directory passed.');
+console.log('VSIX admission: exact source, identity, duplicate/path/missing members, corruption, header/descriptor consistency, complete DEFLATE, size limits and malformed directory passed.');

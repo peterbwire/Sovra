@@ -11997,3 +11997,13 @@ identity, size and CRC admission intact. New adversarial fixtures fail against
 the prior implementation and pass with rejection enforced. Real pinned VSCE LF
 and all-CRLF archives and installed developer-tools acceptance still pass. No
 archive extraction or source-identity normalization is introduced.
+
+## 2026-11-29: reject unused compressed VSIX payload bytes
+
+Reproduce a valid-CRC/source-matching archive admitted despite an unused suffix
+inside the declared DEFLATE payload. Require decoder input consumption to equal
+the declared compressed size, preserving output limits and exact decoded-source
+checks. Cover junk suffixes and concatenated streams with ordinary, signed and
+unsigned descriptor fixtures; the new rejection regression fails against the
+prior verifier. Actual pinned VSCE LF/all-CRLF archives and installed developer
+tools acceptance still pass. Fresh hosted Windows validation remains pending.

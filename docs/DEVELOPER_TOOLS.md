@@ -115,3 +115,13 @@ Regression fixtures reject contradictory local names/methods/flags/CRC/sizes and
 missing or altered descriptors while accepting supported streamed members. Actual
 pinned VSCE packages with LF and all-CRLF source fixtures pass, along with installed
 developer-tools acceptance. Fresh hosted Windows execution remains separate.
+
+## Complete compressed payload consumption (2026-11-29)
+
+DEFLATE admission now requires the decoder to consume every declared compressed
+byte, in addition to matching decoded source bytes, CRC and sizes. Trailing junk
+or a concatenated second stream refuses even when the first stream produces the
+expected source. The existing output cap remains active while decoding. Stored
+and deflated fixtures, signed/unsigned descriptors, and actual pinned VSCE LF/CRLF
+archives remain supported. This validation reads bounded archive bytes without
+extracting members.
