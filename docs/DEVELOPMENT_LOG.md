@@ -12057,3 +12057,11 @@ feed errors must remain sticky through later input and final extraction.
 All nine http_chunked_v4 tests pass locally. This is bounded regression evidence,
 not full HTTP conformance or production-server qualification. Current hosted
 Windows packaging acceptance remains pending independently of this test change.
+
+## 2026-11-29: hosted Windows acceptance recovered
+
+Run 46271776989 at 3c29f1e passed all ten hosted jobs, including Windows
+build/install and both downloaded-artifact checks, plus G13/G14 Linux x64 and
+ARM64 qualification. Record the exact tested revision without extending its
+result to later decoder tests or documentation changes. G14 production/platform
+gates remain open; no G-task transition or merge is performed.

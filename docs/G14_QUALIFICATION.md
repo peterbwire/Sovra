@@ -173,3 +173,13 @@ remain open and must not be inferred from a passing report:
 Optional Host/Origin/method/target policies preserve the documented absent-policy
 behavior and do not constrain explicitly granted raw socket protocols. A passing
 runner neither enables these policies implicitly nor authenticates clients.
+
+## Hosted acceptance after Windows harness fixes (2026-11-29)
+
+[Run 46271776989](https://github.com/peterbwire/Sovra/actions/runs/46271776989)
+at revision `3c29f1e` completed all ten jobs successfully: Windows/macOS/Ubuntu
+checks, Rust 1.74, G13 and G14 Linux x64/ARM64 qualification, downloaded Windows
+toolchain and downloaded standalone executable acceptance. This confirms the
+Windows staging reset and explicit harness success exits on that revision.
+It does not qualify Windows network runtime, clean-machine distribution or
+production HTTP deployment. Later commits require their own hosted results.
