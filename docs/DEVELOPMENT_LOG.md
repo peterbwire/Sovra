@@ -12114,3 +12114,15 @@ build), focused Clippy, Rust 1.74 checking, formatting and documentation targets
 pass. A negative control deliberately widens the fixture grant and confirms the
 new client fails, then restores the test. No runtime behavior changes; the finite
 observation does not establish production fairness or a latency guarantee.
+
+## 2026-11-29: bound the next G14 operator lifecycle slice
+
+Document the next implementation milestone: explicit scope-owned operator stop,
+separate from fatal cancellation, observed before accept and driven through the
+existing non-extensible drain protocol. Require idle stop, partial-body graceful
+completion, explicit forced outcome, verifier cleanup, repeated-notification and
+embedding-isolation evidence through actual CLI/native signal paths. Preserve
+finite-count entry points and make platform integration explicit. This is planned
+design and acceptance criteria, not implemented signal handling or production
+completion. Split this gate out of the broad production-controls checklist so
+future work has a concrete finish condition. Documentation targets pass.

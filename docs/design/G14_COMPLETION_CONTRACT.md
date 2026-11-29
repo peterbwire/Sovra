@@ -218,3 +218,11 @@ owner cleanup when driven by net.poll_drain. Repeated calls cannot extend its
 absolute deadline. This does not add a background watchdog or preempt OS/trusted
 cleanup; the application must continue driving accepted work during the grace
 period. See [timed drain](../reference/network-host-v4.md#poll-driven-timed-drain-2026-11-29).
+
+## Next lifecycle milestone
+
+Finite-count graceful/forced shutdown and a configurable 1..8-slot source pool
+are now implemented under the documented restricted profile. Complete the next
+[operator-driven shutdown slice](G14_SERVER_LIFECYCLE_PLAN.md) before describing
+signal or deployment lifecycle support as available. Its acceptance separates
+cooperative stop from fatal cancellation and requires actual CLI/native evidence.
