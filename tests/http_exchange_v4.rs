@@ -1485,8 +1485,10 @@ fn drain_preserves_pending_http_completion_and_original_deadline() {
         assert_eq!(call(&mut host, &body).unwrap(), JsonValue::Bool(false));
         assert_eq!(host.begin_drain(), 1);
         assert_eq!(host.usage(), (0, 1));
+        assert_eq!(host.drain_remaining(), Some(1));
         if expire {
             std::thread::sleep(Duration::from_millis(550));
+            assert_eq!(host.drain_remaining(), Some(1));
             assert_eq!(call(&mut host, &body).unwrap_err().code, "timeout");
         } else {
             peer.write_all(b"x").unwrap();
@@ -1500,6 +1502,7 @@ fn drain_preserves_pending_http_completion_and_original_deadline() {
             assert!(wire.ends_with(b"{}"));
         }
         assert_eq!(host.usage(), (0, 0));
+        assert_eq!(host.drain_remaining(), Some(0));
         assert!(host.is_draining());
         host.close_all().unwrap();
     }

@@ -90,6 +90,11 @@ impl NetworkHostV4 {
     pub fn is_draining(&self) -> bool {
         self.draining
     }
+    /// Snapshot accepted owners after drain; None means listener admission is still open.
+    /// This does not poll, expire or close any owner.
+    pub fn drain_remaining(&self) -> Option<usize> {
+        self.draining.then_some(self.owners.len())
+    }
     /// Narrow aggregate HTTP policy before any socket owners are issued.
     pub fn set_http_limits(&mut self, limits: super::HttpExchangeLimits) -> Result<(), HostError> {
         limits.validate()?;
@@ -180,7 +185,7 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" => &["version", "op", "port"],
-                "net.yield" | "net.drain" => &["version", "op"],
+                "net.yield" | "net.drain" | "net.drain_remaining" => &["version", "op"],
                 "net.port" | "net.accept" | "net.try_accept" | "net.close" | "http.receive"
                 | "http.poll_head" | "http.poll_body" | "http.poll_response" => {
                     &["version", "op", "handle"]
@@ -213,6 +218,12 @@ impl NetworkHostV4 {
             Ok(op) => op,
             Err(e) => return Ok(Err(e)),
         };
+        if op == "net.drain_remaining" {
+            return Ok(self
+                .drain_remaining()
+                .map(|n| J::Int(n as i64))
+                .ok_or_else(|| error("input", "network scope is not draining")));
+        }
         if op == "net.drain" {
             return Ok(Ok(J::Int(self.begin_drain() as i64)));
         }

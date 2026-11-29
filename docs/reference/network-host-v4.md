@@ -173,3 +173,18 @@ scheduler is added. Fatal VM/control cancellation still closes the execution
 scope through its established cleanup path. Rust/socket regressions cover multiple
 listeners, repeat calls, malformed/pre-cancelled requests, permanent refusal,
 accepted byte I/O, pending HTTP success and original-deadline timeout cleanup.
+
+## Observing drain completion (2026-11-29)
+
+Strict `{"version":4,"op":"net.drain_remaining"}` returns an Int snapshot of
+accepted owners remaining after `net.drain`. Before draining it returns `input`,
+even in an empty scope; extra fields refuse. Trusted Rust `drain_remaining()`
+returns `None` before drain and `Some(count)` afterward. Zero means no accepted
+raw/HTTP/verifier/output owners remain. Aliased tokens do not increase the count.
+
+Observation is constant-time and does not read/write sockets, invoke verifiers,
+consume HTTP attempt admission, expire owners or reset deadlines. An expired
+owner remains counted until its next driven poll or explicit close. Initial
+callback cancellation preserves custody. Source callers still consume normal VM
+work and must pace their own shutdown loop. This is completion observation, not
+an automatic drain driver, deadline, signal handler or watchdog.

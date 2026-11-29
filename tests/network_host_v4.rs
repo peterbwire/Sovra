@@ -767,6 +767,13 @@ fn scheduler_yield_is_fixed_schema_resource_neutral_and_cancellable() {
 #[test]
 fn drain_stops_listener_admission_but_preserves_accepted_streams() {
     let mut h = host();
+    assert_eq!(h.drain_remaining(), None);
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.drain_remaining"}"#)
+            .unwrap_err()
+            .code,
+        "input"
+    );
     let (l, port) = listener(&mut h);
     let (other, _) = listener(&mut h);
     let mut peer = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
@@ -794,6 +801,23 @@ fn drain_stops_listener_admission_but_preserves_accepted_streams() {
     );
     assert!(h.is_draining());
     assert_eq!(h.usage(), (0, 1));
+    assert_eq!(h.drain_remaining(), Some(1));
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.drain_remaining"}"#).unwrap(),
+        JsonValue::Int(1)
+    );
+    assert!(call(
+        &mut h,
+        r#"{"version":4,"op":"net.drain_remaining","handle":1}"#
+    )
+    .is_err());
+    assert!(h
+        .call(
+            &request(r#"{"version":4,"op":"net.drain_remaining"}"#),
+            || Err("stop observation")
+        )
+        .is_err());
+    assert_eq!(h.drain_remaining(), Some(1));
     assert!(call(
         &mut h,
         &format!(r#"{{"version":4,"op":"net.port","handle":{other}}}"#)
@@ -828,6 +852,11 @@ fn drain_stops_listener_admission_but_preserves_accepted_streams() {
     assert_eq!(h.begin_drain(), 0);
     h.close_all().unwrap();
     assert_eq!(h.usage(), (0, 0));
+    assert_eq!(h.drain_remaining(), Some(0));
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.drain_remaining"}"#).unwrap(),
+        JsonValue::Int(0)
+    );
     assert_eq!(
         call(&mut h, r#"{"version":4,"op":"net.listen","port":0}"#)
             .unwrap_err()
@@ -850,5 +879,22 @@ fn checked_sovra_can_begin_listener_drain() {
     let out = execute(source, h).unwrap();
     assert_eq!(out.value().enum_tag(), Some(0));
     assert_eq!(out.value().payload().unwrap().as_str(), Some("1"));
+    drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+}
+
+#[test]
+fn checked_sovra_can_observe_completed_drain() {
+    let mut h = host();
+    let (_, port) = listener(&mut h);
+    let source = r#"fn main()->std::Result<String,std::Error>{
+        let drain=std::json_parse("{\"version\":4,\"op\":\"net.drain\"}")?;
+        let closed=std::host_call(drain)?;
+        let query=std::json_parse("{\"version\":4,\"op\":\"net.drain_remaining\"}")?;
+        let remaining=std::host_call(query)?;
+        return std::json_stringify(remaining);
+    }"#;
+    let out = execute(source, h).unwrap();
+    assert_eq!(out.value().enum_tag(), Some(0));
+    assert_eq!(out.value().payload().unwrap().as_str(), Some("0"));
     drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
 }

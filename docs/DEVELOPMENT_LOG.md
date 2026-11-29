@@ -11932,3 +11932,13 @@ drain is harmless and close_all cannot reopen admission. Real socket tests cover
 multiple listeners, stale handles, continued byte I/O, HTTP completion and
 original-deadline cleanup. This is the shutdown primitive; a driven graceful
 shutdown loop, signals, forced deadlines and production scheduling remain open.
+
+## 2026-11-29: bounded drain completion observation
+
+Add trusted drain_remaining and strict net.drain_remaining for source shutdown
+loops. Refuse observations before drain; return a scalar count afterward, with
+zero establishing empty accepted custody. Observation does not poll sockets,
+invoke backends, mutate deadlines or consume HTTP admission. Tests cover active
+and empty drained scopes, malformed/cancelled observations, raw/HTTP lifecycle
+counts and checked Sovra source. A complete shutdown driver, signals and forced
+drain deadlines remain separate.
