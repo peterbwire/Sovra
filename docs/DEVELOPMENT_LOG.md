@@ -11942,3 +11942,14 @@ invoke backends, mutate deadlines or consume HTTP admission. Tests cover active
 and empty drained scopes, malformed/cancelled observations, raw/HTTP lifecycle
 counts and checked Sovra source. A complete shutdown driver, signals and forced
 drain deadlines remain separate.
+
+## 2026-11-29: explicit poll-driven drain deadline
+
+Add net.drain_for/begin_drain_with_timeout with a 0..30000ms grace period and an
+absolute monotonic deadline that repeated calls may shorten but never extend.
+Add net.poll_drain/poll_drain: before expiry observe completion, after expiry
+close every remaining owner through existing cleanup, reporting cleanup errors.
+Test real socket EOF, preclaim cancellation, caps, permanent admission refusal,
+checked source, pending trusted-job error precedence and real child kill/reap.
+Read-only snapshots remain inert. No background timer, signal handler, hard
+preemption or complete graceful shutdown driver is claimed.

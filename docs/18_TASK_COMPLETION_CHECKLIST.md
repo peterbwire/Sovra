@@ -301,7 +301,8 @@ Implemented evidence:
 - [x] Bind owned checked metadata to pending command-verifier jobs, poll bounded child I/O without duplicate spawn, cap live jobs at two and kill/reap on close/cancellation/timeout; qualify independently gated CLI/native clients. Legacy trusted-provider fallback and production controls remain separate.
 - [x] Allow operators to narrow command-verifier admission with optional `max_jobs` (0..=2, default 2), sharing synchronous/pending capacity; zero refuses authentication without launches and released slots are reusable. This is not per-identity admission or production scheduling.
 - [x] Add permanent bounded listener drain with strict `net.drain`, listener-handle invalidation and accepted-work preservation under original deadlines; test raw I/O and HTTP completion/timeout. Signal handling and complete graceful shutdown remain open.
-- [x] Expose read-only drain completion through strict `net.drain_remaining` and trusted snapshots, without polling/resetting/expiring accepted owners. Source-driven shutdown loops and forced deadlines remain open.
+- [x] Expose read-only drain completion through strict `net.drain_remaining` and trusted snapshots, without polling/resetting/expiring accepted owners. Complete shutdown drivers and signal integration remain open.
+- [x] Add capped poll-driven timed drain, non-extensible monotonic deadlines and forced owner cleanup, including pending verifier kill/reap and error reporting. Hard preemption/background watchdogs and complete shutdown drivers remain open.
 - [ ] Add reviewed concurrency/backpressure, streaming, TLS and deployment controls
   before claiming production server support. A private Node adapter is insufficient.
 

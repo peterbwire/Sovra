@@ -533,6 +533,7 @@ fn pending_verifier_cleanup_runs_once_on_every_abandoned_owner_path() {
     for (mode, cleanup_fails) in [
         "close",
         "close_all",
+        "forced_drain",
         "cancel",
         "timeout",
         "drop",
@@ -626,8 +627,13 @@ fn pending_verifier_cleanup_runs_once_on_every_abandoned_owner_path() {
                     result.unwrap();
                 }
             }
-            "close_all" => {
-                let result = h.close_all();
+            "close_all" | "forced_drain" => {
+                let result = if mode == "forced_drain" {
+                    h.begin_drain_with_timeout(0).unwrap();
+                    h.poll_drain().map(|ready| assert!(ready))
+                } else {
+                    h.close_all()
+                };
                 if cleanup_fails {
                     let error = result.unwrap_err();
                     assert_eq!(error.code, "cleanup");

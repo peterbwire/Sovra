@@ -56,6 +56,7 @@ enum Owner {
 pub struct NetworkHostV4 {
     network: LoopbackNetwork,
     draining: bool,
+    drain_deadline: Option<std::time::Instant>,
     owners: BTreeMap<i64, Owner>,
     limits: NetworkLimits,
     http: super::HttpExchangeLimits,
@@ -69,6 +70,7 @@ impl NetworkHostV4 {
         Ok(Self {
             network: LoopbackNetwork::new(limits)?,
             draining: false,
+            drain_deadline: None,
             owners: BTreeMap::new(),
             limits,
             http: super::HttpExchangeLimits::DEFAULT,
@@ -94,6 +96,39 @@ impl NetworkHostV4 {
     /// This does not poll, expire or close any owner.
     pub fn drain_remaining(&self) -> Option<usize> {
         self.draining.then_some(self.owners.len())
+    }
+    /// Begin draining with a lowerable, poll-enforced grace period of at most 30 seconds.
+    /// Repeating this can shorten, never extend, an existing deadline.
+    pub fn begin_drain_with_timeout(&mut self, milliseconds: u64) -> Result<usize, HostError> {
+        if milliseconds > 30000 {
+            return Err(error(
+                "policy",
+                "drain grace period exceeds 30000 milliseconds",
+            ));
+        }
+        let deadline = std::time::Instant::now()
+            .checked_add(std::time::Duration::from_millis(milliseconds))
+            .ok_or_else(|| error("policy", "drain deadline overflow"))?;
+        self.drain_deadline = Some(
+            self.drain_deadline
+                .map_or(deadline, |old| old.min(deadline)),
+        );
+        Ok(self.begin_drain())
+    }
+    /// Observe completion, closing all remaining owners when the grace period expires.
+    /// Callers must drive polls; cleanup is synchronous and may report an error.
+    pub fn poll_drain(&mut self) -> Result<bool, HostError> {
+        if !self.draining {
+            return Err(error("input", "network scope is not draining"));
+        }
+        if !self.owners.is_empty()
+            && self
+                .drain_deadline
+                .is_some_and(|deadline| std::time::Instant::now() >= deadline)
+        {
+            self.close_all()?;
+        }
+        Ok(self.owners.is_empty())
     }
     /// Narrow aggregate HTTP policy before any socket owners are issued.
     pub fn set_http_limits(&mut self, limits: super::HttpExchangeLimits) -> Result<(), HostError> {
@@ -185,7 +220,10 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" => &["version", "op", "port"],
-                "net.yield" | "net.drain" | "net.drain_remaining" => &["version", "op"],
+                "net.drain_for" => &["version", "op", "milliseconds"],
+                "net.yield" | "net.drain" | "net.drain_remaining" | "net.poll_drain" => {
+                    &["version", "op"]
+                }
                 "net.port" | "net.accept" | "net.try_accept" | "net.close" | "http.receive"
                 | "http.poll_head" | "http.poll_body" | "http.poll_response" => {
                     &["version", "op", "handle"]
@@ -218,6 +256,23 @@ impl NetworkHostV4 {
             Ok(op) => op,
             Err(e) => return Ok(Err(e)),
         };
+        if op == "net.drain_for" {
+            let milliseconds = match get("milliseconds") {
+                Ok(J::Int(n)) if *n >= 0 => *n as u64,
+                _ => {
+                    return Ok(Err(error(
+                        "input",
+                        "nonnegative drain milliseconds required",
+                    )))
+                }
+            };
+            return Ok(self
+                .begin_drain_with_timeout(milliseconds)
+                .map(|n| J::Int(n as i64)));
+        }
+        if op == "net.poll_drain" {
+            return Ok(self.poll_drain().map(J::Bool));
+        }
         if op == "net.drain_remaining" {
             return Ok(self
                 .drain_remaining()

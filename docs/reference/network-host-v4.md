@@ -168,8 +168,8 @@ the listener closes; no HTTP response is promised for unaccepted peers.
 
 This is a bounded drain primitive, not complete graceful shutdown. The caller
 must continue polling accepted work and eventually close remaining owners. No
-signal handler, background timeout/watchdog, forced-drain deadline or readiness
-scheduler is added. Fatal VM/control cancellation still closes the execution
+signal handler, background timeout/watchdog or readiness scheduler is added.
+The untimed operation has no forced deadline; timed draining is described below. Fatal VM/control cancellation still closes the execution
 scope through its established cleanup path. Rust/socket regressions cover multiple
 listeners, repeat calls, malformed/pre-cancelled requests, permanent refusal,
 accepted byte I/O, pending HTTP success and original-deadline timeout cleanup.
@@ -188,3 +188,28 @@ owner remains counted until its next driven poll or explicit close. Initial
 callback cancellation preserves custody. Source callers still consume normal VM
 work and must pace their own shutdown loop. This is completion observation, not
 an automatic drain driver, deadline, signal handler or watchdog.
+
+## Poll-driven timed drain (2026-11-29)
+
+`{"version":4,"op":"net.drain_for","milliseconds":1000}` begins drain and
+returns the number of listeners closed. Duration must be an Int in 0..=30000;
+invalid requests refuse before mutation. Trusted Rust callers use
+`begin_drain_with_timeout`. The first timed call establishes an absolute monotonic
+deadline. Repeated timed calls can shorten it, never extend it; untimed drain
+calls do not clear it. Zero requests cleanup on the next drain poll, not during
+configuration. Converting an existing untimed drain starts its first grace period.
+
+Strict `{"version":4,"op":"net.poll_drain"}` returns Bool readiness, refusing
+before drain. Before expiry it does not drive accepted I/O: the caller must keep
+polling that work. At or after expiry it closes every remaining owner using the
+existing cleanup path, including pending verifier cancellation and direct-child
+kill/reap. Successful cleanup returns true; empty scopes remain ready. Cleanup
+errors are reported even though cleanup continues across owners, and a later poll
+can observe the empty scope. Initial callback cancellation precedes mutation.
+
+This is poll-enforced termination, not a hard wall-clock guarantee: no background
+watchdog or signal integration exists, and OS close/kill/reap or trusted cleanup
+callbacks are not preemptible. Read-only drain snapshots still do not expire
+owners. Existing connection deadlines and HTTP quotas are never reset. Tests
+cover duration caps, shortening/non-extension, preclaim cancellation, socket EOF,
+checked-source calls, real verifier reaping and cleanup-error precedence.

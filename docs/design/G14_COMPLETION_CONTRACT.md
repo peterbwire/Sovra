@@ -210,5 +210,11 @@ Production identity/TLS/deployment and broader qualification remain open.
 Bounded listener draining now closes every listener and prevents future binds in
 the scope while preserving accepted raw/HTTP work and original controls. See
 [drain semantics](../reference/network-host-v4.md#bounded-listener-drain-2026-11-29).
-Signal integration, a driven graceful shutdown loop, forced-drain deadlines,
+Signal integration, a complete graceful shutdown driver,
 readiness-driven scheduling and production qualification remain separate.
+
+Timed drain now accepts an explicit capped grace period and forces remaining
+owner cleanup when driven by net.poll_drain. Repeated calls cannot extend its
+absolute deadline. This does not add a background watchdog or preempt OS/trusted
+cleanup; the application must continue driving accepted work during the grace
+period. See [timed drain](../reference/network-host-v4.md#poll-driven-timed-drain-2026-11-29).

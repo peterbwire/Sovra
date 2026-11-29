@@ -898,3 +898,76 @@ fn checked_sovra_can_observe_completed_drain() {
     assert_eq!(out.value().payload().unwrap().as_str(), Some("0"));
     drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
 }
+
+#[test]
+fn timed_drain_is_driven_bounded_and_cannot_be_extended() {
+    let mut h = host();
+    assert_eq!(h.poll_drain().unwrap_err().code, "input");
+    for value in ["-1", "30001", "1.5", "true"] {
+        assert!(call(
+            &mut h,
+            &format!(r#"{{"version":4,"op":"net.drain_for","milliseconds":{value}}}"#)
+        )
+        .is_err());
+        assert!(!h.is_draining());
+    }
+    let (l, port) = listener(&mut h);
+    let mut peer = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let _stream = integer(
+        call(
+            &mut h,
+            &format!(r#"{{"version":4,"op":"net.accept","handle":{l}}}"#),
+        )
+        .unwrap(),
+    );
+    assert!(h
+        .call(
+            &request(r#"{"version":4,"op":"net.drain_for","milliseconds":0}"#),
+            || Err("cancel timed drain")
+        )
+        .is_err());
+    assert!(!h.is_draining());
+    assert_eq!(h.begin_drain(), 1);
+    assert_eq!(h.begin_drain_with_timeout(30000).unwrap(), 0);
+    assert!(!h.poll_drain().unwrap());
+    assert_eq!(h.begin_drain_with_timeout(0).unwrap(), 0);
+    assert_eq!(h.begin_drain_with_timeout(30000).unwrap(), 0);
+    assert_eq!(h.drain_remaining(), Some(1));
+    assert!(h
+        .call(&request(r#"{"version":4,"op":"net.poll_drain"}"#), || Err(
+            "cancel force close"
+        ))
+        .is_err());
+    assert_eq!(h.drain_remaining(), Some(1));
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.poll_drain"}"#).unwrap(),
+        JsonValue::Bool(true)
+    );
+    assert_eq!(h.drain_remaining(), Some(0));
+    assert!(h.poll_drain().unwrap());
+    assert_eq!(peer.read(&mut [0]).unwrap(), 0);
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.listen","port":0}"#)
+            .unwrap_err()
+            .code,
+        "draining"
+    );
+}
+
+#[test]
+fn checked_sovra_can_drive_timed_drain_completion() {
+    let mut h = host();
+    let (_, port) = listener(&mut h);
+    let source = r#"fn main()->std::Result<String,std::Error>{
+        let start=std::json_parse("{\"version\":4,\"op\":\"net.drain_for\",\"milliseconds\":0}")?;
+        let closed=std::host_call(start)?;
+        let poll=std::json_parse("{\"version\":4,\"op\":\"net.poll_drain\"}")?;
+        let ready=std::host_call(poll)?;
+        return std::json_stringify(ready);
+    }"#;
+    let out = execute(source, h).unwrap();
+    assert_eq!(out.value().enum_tag(), Some(0));
+    assert_eq!(out.value().payload().unwrap().as_str(), Some("true"));
+    drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+}
