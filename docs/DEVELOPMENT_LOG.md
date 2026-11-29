@@ -11921,3 +11921,14 @@ synchronous/pending command verification inherits this fail-closed prelaunch
 check. A private-start regression requires timeout instead of any owned-child
 result and preserves ungranted-program authority refusal. This does not alter
 nonzero launch/preemption or descendant-supervision guarantees.
+
+## 2026-11-29: bounded listener drain foundation
+
+Add trusted begin_drain/is_draining and strict source-visible net.drain. Draining
+permanently stops new listeners, closes existing listener owners and preserves
+accepted raw/HTTP/verifier/output custody without resetting deadlines or quotas.
+Initial callback cancellation and malformed requests precede mutation. Repeated
+drain is harmless and close_all cannot reopen admission. Real socket tests cover
+multiple listeners, stale handles, continued byte I/O, HTTP completion and
+original-deadline cleanup. This is the shutdown primitive; a driven graceful
+shutdown loop, signals, forced deadlines and production scheduling remain open.

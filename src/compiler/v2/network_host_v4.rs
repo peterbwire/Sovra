@@ -55,6 +55,7 @@ enum Owner {
 #[derive(Debug)]
 pub struct NetworkHostV4 {
     network: LoopbackNetwork,
+    draining: bool,
     owners: BTreeMap<i64, Owner>,
     limits: NetworkLimits,
     http: super::HttpExchangeLimits,
@@ -67,6 +68,7 @@ impl NetworkHostV4 {
     pub fn new(limits: NetworkLimits) -> Result<Self, HostError> {
         Ok(Self {
             network: LoopbackNetwork::new(limits)?,
+            draining: false,
             owners: BTreeMap::new(),
             limits,
             http: super::HttpExchangeLimits::DEFAULT,
@@ -74,6 +76,19 @@ impl NetworkHostV4 {
             http_verifier: None,
             http_admission: None,
         })
+    }
+    /// Permanently stop listener admission in this execution scope.
+    /// Existing streams retain their original deadlines and may finish normally.
+    pub fn begin_drain(&mut self) -> usize {
+        self.draining = true;
+        let before = self.owners.len();
+        self.owners
+            .retain(|_, owner| !matches!(owner, Owner::Listener(_)));
+        before - self.owners.len()
+    }
+    /// Whether listener admission has been permanently stopped.
+    pub fn is_draining(&self) -> bool {
+        self.draining
     }
     /// Narrow aggregate HTTP policy before any socket owners are issued.
     pub fn set_http_limits(&mut self, limits: super::HttpExchangeLimits) -> Result<(), HostError> {
@@ -165,7 +180,7 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" => &["version", "op", "port"],
-                "net.yield" => &["version", "op"],
+                "net.yield" | "net.drain" => &["version", "op"],
                 "net.port" | "net.accept" | "net.try_accept" | "net.close" | "http.receive"
                 | "http.poll_head" | "http.poll_body" | "http.poll_response" => {
                     &["version", "op", "handle"]
@@ -198,6 +213,15 @@ impl NetworkHostV4 {
             Ok(op) => op,
             Err(e) => return Ok(Err(e)),
         };
+        if op == "net.drain" {
+            return Ok(Ok(J::Int(self.begin_drain() as i64)));
+        }
+        if op == "net.listen" && self.draining {
+            return Ok(Err(error(
+                "draining",
+                "network listener admission is draining",
+            )));
+        }
         if op == "net.yield" {
             if !cfg!(target_os = "linux") {
                 return Ok(Err(error(

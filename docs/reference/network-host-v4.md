@@ -149,3 +149,27 @@ and scope cleanup. This is raw stream backpressure, not a fair scheduler or a
 concurrent HTTP server. HTTP receive/respond still wait; resumable HTTP states,
 bounded pending output, scheduling, aggregate lifecycle limits and production
 controls remain open. Runtime support remains Linux-only.
+
+## Bounded listener drain (2026-11-29)
+
+Strict `{"version":4,"op":"net.drain"}` permanently stops listener admission
+in the current host scope and returns the number of listeners closed. Unknown
+or extra fields refuse before mutation. Cancellation at the initial checkpoint
+preserves all owners. Trusted Rust callers can use `begin_drain()` and inspect
+`is_draining()`; no additional grants or process authority are introduced.
+
+Drain closes all listener owners and invalidates their handles. Subsequent
+`net.listen` requests return `draining`; repeating drain returns zero. Even
+`close_all()` does not reopen admission: restarting requires a new execution
+scope. Accepted raw streams and pending HTTP/verifier/output owners remain live
+and can finish under their original deadlines, I/O budgets and admission state.
+No quota or deadline resets occur. OS-backlogged connections may be dropped when
+the listener closes; no HTTP response is promised for unaccepted peers.
+
+This is a bounded drain primitive, not complete graceful shutdown. The caller
+must continue polling accepted work and eventually close remaining owners. No
+signal handler, background timeout/watchdog, forced-drain deadline or readiness
+scheduler is added. Fatal VM/control cancellation still closes the execution
+scope through its established cleanup path. Rust/socket regressions cover multiple
+listeners, repeat calls, malformed/pre-cancelled requests, permanent refusal,
+accepted byte I/O, pending HTTP success and original-deadline timeout cleanup.

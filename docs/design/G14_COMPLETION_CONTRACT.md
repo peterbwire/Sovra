@@ -206,3 +206,9 @@ fail-closed and direct children are killed/reaped on close/control refusal.
 Synchronous provider fallback, blocking receive, OS launch/cleanup and lack of an
 OS watchdog remain explicit. See [job scope](../reference/http-command-authentication-v4.md#pending-command-verification-2026-11-25).
 Production identity/TLS/deployment and broader qualification remain open.
+
+Bounded listener draining now closes every listener and prevents future binds in
+the scope while preserving accepted raw/HTTP work and original controls. See
+[drain semantics](../reference/network-host-v4.md#bounded-listener-drain-2026-11-29).
+Signal integration, a driven graceful shutdown loop, forced-drain deadlines,
+readiness-driven scheduling and production qualification remain separate.
