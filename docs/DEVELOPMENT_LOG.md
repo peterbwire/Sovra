@@ -12035,3 +12035,13 @@ command-line harnesses. Assertions, damaged-archive refusal and cleanup failures
 still throw; Task Manager application behavior is unchanged. PowerShell is not
 available locally, so fresh Windows harness execution remains required. No clean-
 machine, Windows network-runtime or production-server gate is inferred.
+
+## 2026-11-29: clear restored CI package staging before rebuilding
+
+Hosted run 46263198307 passed Rust/formatter and created its VSIX, then Windows
+packaging correctly refused an already-existing target/toolchain/sovra-windows
+output. Reset only the five fixed CI-generated package/UI/VSIX staging roots
+under target after cache restoration, before validation/repackaging. Preserve
+Rust debug/release caches, evidence folders and every subsequent check. Do not
+weaken builder overwrite refusal or delete caller-selected paths. This addresses
+stale generated staging in CI; fresh Windows execution remains required.

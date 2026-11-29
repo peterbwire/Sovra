@@ -56,6 +56,17 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Reset restored Windows package staging outputs
+        if: matrix.os == 'windows-latest'
+        shell: powershell
+        run: |
+          # Generated packages are not reusable Rust build inputs.
+          # Keep builder overwrite refusal intact and clean only these CI-owned roots.
+          $stagingRoot = Join-Path $PWD 'target'
+          foreach ($name in @('toolchain', 'native-task-manager', 'desktop-ui', 'compiled-desktop', 'ide')) {
+            $stagingPath = Join-Path $stagingRoot $name
+            if (Test-Path -LiteralPath $stagingPath) { Remove-Item -LiteralPath $stagingPath -Recurse -Force }
+          }
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - name: Deterministic compiler input mutation regressions
