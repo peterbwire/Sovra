@@ -109,3 +109,14 @@ Independent clients cover one/eight slots and seven delayed bodies alongside a
 healthy request, followed by completed responses or forced EOF at grace expiry.
 This is a bounded cooperative example, not readiness-driven scheduling,
 per-identity fairness, streaming or production concurrency qualification.
+
+### Narrow-policy backlog recovery
+
+The pool client also runs an eight-slot source image with an external one-stream
+limit. The first POST receives 100 Continue, proving admission while its body is
+withheld. A queued GET must produce neither bytes nor EOF during a bounded
+100ms observation. Completing the POST must return its original JSON response;
+the queued GET and six subsequent requests must then return healthy responses.
+This checks recovery after capacity refusal, including repeated slot reuse,
+without widening the policy or discarding the held request. The negative
+observation is finite; it does not establish a latency or fairness guarantee.

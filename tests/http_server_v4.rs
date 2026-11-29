@@ -443,7 +443,7 @@ fn pool_fixture(capacity: usize) -> Fixture {
         .success());
     f
 }
-fn pool_client(mut server: Command, port: u16, capacity: usize, finish: bool) {
+fn pool_client(mut server: Command, port: u16, capacity: usize, finish: bool, single_stream: bool) {
     let mut process = Process(Some(
         server
             .stdout(Stdio::piped())
@@ -453,7 +453,33 @@ fn pool_client(mut server: Command, port: u16, capacity: usize, finish: bool) {
     ));
     let script = r#"
 import http.client,json,socket,sys,time
-port,capacity,finish=map(int,sys.argv[1:]);deadline=time.monotonic()+8
+port,capacity,finish,single_stream=map(int,sys.argv[1:]);deadline=time.monotonic()+8
+if single_stream:
+ while True:
+  try:held=socket.create_connection(('127.0.0.1',port),timeout=4);break
+  except ConnectionRefusedError:
+   if time.monotonic()>deadline:raise
+   time.sleep(.02)
+ held.sendall(('POST /echo HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nContent-Length: 2\r\nExpect: 100-continue\r\n\r\n'%port).encode('ascii'))
+ interim=held.makefile('rb');assert interim.readline(128)==b'HTTP/1.1 100 Continue\r\n'
+ assert interim.readline(128)==b'\r\n';interim.close()
+ queued=socket.create_connection(('127.0.0.1',port),timeout=4)
+ queued.sendall(('GET /health HTTP/1.1\r\nHost: 127.0.0.1:%d\r\n\r\n'%port).encode('ascii'))
+ queued.settimeout(.1)
+ try:
+  queued.recv(1)
+  raise AssertionError('policy admitted or discarded queued connection while stream occupied')
+ except socket.timeout:pass
+ queued.settimeout(4)
+ held.sendall(b'{}');response=http.client.HTTPResponse(held);response.begin()
+ assert response.status==200;assert json.loads(response.read())=={};response.close();held.close()
+ response=http.client.HTTPResponse(queued);response.begin()
+ assert response.status==200;assert json.loads(response.read())=={'ok':True};response.close();queued.close()
+ for index in range(capacity-2):
+  connection=http.client.HTTPConnection('127.0.0.1',port,timeout=4)
+  connection.request('GET','/health');response=connection.getresponse()
+  assert response.status==200;assert json.loads(response.read())=={'ok':True};connection.close()
+ sys.exit(0)
 peers=[]
 for index in range(capacity-1):
  while True:
@@ -487,6 +513,7 @@ for s in peers:
             &port.to_string(),
             &capacity.to_string(),
             if finish { "1" } else { "0" },
+            if single_stream { "1" } else { "0" },
         ])
         .output()
         .unwrap();
@@ -525,9 +552,18 @@ fn cli_runs_bounded_one_and_eight_slot_pools() {
                 .arg("--host-policy")
                 .arg(f.root.join("policy.json"))
                 .arg(f.root.join("app"));
-            pool_client(server, f.port, capacity, finish);
+            pool_client(server, f.port, capacity, finish, false);
         }
     }
+    let f = pool_fixture(8);
+    narrow_pool_policy(&f);
+    let mut server = f.cli("run");
+    server
+        .arg("--locked")
+        .arg("--host-policy")
+        .arg(f.root.join("policy.json"))
+        .arg(f.root.join("app"));
+    pool_client(server, f.port, 8, true, true);
 }
 #[test]
 fn native_eight_slot_pool_completes_and_forces_cleanup_without_project_or_node() {
@@ -555,6 +591,22 @@ fn native_eight_slot_pool_completes_and_forces_cleanup_without_project_or_node()
             .env_clear()
             .env("PATH", "/nonexistent")
             .current_dir(&f.root);
-        pool_client(server, f.port, 8, finish);
+        pool_client(server, f.port, 8, finish, false);
     }
+    narrow_pool_policy(&f);
+    let mut server = Command::new(&exe);
+    server
+        .arg("--host-policy")
+        .arg(f.root.join("policy.json"))
+        .env_clear()
+        .env("PATH", "/nonexistent")
+        .current_dir(&f.root);
+    pool_client(server, f.port, 8, true, true);
+}
+fn narrow_pool_policy(f: &Fixture) {
+    let path = f.root.join("policy.json");
+    let policy = std::fs::read_to_string(&path)
+        .unwrap()
+        .replace("\"streams\": 8", "\"streams\": 1");
+    std::fs::write(path, policy).unwrap();
 }

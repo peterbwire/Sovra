@@ -12100,3 +12100,17 @@ TLS/deployment and broader runtime support remain open.
 The final paced pool also passes a fresh native build and both graceful/forced
 client runs after deleting project files and clearing Node/PATH (101.42 seconds
 including compilation). Hosted results for this follow-up remain pending.
+
+## 2026-11-29: narrower-policy pool backlog recovery
+
+Extend the existing CLI/native pool clients with an eight-slot source image and
+an external one-stream grant. A held POST must receive 100 Continue; a queued
+GET must return neither bytes nor EOF during a finite 100ms observation. After
+the POST body completes, require both original JSON responses and six later
+healthy requests. This exercises grant precedence, recovery after capacity
+refusal and repeated slot reuse without widening policy or dropping slow work.
+The CLI case, fresh source-free/Node-free native case (103.86 seconds including
+build), focused Clippy, Rust 1.74 checking, formatting and documentation targets
+pass. A negative control deliberately widens the fixture grant and confirms the
+new client fails, then restores the test. No runtime behavior changes; the finite
+observation does not establish production fairness or a latency guarantee.
