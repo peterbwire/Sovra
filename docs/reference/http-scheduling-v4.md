@@ -1,18 +1,20 @@
-# Bounded two-slot HTTP scheduling
+# Bounded HTTP connection scheduling
 
-The Sovra HTTP example now uses two explicit `Slot<String>` values rather than
-waiting for one connection to finish before accepting another. Its external
-policy grants two stream slots; narrower operator limits still apply.
+The Sovra HTTP example uses a bounded array of `Slot<String>` values rather than
+waiting for one connection to finish before accepting another. Two slots remain
+the default; source capacity may be 1..8. Its external policy grants two stream
+slots; narrower operator limits still apply.
 
 Each round admits at most one ready connection if a slot is empty, then advances
 each active slot once in cyclic order:
 
-1. Poll head preparation; ready heads advance to body preparation next round.
+1. Poll head preparation; ready heads advance to body preparation.
 2. Poll body preparation/progress; complete bodies finish checked receive, run
    the handler and prepare one framed response.
 3. Poll final output; completion closes custody and empties the slot.
 
-Both occupied slots receive a turn each round. Full application slots suppress
+Each occupied slot receives a turn each round; ready phases may advance within
+that turn. Full application slots suppress
 accept calls, leaving additional peers in the OS backlog. Resource-limit refusal
 from try-accept skips admission; other accept failures terminate. Connection
 failures attempt close, empty that slot and allow the other slot to continue.
@@ -55,7 +57,7 @@ refusals and Continue now advance in one-write polling turns; blocking receive
 still uses synchronous refusal output; application handler execution is not preempted between
 connections. VM exhaustion/fatal cancellation closes the entire execution scope.
 Two clients occupying both slots can delay new peers until completion/refusal;
-per-identity admission, larger configurable pools, readiness-driven waiting,
+per-identity admission, readiness-driven waiting,
 streaming, TLS and deployment controls remain open. Linux remains the qualified
 runtime host; Windows compilation alone does not establish runtime support.
 
@@ -86,3 +88,24 @@ positive and `grace` must be in 0..30000 milliseconds. Invalid values return an
 `input` error without binding or accepting requests; zero grace remains valid
 and retains the host's next-poll cleanup semantics. A CLI regression occupies the
 granted port and requires configuration refusal to precede any bind failure.
+
+## Bounded configurable pool (2026-11-29)
+
+`serve_with_capacity(count, grace, capacity)` accepts 1..8 connection slots;
+`serve_with_grace` preserves the default of two. Validate all arguments before
+listen. Initialize a bounded slot array, admit at most one connection per round
+only into an empty slot, and visit every occupied slot in index order. Retain
+original accepted-time HTTP controls and the existing completion/drain ledger.
+Do not replace unchanged slots during idle polls. Pools above two slots make
+`capacity` one-millisecond yield calls between rounds; one/two-slot pools retain
+one call. This reduces VM allocation pressure during idle polling, without
+resetting limits or promising wall-clock latency. VM exhaustion may still end
+the entire scope before an application deadline.
+
+The external policy remains authoritative: raising source capacity cannot raise
+its stream grant. The example policy keeps two streams; callers selecting a
+larger pool must explicitly configure the corresponding bounded policy.
+Independent clients cover one/eight slots and seven delayed bodies alongside a
+healthy request, followed by completed responses or forced EOF at grace expiry.
+This is a bounded cooperative example, not readiness-driven scheduling,
+per-identity fairness, streaming or production concurrency qualification.

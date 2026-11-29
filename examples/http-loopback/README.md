@@ -1,7 +1,7 @@
 # Bounded Sovra HTTP/JSON demonstration
 
 This Linux experimental data-profile example accepts thirteen connections through
-a bounded two-slot scheduler,
+a bounded scheduler with two slots by default,
 one fixed-length or restricted chunked HTTP/1.1 request per connection, then
 exits. Sovra code owns routing and ordinary Result-based handler recovery. The trusted network host
 owns sockets, framing, deadlines and response validation.
@@ -107,7 +107,7 @@ The policy also grants only GET/HEAD/POST and the four exact targets `/health`,
 DELETE and unlisted query variants receive 403 before body transfer. These are
 coarse request permissions; application routing and authentication remain separate.
 
-The server uses a bounded two-slot round-robin loop and nominal one-millisecond
+The server defaults to a bounded two-slot round-robin loop and nominal one-millisecond
 pacing. Each active connection gets one head/body/output phase turn per round;
 final responses use `http.start_response` and `http.poll_response`. Full slots
 suppress accepts. The default policy grants two streams; narrower operator limits
@@ -134,3 +134,8 @@ both cases after project deletion with Node/PATH unavailable.
 This is a finite-accept-count demonstration. Signal handling, deployment stop
 requests, configurable production pools and hard wall-clock termination remain
 open; cleanup remains synchronous and poll-driven.
+
+`serve_with_capacity(count, grace, capacity)` selects 1..8 slots; invalid capacity,
+count or grace refuses before listen. Larger pools require an explicit external
+stream limit increase and use proportionally paced polling. See the
+[pool contract](../../docs/reference/http-scheduling-v4.md#bounded-configurable-pool-2026-11-29).

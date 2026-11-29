@@ -12080,3 +12080,23 @@ project removal with no Node/PATH (97.30 seconds including compilation).
 This changes example argument admission, not the host policy or production
 signal/deployment lifecycle contract. The active hosted run still tests e77e4b5;
 this follow-up requires separate hosted acceptance.
+
+## 2026-11-29: bounded configurable source HTTP pool
+
+Replace the example's duplicated two-slot state with a bounded array selected by
+serve_with_capacity(count, grace, capacity), accepting 1..8 before listener effects.
+Default wrappers preserve two slots and external policy still independently caps
+streams. Admit only into empty slots, visit all occupied slots each round, and
+preserve original HTTP controls, completion accounting and timed drain. Avoid
+unchanged slot writes and pace pools above two by capacity yield calls per round;
+the unpaced eight-slot regression exposed cumulative VM allocation exhaustion.
+Independent clients cover one/eight slots, seven delayed bodies plus a healthy
+request, completed delayed responses and forced EOF. Invalid capacities refuse
+before an occupied-port bind. Existing CLI HTTP/shutdown and new pool tests,
+focused Clippy, exact Rust 1.74, formatting and documentation targets pass.
+Production scheduling/fairness, readiness-driven waiting, streaming, signals,
+TLS/deployment and broader runtime support remain open.
+
+The final paced pool also passes a fresh native build and both graceful/forced
+client runs after deleting project files and clearing Node/PATH (101.42 seconds
+including compilation). Hosted results for this follow-up remain pending.

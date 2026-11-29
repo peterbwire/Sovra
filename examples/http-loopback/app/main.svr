@@ -1,4 +1,4 @@
-// Bounded two-slot round robin; one HTTP request per accepted connection.
+// Bounded configurable round robin; one HTTP request per accepted connection.
 struct Reply<T> { status: Int, body: T }
 struct Slot<T> { handle: T, phase: Int }
 fn field(value: std::JsonValue, key: String) -> std::JsonValue {
@@ -88,27 +88,43 @@ fn serve(count: Int) -> std::Result<Bool, std::Error> {
     return serve_with_grace(count, 30000);
 }
 fn serve_with_grace(count: Int, grace: Int) -> std::Result<Bool, std::Error> {
+    return serve_with_capacity(count, grace, 2);
+}
+fn serve_with_capacity(count: Int, grace: Int, capacity: Int) -> std::Result<Bool, std::Error> {
+    if capacity < 1 || capacity > 8 {
+        return std::Result::<Bool, std::Error>::Err(std::Error{code: "input", message: "connection capacity in 1..8 required", offset: std::Option::<Int>::None()});
+    }
     if count <= 0 || grace < 0 || grace > 30000 {
         return std::Result::<Bool, std::Error>::Err(std::Error{code: "input", message: "positive request count and grace in 0..30000 required", offset: std::Option::<Int>::None()});
     }
     let listener = call("{\"version\":4,\"op\":\"net.listen\",\"port\":47123}")?;
     let listener_id = std::json_stringify(listener)?;
-    let mut first = Slot::<String>{handle: "", phase: 0};
-    let mut second = Slot::<String>{handle: "", phase: 0};
+    let mut slots: [Slot<String>] = [];
+    let mut position = 0;
+    while (position < capacity) {
+        slots = std::array_append(slots, Slot::<String>{handle: "", phase: 0});
+        position = position + 1;
+    }
     let mut accepted = 0;
     let mut completed = 0;
     let mut idle_rounds = 0;
     let mut draining = false;
     let grace_json = std::json_stringify(std::JsonValue::Int(grace))?;
     while (completed < count) {
-        if accepted < count && (first.phase == 0 || second.phase == 0) {
+        let mut free = capacity;
+        position = 0;
+        while (position < capacity) {
+            let slot = slots[position];
+            if (slot.phase == 0 && free == capacity) { free = position; }
+            position = position + 1;
+        }
+        if (accepted < count && free < capacity) {
             let admission = call("{\"version\":4,\"op\":\"net.try_accept\",\"handle\":" + listener_id + "}");
             match admission {
                 std::Result::Ok(stream) => {
                     let handle = std::json_stringify(stream)?;
                     if handle != "null" {
-                        if first.phase == 0 { first = Slot::<String>{handle: handle, phase: 1}; }
-                        else { second = Slot::<String>{handle: handle, phase: 1}; }
+                        slots[free] = Slot::<String>{handle: handle, phase: 1};
                         accepted = accepted + 1;
                     }
                 },
@@ -124,30 +140,36 @@ fn serve_with_grace(count: Int, grace: Int) -> std::Result<Bool, std::Error> {
             let ready = std::json_stringify(state)?;
             if ready == "true" { return std::Result::<Bool, std::Error>::Ok(completed == count); }
         }
-        if first.phase != 0 {
-            let outcome = advance(first);
-            match outcome {
-                std::Result::Ok(next) => { if next.phase == 0 { completed = completed + 1; } first = next; },
-                std::Result::Err(error) => {
-                    let closed = call("{\"version\":4,\"op\":\"net.close\",\"handle\":" + first.handle + "}");
-                    first = Slot::<String>{handle: "", phase: 0}; completed = completed + 1;
+        let mut active = 0;
+        position = 0;
+        while (position < capacity) {
+            let slot = slots[position];
+            if slot.phase != 0 {
+                let outcome = advance(slot);
+                match outcome {
+                    std::Result::Ok(next) => { if next.phase == 0 { completed = completed + 1; } if next.phase != slot.phase { slots[position] = next; } },
+                    std::Result::Err(error) => {
+                        let closed = call("{\"version\":4,\"op\":\"net.close\",\"handle\":" + slot.handle + "}");
+                        slots[position] = Slot::<String>{handle: "", phase: 0}; completed = completed + 1;
+                    }
                 }
             }
+            let next = slots[position];
+            if next.phase != 0 { active = active + 1; }
+            position = position + 1;
         }
-        if second.phase != 0 {
-            let outcome = advance(second);
-            match outcome {
-                std::Result::Ok(next) => { if next.phase == 0 { completed = completed + 1; } second = next; },
-                std::Result::Err(error) => {
-                    let closed = call("{\"version\":4,\"op\":\"net.close\",\"handle\":" + second.handle + "}");
-                    second = Slot::<String>{handle: "", phase: 0}; completed = completed + 1;
-                }
-            }
-        }
-        if first.phase == 0 && second.phase == 0 { idle_rounds = idle_rounds + 1; }
+        if active == 0 { idle_rounds = idle_rounds + 1; }
         else { idle_rounds = 0; }
         if idle_rounds >= 5000 { return std::Result::<Bool, std::Error>::Ok(false); }
-        if (completed < count) { let yielded = call("{\"version\":4,\"op\":\"net.yield\"}")?; }
+        if (completed < count) {
+            let mut pauses = 0;
+            let mut pacing = 1;
+            if capacity > 2 { pacing = capacity; }
+            while (pauses < pacing) {
+                let yielded = call("{\"version\":4,\"op\":\"net.yield\"}")?;
+                pauses = pauses + 1;
+            }
+        }
     }
     return std::Result::<Bool, std::Error>::Ok(true);
 }
