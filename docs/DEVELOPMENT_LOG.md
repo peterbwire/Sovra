@@ -12007,3 +12007,14 @@ checks. Cover junk suffixes and concatenated streams with ordinary, signed and
 unsigned descriptor fixtures; the new rejection regression fails against the
 prior verifier. Actual pinned VSCE LF/all-CRLF archives and installed developer
 tools acceptance still pass. Fresh hosted Windows validation remains pending.
+
+## 2026-11-29: avoid duplicate and superseded PR validation matrices
+
+The full CI matrix ran on both branch pushes and pull-request updates, duplicating
+expensive native/platform work while acceptance runs queued. Trigger push builds
+for main and all tags, retaining PR validation for contribution branches. Group
+PR runs by workflow/event/PR number so newer commits cancel superseded PR work;
+main/tag runs use unique run IDs and cannot cancel one another. Preserve all job,
+permission and environment definitions. Cancellation is not a passing report, and
+this change does not retroactively cancel runs created by older workflow versions.
+Fresh observed Windows acceptance remains required.
