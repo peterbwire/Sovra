@@ -180,17 +180,51 @@ fn many_tiny_chunks_count_and_aggregate_body_admission() {
     .unwrap();
     assert_eq!(d.feed(b"1\r\na\r\n1\r\n").unwrap_err().code, "limit");
 }
+// Network read boundaries must not change admission, body bytes or refusal offsets.
+fn fragmented_decode(
+    wire: &[u8],
+    width: usize,
+    limits: Limits,
+) -> Result<Vec<u8>, sovra::compiler::v2::HttpRequestError> {
+    let mut decoder = Decoder::new(limits).unwrap();
+    for fragment in wire.chunks(width) {
+        if let Err(error) = decoder.feed(fragment) {
+            assert_eq!(decoder.feed(b"ignored").unwrap_err(), error);
+            assert_eq!(decoder.finish().unwrap_err(), error);
+            return Err(error);
+        }
+    }
+    decoder.finish()
+}
 #[test]
-fn deterministic_byte_mutations_never_panic_or_publish_unbounded_body() {
+fn deterministic_byte_mutations_preserve_fragmentation_independent_results() {
     let wire = b"2;ext=\"v\"\r\nab\r\n0\r\n\r\n";
-    for at in 0..wire.len() {
-        for byte in 0..=255 {
-            let mut changed = wire.to_vec();
-            changed[at] = byte;
-            let mut d = Decoder::new(Limits::DEFAULT).unwrap();
-            if d.feed(&changed).is_ok() {
-                if let Ok(body) = d.finish() {
+    for limits in [
+        Limits::DEFAULT,
+        Limits {
+            body_bytes: 1,
+            ..Limits::DEFAULT
+        },
+        Limits {
+            wire_bytes: wire.len() - 1,
+            ..Limits::DEFAULT
+        },
+    ] {
+        for at in 0..wire.len() {
+            for byte in 0..=255 {
+                let mut changed = wire.to_vec();
+                changed[at] = byte;
+                let expected = fragmented_decode(&changed, changed.len(), limits);
+                if let Ok(body) = &expected {
+                    assert!(body.len() <= limits.body_bytes);
                     assert!(body.len() <= changed.len());
+                }
+                for width in [1, 2, 3, 7] {
+                    assert_eq!(
+                        fragmented_decode(&changed, width, limits),
+                        expected,
+                        "offset={at} byte={byte} width={width} limits={limits:?}"
+                    );
                 }
             }
         }

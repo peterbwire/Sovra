@@ -12045,3 +12045,15 @@ under target after cache restoration, before validation/repackaging. Preserve
 Rust debug/release caches, evidence folders and every subsequent check. Do not
 weaken builder overwrite refusal or delete caller-selected paths. This addresses
 stale generated staging in CI; fresh Windows execution remains required.
+
+## 2026-11-29: chunked mutation results across read boundaries
+
+Strengthen the existing deterministic chunked-decoder mutation campaign: mutate
+every byte of a chunk-extension/binary-body fixture through all 256 values,
+then compare whole-input decoding against fragment widths 1, 2, 3 and 7.
+Repeat with default limits, a one-byte body ceiling and a shortened wire ceiling.
+Require identical successful bytes or complete refusal category/offset/message;
+feed errors must remain sticky through later input and final extraction.
+All nine http_chunked_v4 tests pass locally. This is bounded regression evidence,
+not full HTTP conformance or production-server qualification. Current hosted
+Windows packaging acceptance remains pending independently of this test change.
