@@ -102,6 +102,19 @@ Linux profiles. The Windows job failed two formatter test expectations, addresse
 in the subsequent follow-up; the whole CI run is not green. Later edits require
 fresh evidence and do not change these reports' qualified revision.
 
+## Refreshed hosted evidence (2026-11-25)
+
+At revision `c567662`, [run 45676175402](https://github.com/peterbwire/Sovra/actions/runs/45676175402)
+passed G14 on x86_64 and aarch64. Both downloaded reports were inspected: each
+passes 773 Rust tests and all 13 mandatory stages with matching start/end source
+hash `6892e113fad1946f5177d5cc152191b365b3c1c6cc26acfc97c896d50465cb65`.
+The ARM64 artifact is 15052433443 (`20261125T183311.933756Z`); x64 is
+15052419014 (`20261125T183806.043098Z`). This refresh includes verifier cleanup,
+startup custody and default/one/zero admission through real CLI/native servers.
+The optional Windows compile stage is separate; subsequent changes need their
+own qualification. A G14 profile pass does not establish whole-CI or production
+server completion.
+
 ## Consolidated local evidence (2026-11-25)
 
 Revision `55451f1` passed all 14 stages of `--windows-compile` qualification,

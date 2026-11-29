@@ -11911,3 +11911,13 @@ Select the first Application in PATH order in both build and installed-toolchain
 acceptance scripts. Preserve failure on missing Node. PowerShell is unavailable
 locally; fresh hosted Windows execution is required for this packaging correction.
 Task Manager application behavior is unchanged.
+
+## 2026-11-25: zero-duration process prelaunch refusal
+
+The process adapter previously spawned an owned child before its first poll
+observed a zero duration. Refuse zero duration after validating the grant, fixed
+arguments and input, before creating pipes or starting the executable. Shared
+synchronous/pending command verification inherits this fail-closed prelaunch
+check. A private-start regression requires timeout instead of any owned-child
+result and preserves ungranted-program authority refusal. This does not alter
+nonzero launch/preemption or descendant-supervision guarantees.

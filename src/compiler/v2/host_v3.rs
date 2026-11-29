@@ -862,6 +862,12 @@ impl HostV3 {
                 argv.push(arg.to_owned());
             }
             let input = decode(field(r, "input")?, self.limits.bytes)?;
+            if self.limits.milliseconds == 0 {
+                return Err(err(
+                    "timeout",
+                    "process execution disabled by zero duration",
+                ));
+            }
             let (a, child_in) = UnixStream::pair().map_err(io)?;
             let (b, child_out) = UnixStream::pair().map_err(io)?;
             let (c, child_err) = UnixStream::pair().map_err(io)?;
@@ -966,3 +972,39 @@ mod process_exchange;
     any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64")
 ))]
 pub(super) use process_exchange::OwnedProcessExchange;
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64")
+))]
+mod process_admission_tests {
+    use super::*;
+    #[test]
+    fn zero_duration_refuses_before_creating_an_owned_child() {
+        let mut host = HostV3::with_limits(HostLimits {
+            milliseconds: 0,
+            ..HostLimits::DEFAULT
+        })
+        .unwrap();
+        host.grant_program(
+            "cat",
+            Path::new("/bin/cat"),
+            &std::env::temp_dir(),
+            BTreeMap::new(),
+        )
+        .unwrap();
+        let call = parse_json(
+            br#"{"version":3,"op":"process.run","program":"cat","arguments":[],"input":""}"#,
+            JsonLimits::DEFAULT,
+        )
+        .unwrap();
+        assert!(matches!(host.start_process(&call), Err(e) if e.code == "timeout"));
+        let denied = parse_json(
+            br#"{"version":3,"op":"process.run","program":"ungranted","arguments":[],"input":""}"#,
+            JsonLimits::DEFAULT,
+        )
+        .unwrap();
+        assert!(matches!(host.start_process(&denied), Err(e) if e.code == "authority"));
+    }
+}

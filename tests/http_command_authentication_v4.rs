@@ -409,11 +409,11 @@ fn observed_pid(fixture: &Fixture) -> Option<u32> {
 #[test]
 fn lowered_command_capacity_refuses_launches_and_reuses_released_slots() {
     let f = Fixture::new("import json,sys,pathlib,time\nr=json.load(sys.stdin)\npathlib.Path('started').write_text('yes')\ntime.sleep(10)\n");
-    for jobs in [0, 1] {
-        let (mut h, first, mut peer) = setup(f.verifier_with_limit(1000, jobs), 5000);
+    for (jobs, milliseconds) in [(0, 1000), (2, 0), (1, 1000)] {
+        let (mut h, first, mut peer) = setup(f.verifier_with_limit(milliseconds, jobs), 5000);
         peer.write_all(request()).unwrap();
         prepared(&mut h, first);
-        if jobs == 0 {
+        if jobs == 0 || milliseconds == 0 {
             assert_eq!(
                 call(&mut h, &body_poll(first)).unwrap_err().code,
                 "authentication_unavailable"

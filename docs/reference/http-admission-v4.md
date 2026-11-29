@@ -69,11 +69,13 @@ cases cover exact optional JSON, failed/successful attempts across listeners,
 listener replacement, preclaim/claimed cancellation, pre-verifier refusal,
 output-limit closure and non-cacheable 429.
 
-Authenticated CLI/native consumers now make five connections: valid identity,
-wrong-token 401, permission 403, subsequent success and final quota 429. The
-backend invocation file must contain exactly four entries, proving the rejected
-connection does not spawn verification. Native startup still deletes project
-files, clears Node/PATH and checks that credentials are not embedded.
+Authenticated CLI/native consumers each run six-connection sessions with the
+external default-two, configured-one and disabled-zero verifier limits. Default
+admission records five backend invocations; the one-job session records four,
+including its held verifier and subsequent slot reuse; disabled launch admission
+records none. Each session's final request receives pre-verifier 429. Native
+startup deletes project files, clears Node/PATH and checks that credentials are
+not embedded. See [command verification](http-command-authentication-v4.md).
 
 Production per-identity quotas/backpressure, credential lifecycle, TLS, full HTTP
 conformance and additional-platform runtime evidence remain open under the
