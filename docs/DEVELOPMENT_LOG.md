@@ -11953,3 +11953,22 @@ Test real socket EOF, preclaim cancellation, caps, permanent admission refusal,
 checked source, pending trusted-job error precedence and real child kill/reap.
 Read-only snapshots remain inert. No background timer, signal handler, hard
 preemption or complete graceful shutdown driver is claimed.
+
+## 2026-11-29: actual Sovra shutdown driver and independent acceptance
+
+Wire the two-slot example into serve_with_grace: after the accepted count is
+reached, stop listener admission and poll drain completion while advancing owned
+HTTP phases. Preserve serve(count) with a 30s wrapper; distinguish normal Bool
+completion from forced expiry. Independent clients hold a partial body while a
+healthy request finishes, reject new connects, then require either the original
+successful JSON reply or forced EOF. Isolate forced drain with a 2s grace and
+larger HTTP lifetime/I/O ceilings. Both CLI and project-free/Node-free native
+paths exercise graceful/forced outcomes, with existing protocol/auth fixtures
+retained. This remains finite-count lifecycle handling, not signals or deployment
+shutdown integration.
+
+The existing hosted Windows run 46239378236 at 0c9d5a4 advanced through native
+acceptance but failed developer-tools packaging: VSIX source verification found
+extension/readme.md differed from the expected source. Source-identity checks
+remain intact; that independent packaging issue is still open and is not closed
+by these Linux server-driver tests.

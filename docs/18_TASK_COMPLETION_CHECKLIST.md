@@ -303,6 +303,7 @@ Implemented evidence:
 - [x] Add permanent bounded listener drain with strict `net.drain`, listener-handle invalidation and accepted-work preservation under original deadlines; test raw I/O and HTTP completion/timeout. Signal handling and complete graceful shutdown remain open.
 - [x] Expose read-only drain completion through strict `net.drain_remaining` and trusted snapshots, without polling/resetting/expiring accepted owners. Complete shutdown drivers and signal integration remain open.
 - [x] Add capped poll-driven timed drain, non-extensible monotonic deadlines and forced owner cleanup, including pending verifier kill/reap and error reporting. Hard preemption/background watchdogs and complete shutdown drivers remain open.
+- [x] Drive finite-count shutdown from the Sovra HTTP example, closing admission and advancing accepted slots until completion/grace expiry; independently test CLI/native graceful responses and forced EOF. Signals and production stop/lifecycle integration remain open.
 - [ ] Add reviewed concurrency/backpressure, streaming, TLS and deployment controls
   before claiming production server support. A private Node adapter is insufficient.
 

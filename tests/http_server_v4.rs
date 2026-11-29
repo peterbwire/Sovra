@@ -239,3 +239,134 @@ fn native_http_handlers_run_without_project_or_node() {
         .current_dir(&f.root);
     client_and_wait(server, f.port);
 }
+
+fn shutdown_fixture() -> Fixture {
+    let f = Fixture::new();
+    let policy_path = f.root.join("policy.json");
+    let policy = std::fs::read_to_string(&policy_path)
+        .unwrap()
+        .replace("\"io_operations\": 512", "\"io_operations\": 4096")
+        .replace("\"milliseconds\": 5000", "\"milliseconds\": 30000");
+    std::fs::write(policy_path, policy).unwrap();
+    let path = f.root.join("app/main.svr");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let start = source.rfind("fn main()").unwrap();
+    let source = format!("{}fn main() {{ let result=serve_with_grace(2, 2000); match result {{ std::Result::Ok(done)=>{{}},std::Result::Err(error)=>{{let failed=1/0;}} }} }}", &source[..start]);
+    std::fs::write(path, source).unwrap();
+    assert!(f
+        .cli("lock")
+        .arg(f.root.join("app"))
+        .output()
+        .unwrap()
+        .status
+        .success());
+    f
+}
+fn shutdown_client(mut server: Command, port: u16, finish: bool) {
+    let mut process = Process(Some(
+        server
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    ));
+    let script = r#"
+import socket,http.client,json,sys,time
+port=int(sys.argv[1]);finish=sys.argv[2]=='yes';deadline=time.monotonic()+8
+while True:
+ try:slow=socket.create_connection(('127.0.0.1',port),timeout=4);break
+ except ConnectionRefusedError:
+  if time.monotonic()>deadline:raise
+  time.sleep(.02)
+slow.sendall(('POST /echo HTTP/1.1\r\nHost: 127.0.0.1:'+str(port)+'\r\nContent-Length: 2\r\n\r\n{').encode('ascii'))
+fast=http.client.HTTPConnection('127.0.0.1',port,timeout=3)
+fast.request('GET','/health');r=fast.getresponse();assert r.status==200;assert json.loads(r.read())=={'ok':True};fast.close()
+try:
+ extra=socket.create_connection(('127.0.0.1',port),timeout=.5);extra.close();raise AssertionError('listener remained open during drain')
+except ConnectionRefusedError:pass
+if finish:slow.sendall(b'}')
+wire=b''
+while True:
+ part=slow.recv(4096)
+ if not part:break
+ wire+=part
+slow.close()
+if finish:
+ assert wire.startswith(b'HTTP/1.1 200 OK\r\n'),wire
+ head,body=wire.split(b'\r\n\r\n',1);assert json.loads(body)=={}
+else:assert wire==b'',wire
+"#;
+    let client = Command::new("python3")
+        .args([
+            "-c",
+            script,
+            &port.to_string(),
+            if finish { "yes" } else { "no" },
+        ])
+        .output()
+        .unwrap();
+    if !client.status.success() {
+        let _ = process.0.as_mut().unwrap().kill();
+        let output = process.0.take().unwrap().wait_with_output().unwrap();
+        panic!(
+            "client: {} server: {}",
+            String::from_utf8_lossy(&client.stderr),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while process.0.as_mut().unwrap().try_wait().unwrap().is_none() {
+        assert!(Instant::now() < deadline, "draining server did not exit");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let output = process.0.take().unwrap().wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(output.stdout.is_empty());
+    drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+}
+#[test]
+fn cli_drives_graceful_completion_and_forced_shutdown() {
+    let f = shutdown_fixture();
+    for finish in [true, false] {
+        let mut server = f.cli("run");
+        server
+            .arg("--locked")
+            .arg("--host-policy")
+            .arg(f.root.join("policy.json"))
+            .arg(f.root.join("app"));
+        shutdown_client(server, f.port, finish);
+    }
+}
+#[test]
+fn native_drives_shutdown_without_project_or_node() {
+    let f = shutdown_fixture();
+    let exe = f.root.join("shutdown-server");
+    let output = f
+        .cli("build")
+        .arg("--locked")
+        .args(["--emit", "exe", "--output"])
+        .arg(&exe)
+        .arg(f.root.join("app"))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    std::fs::remove_dir_all(f.root.join("app")).unwrap();
+    for finish in [true, false] {
+        let mut server = Command::new(&exe);
+        server
+            .arg("--host-policy")
+            .arg(f.root.join("policy.json"))
+            .env_clear()
+            .env("PATH", "/nonexistent")
+            .current_dir(&f.root);
+        shutdown_client(server, f.port, finish);
+    }
+}

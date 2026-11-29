@@ -85,6 +85,9 @@ fn advance(slot: Slot<String>) -> std::Result<Slot<String>, std::Error> {
     return std::Result::<Slot<String>, std::Error>::Ok(slot);
 }
 fn serve(count: Int) -> std::Result<Bool, std::Error> {
+    return serve_with_grace(count, 30000);
+}
+fn serve_with_grace(count: Int, grace: Int) -> std::Result<Bool, std::Error> {
     let listener = call("{\"version\":4,\"op\":\"net.listen\",\"port\":47123}")?;
     let listener_id = std::json_stringify(listener)?;
     let mut first = Slot::<String>{handle: "", phase: 0};
@@ -92,6 +95,8 @@ fn serve(count: Int) -> std::Result<Bool, std::Error> {
     let mut accepted = 0;
     let mut completed = 0;
     let mut idle_rounds = 0;
+    let mut draining = false;
+    let grace_json = std::json_stringify(std::JsonValue::Int(grace))?;
     while (completed < count) {
         if accepted < count && (first.phase == 0 || second.phase == 0) {
             let admission = call("{\"version\":4,\"op\":\"net.try_accept\",\"handle\":" + listener_id + "}");
@@ -106,6 +111,15 @@ fn serve(count: Int) -> std::Result<Bool, std::Error> {
                 },
                 std::Result::Err(error) => { if error.code != "limit" { return std::Result::<Bool, std::Error>::Err(error); } }
             }
+        }
+        if accepted == count && draining == false {
+            let closed = call("{\"version\":4,\"op\":\"net.drain_for\",\"milliseconds\":" + grace_json + "}")?;
+            draining = true;
+        }
+        if (draining) {
+            let state = call("{\"version\":4,\"op\":\"net.poll_drain\"}")?;
+            let ready = std::json_stringify(state)?;
+            if ready == "true" { return std::Result::<Bool, std::Error>::Ok(completed == count); }
         }
         if first.phase != 0 {
             let outcome = advance(first);

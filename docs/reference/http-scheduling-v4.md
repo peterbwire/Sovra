@@ -58,3 +58,25 @@ Two clients occupying both slots can delay new peers until completion/refusal;
 per-identity admission, larger configurable pools, readiness-driven waiting,
 streaming, TLS and deployment controls remain open. Linux remains the qualified
 runtime host; Windows compilation alone does not establish runtime support.
+
+## Source-driven bounded shutdown (2026-11-29)
+
+The actual Sovra example now exposes `serve_with_grace(count, grace)` and keeps
+`serve(count)` as its 30000ms wrapper. Reaching the accepted-attempt count starts
+`net.drain_for`; the loop then polls `net.poll_drain` before advancing its two
+existing slots. Listener closure prevents new admission while original accepted
+work progresses. Normal completion returns true; forced grace expiry returns
+false after host cleanup. HTTP refusal/handler errors remain completed attempts.
+
+Independent actual CLI/native clients require both a healthy response and the
+original delayed body's successful response during graceful completion, proving
+slow work is not discarded to satisfy the test. A separate run never supplies
+the body suffix, requires EOF before its client timeout and clean bounded process
+exit. A fresh connection after the healthy response must be refused. HTTP lifetime
+and I/O limits are raised above the grace period for isolation. Native cases reuse
+one executable without project files or Node/PATH. Existing protocol and delegated
+authentication clients remain regression coverage.
+
+This source driver is triggered by a finite accept count, not OS signals or a
+production stop endpoint. Readiness-driven scheduling, signal/lifecycle integration,
+preemption, TLS/deployment and wider runtime gates remain open.

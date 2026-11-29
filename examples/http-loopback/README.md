@@ -1,6 +1,7 @@
 # Bounded Sovra HTTP/JSON demonstration
 
-This Linux experimental data-profile example runs thirteen sequential connections,
+This Linux experimental data-profile example accepts thirteen connections through
+a bounded two-slot scheduler,
 one fixed-length or restricted chunked HTTP/1.1 request per connection, then
 exits. Sovra code owns routing and ordinary Result-based handler recovery. The trusted network host
 owns sockets, framing, deadlines and response validation.
@@ -111,3 +112,25 @@ pacing. Each active connection gets one head/body/output phase turn per round;
 final responses use `http.start_response` and `http.poll_response`. Full slots
 suppress accepts. The default policy grants two streams; narrower operator limits
 still apply. See [scheduling scope and limitations](../../docs/reference/http-scheduling-v4.md).
+
+## Bounded shutdown driver
+
+`serve(count)` delegates to `serve_with_grace(count, 30000)`. Once the configured
+number of attempts has been accepted, the Sovra loop starts timed drain, closing
+the listener before continuing its active head/body/response slots. Each round
+polls drain completion and advances accepted work with the existing fixed pacing.
+The function returns true when all accepted attempts have finished, or false
+when the grace period forces remaining custody closed. Existing request/handler
+errors still count as completed attempts; this Bool is not application success.
+
+Independent CLI/native tests use two connections and a 2000ms grace. A healthy
+request completes while another withholds its final body byte; new connections
+are refused after drain starts. Finishing that body must yield a successful JSON
+response. In the forced case the client withholds it and observes EOF before its
+own timeout. The fixture's HTTP lifetime/I/O budget exceed the grace period, so
+those limits cannot substitute for timed drain. The same native executable runs
+both cases after project deletion with Node/PATH unavailable.
+
+This is a finite-accept-count demonstration. Signal handling, deployment stop
+requests, configurable production pools and hard wall-clock termination remain
+open; cleanup remains synchronous and poll-driven.
