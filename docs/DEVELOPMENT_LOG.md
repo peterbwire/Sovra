@@ -11986,3 +11986,14 @@ with valid ZIP CRCs. Package actual LF and Windows-style CRLF fixtures, and run
 installed developer-tools acceptance against the corrected actual VSIX. Source
 identity/path/size/CRC checks are not weakened. Fresh Windows-hosted packaging
 execution remains a separate acceptance gate.
+
+## 2026-11-29: VSIX local-header and descriptor consistency
+
+Reproduce central/local header disagreement admitted by the earlier verifier.
+Require exact local/central names, flags and compression methods; validate local
+CRC/sizes and mandatory signed/unsigned descriptors for streamed entries. Bound
+all payload/descriptor bytes before the central directory. Keep exact source,
+identity, size and CRC admission intact. New adversarial fixtures fail against
+the prior implementation and pass with rejection enforced. Real pinned VSCE LF
+and all-CRLF archives and installed developer-tools acceptance still pass. No
+archive extraction or source-identity normalization is introduced.
