@@ -370,3 +370,48 @@ fn native_drives_shutdown_without_project_or_node() {
         shutdown_client(server, f.port, finish);
     }
 }
+
+#[test]
+fn shutdown_rejects_invalid_configuration_before_binding() {
+    let f = Fixture::new();
+    // If listen is attempted first, the occupied granted port produces a host
+    // error instead of the required application configuration error.
+    let _occupied = TcpListener::bind((Ipv4Addr::LOCALHOST, f.port)).unwrap();
+    let path = f.root.join("app/main.svr");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let start = source.rfind("fn main()").unwrap();
+    let mut main = String::from("fn main() {");
+    for (count, grace) in [
+        ("(0 - 1)", "30000"),
+        ("0", "30000"),
+        ("1", "(0 - 1)"),
+        ("1", "30001"),
+    ] {
+        main.push_str(&format!(
+            "let result=serve_with_grace({count},{grace}); match result {{ std::Result::Ok(done)=>{{let failed=1/0;}}, std::Result::Err(error)=>{{if error.code != \"input\" {{let failed=1/0;}}}} }}"
+        ));
+    }
+    main.push('}');
+    std::fs::write(&path, format!("{}{}", &source[..start], main)).unwrap();
+    assert!(f
+        .cli("lock")
+        .arg(f.root.join("app"))
+        .output()
+        .unwrap()
+        .status
+        .success());
+    let output = f
+        .cli("run")
+        .arg("--locked")
+        .arg("--host-policy")
+        .arg(f.root.join("policy.json"))
+        .arg(f.root.join("app"))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(output.stdout.is_empty());
+}

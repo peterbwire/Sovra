@@ -80,3 +80,9 @@ authentication clients remain regression coverage.
 This source driver is triggered by a finite accept count, not OS signals or a
 production stop endpoint. Readiness-driven scheduling, signal/lifecycle integration,
 preemption, TLS/deployment and wider runtime gates remain open.
+
+Shutdown configuration is admitted before listener creation: `count` must be
+positive and `grace` must be in 0..30000 milliseconds. Invalid values return an
+`input` error without binding or accepting requests; zero grace remains valid
+and retains the host's next-poll cleanup semantics. A CLI regression occupies the
+granted port and requires configuration refusal to precede any bind failure.

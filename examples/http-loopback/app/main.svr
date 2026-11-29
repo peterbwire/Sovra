@@ -88,6 +88,9 @@ fn serve(count: Int) -> std::Result<Bool, std::Error> {
     return serve_with_grace(count, 30000);
 }
 fn serve_with_grace(count: Int, grace: Int) -> std::Result<Bool, std::Error> {
+    if count <= 0 || grace < 0 || grace > 30000 {
+        return std::Result::<Bool, std::Error>::Err(std::Error{code: "input", message: "positive request count and grace in 0..30000 required", offset: std::Option::<Int>::None()});
+    }
     let listener = call("{\"version\":4,\"op\":\"net.listen\",\"port\":47123}")?;
     let listener_id = std::json_stringify(listener)?;
     let mut first = Slot::<String>{handle: "", phase: 0};

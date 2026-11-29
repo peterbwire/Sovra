@@ -12065,3 +12065,18 @@ build/install and both downloaded-artifact checks, plus G13/G14 Linux x64 and
 ARM64 qualification. Record the exact tested revision without extending its
 result to later decoder tests or documentation changes. G14 production/platform
 gates remain open; no G-task transition or merge is performed.
+
+## 2026-11-29: admit shutdown configuration before server effects
+
+The source HTTP example previously bound a listener before checking grace and
+could report success for nonpositive request counts. Validate positive count and
+0..30000ms grace at entry, returning a structured input error before listen.
+A regression occupying the granted port fails on the previous source and passes
+with preflight checks for negative/zero counts and negative/oversized grace.
+The focused regression and both existing CLI HTTP/shutdown tests pass, as do
+strict focused Clippy, Rust 1.74 checking, formatting and documentation targets.
+A fresh native shutdown executable also passes graceful/forced acceptance after
+project removal with no Node/PATH (97.30 seconds including compilation).
+This changes example argument admission, not the host policy or production
+signal/deployment lifecycle contract. The active hosted run still tests e77e4b5;
+this follow-up requires separate hosted acceptance.
