@@ -62,6 +62,7 @@ try {
     assert.ok(existsSync(bridge), 'GUI bridge missing from Cargo package');
     assert.ok(existsSync(uiView), 'GUI renderer missing from Cargo package');
     assert.ok(existsSync(uiFixture), 'UI fixture missing from Cargo package');
+    assert.ok(existsSync(join(source, 'vendor/signal-hook/.cargo-checksum.json')), 'offline signal sources missing');
     const install = join(scratch, 'install');
     const env = {
         ...process.env,
@@ -69,7 +70,7 @@ try {
         CARGO_TARGET_DIR: join(scratch, 'build'),
     };
     invoke('cargo', ['install', '--offline', '--locked', '--path', source, '--root', install],
-        scratch, env, 600000);
+        source, env, 600000);
     const compiler = join(install, 'bin', process.platform === 'win32' ? 'svr.exe' : 'svr');
     const work = join(scratch, 'working-directory');
     mkdirSync(work);

@@ -96,3 +96,11 @@ Actual OS registration needs a safe platform dependency while preserving the
 current dependency-free/offline native payload contract. Review the proposed
 [vendored signal dependency boundary](G14_SIGNAL_DEPENDENCY_DECISION.md) before
 implementation. This proposal adds no signal support or completed checklist gate.
+
+## Initial Linux launch implementation (2026-11-30)
+
+The approved dependency strategy now supports explicit one-shot CLI/native Linux
+signal launches. See [implemented scope](../reference/http-signal-launch-v4.md)
+for the upstream teardown constraint, offline payload acceptance and remaining
+verifier/handler/platform gates. This does not provide arbitrary process-global
+handler registration for embedding or production deployment qualification.

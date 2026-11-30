@@ -183,3 +183,21 @@ toolchain and downloaded standalone executable acceptance. This confirms the
 Windows staging reset and explicit harness success exits on that revision.
 It does not qualify Windows network runtime, clean-machine distribution or
 production HTTP deployment. Later commits require their own hosted results.
+
+## Focused Linux signal and offline dependency acceptance (2026-11-30)
+
+The [explicit one-shot signal mode](reference/http-signal-launch-v4.md) now passes
+local actual SIGINT/SIGTERM clients for CLI/native idle, graceful and forced
+shutdown, repeated signals and unchanged default SIGTERM termination. A native
+artifact built from a relocated checked payload with an empty Cargo home in a
+socket-denied sandbox passes those cases after both project and payload removal,
+with Node/Rust absent from runtime PATH. Retained evidence is under
+`target/checked-evidence/g14-signals/20261130T093358.402294Z/`.
+
+Strict all-target Clippy, exact Rust 1.74 offline checks, Windows GNU compilation,
+28 network-host tests and five native-builder guards pass. Vendored-source and
+source-archive refusal tests pass; an augmented actual Cargo source package
+installs offline with an empty Cargo home and runs new/check/run without Node.
+The source package, payload and new checksum-manifest hashes cover the selected
+six-package dependency closure. No prior aggregate report is extended to this
+revision; fresh hosted/full frozen-source qualification remains pending.

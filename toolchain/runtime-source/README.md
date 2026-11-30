@@ -41,3 +41,11 @@ The shared runner also recognizes the separate private generic source-image fami
 Generic standalone executables recheck/lower embedded source, use fixed host-free
 VM policy and refuse program arguments. See [generic native scope](../../docs/reference/generic-native-v2.md).
 Legacy and plain-v2 image formats and paths remain separate.
+
+Pinned third-party sources and notices are included under `vendor`, with Cargo
+source replacement in `.cargo/config.toml`. Native linking writes an explicit
+stage configuration pointing to this checked payload, so an empty Cargo home is
+supported without downloading dependencies. When directly bootstrapping Cargo
+outside the payload directory, pass `--config PATH/.cargo/config.toml` as well as
+`--manifest-path PATH/Cargo.toml`. A manifest path alone does not select Cargo
+configuration. Preserve vendor bytes and the notices when redistributing.

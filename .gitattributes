@@ -1,1 +1,6 @@
 *.rs text eol=lf
+# Cargo vendor checksums cover pristine upstream bytes on every checkout host.
+/vendor/** -text
+/THIRD_PARTY_NOTICES.txt text eol=lf
+/third-party.json text eol=lf
+/.cargo/config.toml text eol=lf

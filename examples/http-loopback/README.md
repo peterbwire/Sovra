@@ -145,3 +145,9 @@ Trusted Rust embedders may select `serve_until_stopped(grace, capacity)` and use
 the default finite-count demonstration. Ordinary CLI/native startup does not yet
 install an OS signal handler or expose a stop selector; see the
 [supervisor loop contract](../../docs/reference/http-scheduling-v4.md#supervisor-driven-source-loop-2026-11-30).
+
+Linux CLI/native launches can now explicitly select `--stop-on-signal` with a
+version-four policy and `serve_until_stopped`; SIGINT/SIGTERM request draining.
+Default launches retain their prior behavior. See the
+[one-shot signal mode](../../docs/reference/http-signal-launch-v4.md) for launch
+syntax, dependency notices and the process-lifetime restriction.

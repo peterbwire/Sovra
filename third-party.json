@@ -1,0 +1,56 @@
+[
+  {
+    "name": "errno",
+    "version": "0.3.15",
+    "checksum": "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/lambda-fairy/rust-errno",
+    "source": "https://static.crates.io/crates/errno/errno-0.3.15.crate",
+    "files_manifest_sha256": "2b63bd3daab61fa8ec3072d3b035971a25d912ce60374add447efb862831cead"
+  },
+  {
+    "name": "libc",
+    "version": "0.2.191",
+    "checksum": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/rust-lang/libc",
+    "source": "https://static.crates.io/crates/libc/libc-0.2.191.crate",
+    "files_manifest_sha256": "47b7f7c681e96cfd241925cddfdc04fc0fa519161d56c969b03f646adb3d31b0"
+  },
+  {
+    "name": "signal-hook",
+    "version": "0.4.6",
+    "checksum": "49f7447afd772ca79ad17ae0a3972a6b0df0cb4b80990fd82707593e9e012a74",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/vorner/signal-hook",
+    "source": "https://static.crates.io/crates/signal-hook/signal-hook-0.4.6.crate",
+    "files_manifest_sha256": "a3b0669c3ebf92176c7a384715f61daa0a54fffd40fe017d2853db850a946c4a"
+  },
+  {
+    "name": "signal-hook-registry",
+    "version": "1.4.8",
+    "checksum": "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/vorner/signal-hook",
+    "source": "https://static.crates.io/crates/signal-hook-registry/signal-hook-registry-1.4.8.crate",
+    "files_manifest_sha256": "b9cf0f3a66a3ad00ae0c35d26c7fb195a287169fe77c1e676b66a3355e151f06"
+  },
+  {
+    "name": "windows-link",
+    "version": "0.2.1",
+    "checksum": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows-link/windows-link-0.2.1.crate",
+    "files_manifest_sha256": "78aa0eea90e24a7f9d5bdc851d6912e8c5f7894218a9ff2ba05107d4b84500f2"
+  },
+  {
+    "name": "windows-sys",
+    "version": "0.61.2",
+    "checksum": "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows-sys/windows-sys-0.61.2.crate",
+    "files_manifest_sha256": "a46b1ef52231bff5f877c5179b47ec326e621ff3edd3c2456530025fd50f7ef4"
+  }
+]

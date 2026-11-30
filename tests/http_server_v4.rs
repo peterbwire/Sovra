@@ -610,3 +610,238 @@ fn narrow_pool_policy(f: &Fixture) {
         .replace("\"streams\": 8", "\"streams\": 1");
     std::fs::write(path, policy).unwrap();
 }
+
+fn signal_fixture() -> Fixture {
+    let f = shutdown_fixture();
+    let path = f.root.join("app/main.svr");
+    let source = std::fs::read_to_string(&path)
+        .unwrap()
+        .replace("serve_with_grace(2, 2000)", "serve_until_stopped(2000, 2)");
+    std::fs::write(path, source).unwrap();
+    assert!(f
+        .cli("lock")
+        .arg(f.root.join("app"))
+        .output()
+        .unwrap()
+        .status
+        .success());
+    f
+}
+fn signal_client(mut server: Command, port: u16, signal: i32, mode: &str) {
+    use std::os::unix::process::ExitStatusExt;
+    let mut process = Process(Some(
+        server
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    ));
+    let pid = process.0.as_ref().unwrap().id();
+    let script = r#"
+import os,sys,socket,time,http.client,json
+pid,port,number=map(int,sys.argv[1:4]);mode=sys.argv[4];deadline=time.monotonic()+8
+# Observe the child's listening descriptor without making a dummy connection.
+while True:
+ inodes=set()
+ for name in os.listdir('/proc/%d/fd'%pid):
+  try:link=os.readlink('/proc/%d/fd/%s'%(pid,name))
+  except FileNotFoundError:continue
+  if link.startswith('socket:['):inodes.add(link[8:-1])
+ ready=False
+ for line in open('/proc/%d/net/tcp'%pid).readlines()[1:]:
+  fields=line.split()
+  if fields[3]=='0A' and int(fields[1].split(':')[1],16)==port and fields[9] in inodes:ready=True
+ if ready:break
+ assert time.monotonic()<deadline,'listener readiness timeout'
+ time.sleep(.005)
+if mode in ('idle','default'):
+ os.kill(pid,number);sys.exit(0)
+held=socket.create_connection(('127.0.0.1',port),timeout=4)
+held.sendall(('POST /echo HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nContent-Length: 2\r\nExpect: 100-continue\r\n\r\n{'%port).encode('ascii'))
+interim=held.makefile('rb');assert interim.readline(128)==b'HTTP/1.1 100 Continue\r\n';assert interim.readline(128)==b'\r\n';interim.close()
+fast=http.client.HTTPConnection('127.0.0.1',port,timeout=4);fast.request('GET','/health')
+r=fast.getresponse();assert r.status==200;assert json.loads(r.read())=={'ok':True};fast.close()
+os.kill(pid,number);deadline=time.monotonic()+1
+while True:
+ try:s=socket.create_connection(('127.0.0.1',port),timeout=.1);s.close()
+ except ConnectionRefusedError:break
+ assert time.monotonic()<deadline,'listener remained open after signal'
+ time.sleep(.005)
+os.kill(pid,number) # Must neither restart grace nor select default hard termination.
+if mode=='graceful':held.sendall(b'}')
+wire=b''
+while True:
+ part=held.recv(4096)
+ if not part:break
+ wire+=part
+held.close()
+if mode=='graceful':
+ assert wire.startswith(b'HTTP/1.1 200 ');assert json.loads(wire.split(b'\r\n\r\n',1)[1])=={}
+else:assert wire==b''
+"#;
+    let client = Command::new("python3")
+        .args([
+            "-c",
+            script,
+            &pid.to_string(),
+            &port.to_string(),
+            &signal.to_string(),
+            mode,
+        ])
+        .output()
+        .unwrap();
+    if !client.status.success() {
+        let _ = process.0.as_mut().unwrap().kill();
+        let output = process.0.take().unwrap().wait_with_output().unwrap();
+        panic!(
+            "client: {} server: {}",
+            String::from_utf8_lossy(&client.stderr),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while process.0.as_mut().unwrap().try_wait().unwrap().is_none() {
+        assert!(Instant::now() < deadline, "signal server did not finish");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let output = process.0.take().unwrap().wait_with_output().unwrap();
+    if mode == "default" {
+        assert_eq!(output.status.signal(), Some(signal));
+    } else {
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    assert!(output.stdout.is_empty());
+    drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+}
+#[test]
+fn cli_explicit_signals_drive_idle_graceful_and_forced_stop() {
+    let f = signal_fixture();
+    for (signal, mode) in [
+        (15, "default"),
+        (2, "idle"),
+        (15, "idle"),
+        (2, "graceful"),
+        (15, "forced"),
+    ] {
+        let mut server = f.cli("run");
+        server
+            .arg("--locked")
+            .arg("--host-policy")
+            .arg(f.root.join("policy.json"));
+        if mode != "default" {
+            server.arg("--stop-on-signal");
+        }
+        server.arg(f.root.join("app"));
+        signal_client(server, f.port, signal, mode);
+    }
+    let v3 = f.root.join("v3.json");
+    std::fs::write(&v3, r#"{"version":3}"#).unwrap();
+    let refused = f
+        .cli("run")
+        .arg("--stop-on-signal")
+        .arg("--host-policy")
+        .arg(&v3)
+        .arg(f.root.join("app"))
+        .output()
+        .unwrap();
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("version-four network policy"));
+    drop(TcpListener::bind((Ipv4Addr::LOCALHOST, f.port)).unwrap());
+    for flags in [
+        vec!["--stop-on-signal"],
+        vec!["--stop-on-signal", "--stop-on-signal"],
+    ] {
+        let output = f
+            .cli("run")
+            .args(flags)
+            .arg(f.root.join("app"))
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+    }
+}
+#[test]
+fn relocated_offline_native_signal_server_runs_without_project_or_node() {
+    let f = signal_fixture();
+    let installed = f.root.join("installed/bin");
+    std::fs::create_dir_all(&installed).unwrap();
+    let compiler = installed.join("svr");
+    std::fs::copy(env!("CARGO_BIN_EXE_svr"), &compiler).unwrap();
+    let script = r#"
+import sys,shutil,pathlib,hashlib
+root,out=map(pathlib.Path,sys.argv[1:3]);version=sys.argv[3];out.mkdir()
+for name in ['Cargo.toml','Cargo.lock','rustfmt.toml','LICENSE','LICENSE-MIT','LICENSE-APACHE','THIRD_PARTY_NOTICES.txt','third-party.json','src','vendor','.cargo']:
+ source=root/name
+ if source.is_dir():shutil.copytree(source,out/name)
+ else:shutil.copyfile(source,out/name)
+for name in ['toolchain/runtime-source/runner.rs','toolchain/templates/console','examples/native_builder.rs']:
+ source=root/name;dest=out/name;dest.parent.mkdir(parents=True,exist_ok=True)
+ if source.is_dir():shutil.copytree(source,dest)
+ else:shutil.copyfile(source,dest)
+lines=['SVR-RUNTIME 1 '+version]
+for file in sorted(out.rglob('*')):
+ if file.is_file():lines.append(hashlib.sha256(file.read_bytes()).hexdigest()+'  '+file.relative_to(out).as_posix())
+(out/'payload.sha256').write_text('\n'.join(lines)+'\n')
+"#;
+    assert!(Command::new("python3")
+        .args(["-c", script, env!("CARGO_MANIFEST_DIR")])
+        .arg(f.root.join("installed/runtime-source"))
+        .arg(env!("CARGO_PKG_VERSION"))
+        .status()
+        .unwrap()
+        .success());
+    let exe = f.root.join("signal-server");
+    let built = Command::new(&compiler)
+        .args([
+            "build",
+            "--experimental-generics",
+            "--experimental-data",
+            "--locked",
+            "--emit",
+            "exe",
+            "--output",
+        ])
+        .arg(&exe)
+        .arg(f.root.join("app"))
+        .env("CARGO_HOME", f.root.join("empty-cargo-home"))
+        .env("CARGO_NET_OFFLINE", "true")
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    std::fs::remove_dir_all(f.root.join("app")).unwrap();
+    std::fs::remove_dir_all(f.root.join("installed")).unwrap();
+    let notices = Command::new(&exe)
+        .arg("--third-party-notices")
+        .env_clear()
+        .env("PATH", "/nonexistent")
+        .output()
+        .unwrap();
+    assert!(notices.status.success());
+    assert!(String::from_utf8_lossy(&notices.stdout).contains("signal-hook 0.4.6"));
+    for (signal, mode) in [
+        (15, "default"),
+        (2, "idle"),
+        (15, "idle"),
+        (2, "graceful"),
+        (15, "forced"),
+    ] {
+        let mut server = Command::new(&exe);
+        server.arg("--host-policy").arg(f.root.join("policy.json"));
+        if mode != "default" {
+            server.arg("--stop-on-signal");
+        }
+        server
+            .env_clear()
+            .env("PATH", "/nonexistent")
+            .current_dir(&f.root);
+        signal_client(server, f.port, signal, mode);
+    }
+}

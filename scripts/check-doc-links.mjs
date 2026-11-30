@@ -7,6 +7,8 @@ export function checkDocLinks(root) {
     root = resolve(root);
     const files = [], errors = [];
     function visit(directory) {
+        // Third-party crate documentation is preserved verbatim, not Sovra-owned links.
+        if (directory === join(root, 'vendor')) return;
         for (const entry of readdirSync(directory, { withFileTypes: true })) {
             if (excluded.has(entry.name) || entry.isSymbolicLink()) continue;
             const path = join(directory, entry.name);

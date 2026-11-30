@@ -66,7 +66,7 @@ if (Get-Command Get-FileHash -ErrorAction SilentlyContinue) { throw 'Hash regres
     const source = join(scratch, 'task-manager.svr');
     copyFileSync(join(root, 'dogfood', '01-task-manager', 'main.svr'), source);
     const build = join(scratch, 'application-build');
-    const linked = execute('cargo', ['run', '--offline', '--locked',
+    const linked = execute('cargo', ['run', '--offline', '--locked', '--config', join(payload, '.cargo', 'config.toml'),
         '--manifest-path', join(payload, 'Cargo.toml'), '--target-dir', join(scratch, 'bootstrap'),
         '--example', 'native_builder', '--', source, build], 600000);
     assert.equal(linked.status, 0, linked.stderr + linked.stdout);

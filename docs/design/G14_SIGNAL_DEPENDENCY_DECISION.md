@@ -1,7 +1,9 @@
 # Proposed dependency boundary for OS signal shutdown
 
-Status: proposed decision; no new dependency, handler, CLI option or runtime
-behavior is implemented here.
+Status: dependency strategy approved by the user on 2026-11-30. The initial
+Linux launch implementation is documented in
+[signal-driven shutdown](../reference/http-signal-launch-v4.md). Remaining
+production/embedding/platform acceptance is explicitly separate.
 
 ## Constraint established from code
 

@@ -307,6 +307,7 @@ Implemented evidence:
 - [x] Add a source-configurable 1..8-slot HTTP example pool with capacity-before-accept, bounded pacing and preserved policy/deadline/drain controls. Production scheduling/fairness remains open.
 - [x] Add a scope-owned sticky trusted supervisor stop handle and read-only checked `net.stop_requested`, with cross-thread/scope isolation and fatal-cancellation precedence. This does not install signal handlers or drive shutdown.
 - [x] Integrate an explicit supervisor-driven HTTP source loop, with stop-before-accept, actual accepted-work accounting and idle/graceful/forced embedding acceptance. CLI/native OS-signal integration remains open.
+- [x] Add explicit one-shot Linux CLI/native `--stop-on-signal` using pinned vendored safe registration, actual SIGINT/SIGTERM clients, unchanged default termination and empty-cache offline relocated native builds. General embedding/handler coexistence and signal-time authenticated-verifier acceptance remain open.
 - [ ] Implement and qualify [operator-driven shutdown](design/G14_SERVER_LIFECYCLE_PLAN.md): idle stop, accepted-work grace, forced outcome, repeated notifications, verifier cleanup and scope isolation through actual CLI/native signal paths.
 - [ ] Add reviewed concurrency/backpressure, streaming, TLS and deployment controls
   before claiming production server support. A private Node adapter is insufficient.

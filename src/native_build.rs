@@ -215,6 +215,9 @@ fn validate_payload(root: &Path) -> Result<(), String> {
         "Cargo.lock",
         "src/lib.rs",
         "toolchain/runtime-source/runner.rs",
+        ".cargo/config.toml",
+        "vendor/signal-hook/.cargo-checksum.json",
+        "THIRD_PARTY_NOTICES.txt",
     ] {
         if !expected.contains(required) {
             return Err(format!("runtime payload missing {required}"));
@@ -281,7 +284,13 @@ fn link(image: &[u8], runtime: &Path, stage: &Path, output: &Path) -> Result<(),
     fs::write(stage.join("Cargo.toml"), format!(
         "[package]\nname = \"sovra-application\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[dependencies]\nsovra = {{ path = {runtime_path} }}\n"
     )).map_err(|e| e.to_string())?;
+    fs::create_dir(stage.join(".cargo")).map_err(|e| e.to_string())?;
+    let vendor_path = dependency_path(&runtime.join("vendor"))?;
+    fs::write(stage.join(".cargo/config.toml"), format!(
+        "[source.crates-io]\nreplace-with = \"vendored-sources\"\n[source.vendored-sources]\ndirectory = {vendor_path}\n"
+    )).map_err(|e| e.to_string())?;
     let result = Command::new("cargo")
+        .current_dir(stage)
         .args(["build", "--offline", "--release", "--manifest-path"])
         .arg(stage.join("Cargo.toml"))
         .arg("--target-dir")
@@ -375,9 +384,13 @@ mod tests {
             "Cargo.lock",
             "src/lib.rs",
             "toolchain/runtime-source/runner.rs",
+            ".cargo/config.toml",
+            "vendor/signal-hook/.cargo-checksum.json",
+            "THIRD_PARTY_NOTICES.txt",
         ];
         let mut manifest = format!("SVR-RUNTIME 1 {}\n", env!("CARGO_PKG_VERSION"));
         for path in files {
+            fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
             let data = if path == "Cargo.toml" {
                 format!("version = \"{}\"\n", env!("CARGO_PKG_VERSION"))
             } else {

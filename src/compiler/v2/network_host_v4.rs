@@ -18,6 +18,21 @@ fn error(code: &'static str, message: &'static str) -> HostError {
     }
 }
 static NEXT_HANDLE: AtomicU64 = AtomicU64::new(1);
+#[cfg(target_os = "linux")]
+static PROCESS_SIGNAL_MODE_USED: AtomicBool = AtomicBool::new(false);
+/// Callback ownership for the explicit one-shot Linux launch mode.
+#[cfg(target_os = "linux")]
+#[derive(Debug)]
+pub(crate) struct ProcessSignalRegistration(Vec<signal_hook::SigId>);
+#[cfg(target_os = "linux")]
+impl Drop for ProcessSignalRegistration {
+    fn drop(&mut self) {
+        for id in self.0.drain(..) {
+            signal_hook::low_level::unregister(id);
+        }
+    }
+}
+
 fn token() -> Result<i64, HostError> {
     let mut current = NEXT_HANDLE.load(Ordering::Acquire);
     for _ in 0..128 {
@@ -103,6 +118,26 @@ impl NetworkHostV4 {
     /// Observe a sticky stop request without changing owners, deadlines or admission.
     pub fn stop_requested(&self) -> bool {
         self.stop.0.load(Ordering::Acquire)
+    }
+    #[cfg(target_os = "linux")]
+    pub(crate) fn install_process_signals(&self) -> Result<ProcessSignalRegistration, HostError> {
+        // signal-hook does not restore SIG_DFL on unregister. This mode is for a
+        // one-shot launch process that exits after execution, never an embedder.
+        PROCESS_SIGNAL_MODE_USED
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| {
+                error(
+                    "policy",
+                    "signal launch mode may be selected only once per process",
+                )
+            })?;
+        let mut registrations = ProcessSignalRegistration(Vec::with_capacity(2));
+        for signal in [signal_hook::consts::SIGINT, signal_hook::consts::SIGTERM] {
+            let id = signal_hook::flag::register(signal, self.stop.0.clone())
+                .map_err(|_| error("signal", "cannot install process stop notification"))?;
+            registrations.0.push(id);
+        }
+        Ok(registrations)
     }
     /// Permanently stop listener admission in this execution scope.
     /// Existing streams retain their original deadlines and may finish normally.

@@ -12167,3 +12167,47 @@ SIGINT/SIGTERM, registration ownership, empty-Cargo-home offline native builds
 and source-free runtime tests. No dependency or handler is added. The dependency
 strategy needs a decision before process-global hooks are implemented; existing
 embedding stop remains usable. Documentation target checks pass.
+
+## 2026-11-30: approved vendored Linux signal launch and offline payload closure
+
+Implement explicit --stop-on-signal for generic data-package run and native
+launch with a v4 network policy. SIGINT/SIGTERM use signal-hook 0.4.6's safe
+atomic notification API; source drives existing non-extensible timed drain.
+Default launches do not register handlers. Validate launch selection before
+registration/binding, reject v3 policies, and limit registration to a one-shot
+process mode. Upstream unregister does not restore default handlers: callbacks
+are removed on return and the caller must terminate; ordinary embedding keeps
+its existing supervisor handle and never installs handlers implicitly.
+
+Pin and vendor the six-package Cargo closure, preserving upstream bytes and
+licenses under Git attributes. Record package/archive and checksum-manifest
+hashes independently; CI checks all 771 upstream files, extra/changed sources,
+rewritten checksum manifests and embedded notices. Keep unsafe forbidden in
+Sovra; upstream platform internals remain part of the approved trusted boundary.
+Payload builders include vendor/config/notices, runtime validation requires their
+markers, and native linking uses explicit stage Cargo configuration. Preserve
+existing builder overwrite refusal and structural limits. Cargo omits nested
+packages from source archives: add checked archive completion without dropping
+Cargo's original verification, then retain downloaded-source offline install.
+Source and native binaries expose --third-party-notices.
+
+Local checks pass: strict all-target/all-feature Clippy, exact Rust 1.74 offline
+all-target checking, Windows GNU all-target compile checking, 28 network-host
+regressions, five native-builder guard tests, CLI protocol/pool/shutdown/input
+and real SIGINT/SIGTERM cases, vendor/archive/documentation regressions and YAML
+syntax checks. A relocated native payload builds with an empty Cargo home and
+offline Cargo; the final integration case passes in 107.82 seconds including
+build, then removes source/payload and clears Node/PATH before real signal tests.
+An independent retained artifact additionally builds in the default execution
+sandbox where socket creation is denied, then passes all five real signal cases
+under a network-enabled test client after source/payload removal. Evidence:
+target/checked-evidence/g14-signals/20261130T093358.402294Z/proof.json.
+The completed Cargo source archive also installs into an empty Cargo home with
+network denied and passes notices/new/check/run with Node absent from PATH.
+
+These are focused development checks, not a fresh full frozen-source G14 or
+Windows/macOS runtime qualification. Actual signal-time authenticated verifier
+cleanup, arbitrary handler coexistence/embedding, additional platforms and the
+remaining production networking/TLS/credential gates stay open. PowerShell
+payload changes require hosted Windows execution. Push this slice without
+waiting for hosted CI, as requested by the user.

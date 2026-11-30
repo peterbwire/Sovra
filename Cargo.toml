@@ -11,8 +11,9 @@ keywords = ["compiler", "programming-language", "sovra"]
 categories = ["compilers", "command-line-utilities"]
 include = [
     "/src/**", "/tests/**", "/examples/**", "/dogfood/**", "/docs/**",
-    "/toolchain/**",
+    "/toolchain/**", "/vendor/**", "/.cargo/config.toml",
     "/Cargo.toml", "/Cargo.lock", "/rustfmt.toml",
+    "/THIRD_PARTY_NOTICES.txt", "/third-party.json",
     "/README.md", "/CHANGELOG.md", "/LICENSE", "/LICENSE-MIT", "/LICENSE-APACHE",
     "/ARCHITECTURE.md", "/CONTRIBUTING.md",
 ]
@@ -31,3 +32,5 @@ lto = true
 codegen-units = 1
 strip = true
 
+[target.'cfg(target_os = "linux")'.dependencies]
+signal-hook = { version = "=0.4.6", default-features = false }
