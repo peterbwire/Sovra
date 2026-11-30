@@ -89,3 +89,10 @@ completion. Actual example tests cover idle, graceful and forced outcomes plus
 listener closure. Finite-count entry points retain their behavior. CLI/native
 lifecycle selection and actual OS signals remain the next implementation gate;
 embedding evidence does not satisfy those deployment requirements.
+
+## Signal dependency decision
+
+Actual OS registration needs a safe platform dependency while preserving the
+current dependency-free/offline native payload contract. Review the proposed
+[vendored signal dependency boundary](G14_SIGNAL_DEPENDENCY_DECISION.md) before
+implementation. This proposal adds no signal support or completed checklist gate.

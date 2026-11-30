@@ -12156,3 +12156,14 @@ Node-free native pool acceptance (104.38 seconds including build), strict
 all-target/all-feature Clippy, exact Rust 1.74 all-target checks, formatting and
 documentation checks pass. Operator execution remains subject to VM limits;
 actual CLI/native OS-signal integration and production lifecycle remain open.
+
+## 2026-11-30: identify the OS signal dependency boundary
+
+The runtime currently has no third-party Cargo dependencies and native linking
+uses --offline. Direct safe OS signal registration is absent from std; adding
+FFI would violate Sovra's unsafe-code prohibition. Prepare a concrete proposed
+vendored-dependency/launch/payload acceptance decision covering opt-in Linux
+SIGINT/SIGTERM, registration ownership, empty-Cargo-home offline native builds
+and source-free runtime tests. No dependency or handler is added. The dependency
+strategy needs a decision before process-global hooks are implemented; existing
+embedding stop remains usable. Documentation target checks pass.
