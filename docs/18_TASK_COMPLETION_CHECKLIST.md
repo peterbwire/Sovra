@@ -33,6 +33,7 @@ for an initial open-source experimental release. Task Manager remains paused.
 
 Master directive additions (proposed; see backlog IDs):
 
+- [ ] Refresh the guide shipped with the Windows toolchain. In `toolchain/README.md`, reconcile the manual reinstall advice with the documented `-Upgrade` and rollback flow, demonstrate local source locks and package/import formatting, and state the project name rules for `svr new`. Verify the examples from an extracted toolchain in a parent path containing spaces (G05/G10/G12).
 - [ ] Maintain the five master assessment documents and classify implemented/experimental/partial/planned features by profile and target (A16/A17).
 - [ ] Define generated documentation and machine-readable documentation contracts with G09/G08; do not substitute aspirational CLI examples for implementation.
 
@@ -76,6 +77,7 @@ Master directive additions (proposed; see backlog IDs):
 
 Master directive additions (proposed; see backlog IDs):
 
+- [ ] Alongside A00, update the top-level help in `src/cli.rs`. It still describes the M11/M12 command set and calls other commands planned. Check top-level and command-specific help for implemented, reserved and profile-specific operations. Exercise template creation, check, test, formatting, lock verification and both build outputs through the advertised commands.
 - [ ] Restore the audit CLI baseline: fix run-only signal guidance in check help; all 77 CLI tests must pass without weakening exact assertions (A00).
 - [ ] Audit and implement the intended lint/inspect/doc command workflows; add/remove/update/publish require actual G12 services, not new placeholders (A12).
 
@@ -120,6 +122,7 @@ Master directive additions (proposed; see backlog IDs):
 
 Master directive additions (proposed; see backlog IDs):
 
+- [ ] Qualify the shipped VSIX inside VS Code. The existing host fixture loads `toolchain/ide` with `extensionDevelopmentPath`. Install the packaged extension into an empty profile, pair it with the installed compiler outside the checkout, and verify diagnostics, package navigation and trusted/restricted task behavior. Record the VSIX digest and host version (G05/G18).
 - [ ] Implement checked semantic completion beyond keyword/type suggestions, references/rename, guarded refactoring, debugging and documentation/inspection integration (A11/A12/A16).
 - [ ] Evaluate Rust/Sovra developer-tool components incrementally; retain working Node LSP/editor until replacement passes actual host parity.
 
@@ -427,6 +430,7 @@ Master directive additions (proposed; see backlog IDs):
 
 Master directive additions (proposed; see backlog IDs):
 
+- [ ] Stage the exact VSIX bytes accepted by `scripts/build-developer-tools.mjs`. The builder hashes its verified buffer but copies the input path again. Write the verified buffer to staging and assert the staged file, manifest digest and installed archive agree before release. Retain existing malformed-archive checks.
 - [ ] Qualify debug/release artifacts, target selection and cross-compilation after backend approval; inspect packaged runtime/system dependencies per actual OS/architecture (A03/A06).
 - [ ] Later horizon: establish trusted-seed, reproducible/differential self-hosting bootstrap milestones through Sovra utilities/compiler libraries before replacing reliable Rust components (A19).
 - [ ] Later horizon: package reviewed numerical/AI/accelerator integrations only after foundational correctness and target/hardware qualification (A18).

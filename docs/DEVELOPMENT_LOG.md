@@ -12232,3 +12232,34 @@ target/checked-evidence/master-directive-audit/. This audit does not rerun full
 native/Node/Electron/fuzz/performance/clean-machine qualification and does not
 approve major architectural implementation. Dependency assessment retains the six
 pinned Rust packages, Node developer-tool role and offline native distinctions.
+
+## 2026-11-30 — Developer toolchain audit
+
+Audited the CLI, console scaffold, local locks, formatter, offline native builder,
+editor server, LSP, VS Code extension, developer-tools packager, Windows
+installation instructions and release checks. Compiler source was the G14 audit
+checkpoint (local a5b1b98, published ac1d220). Linux x86-64, Node 24.22.1.
+
+- From outside the checkout, created a console project under a spaced parent,
+  checked, tested, ran and format-checked it, generated and verified its source
+  lock, and built locked JS and native outputs. Interpreter, Node and the native
+  executable printed the template greeting. Native launch used an empty
+  environment with PATH=/nonexistent after removal of the project. Build used
+  the checkout runtime payload, Rust/Cargo and the host linker.
+- Offline Cargo build passed. The CLI suite reproduced the A00 failure (76/77).
+  All 27 tests across cli_v2_lock, generic_package_native_cli_v2,
+  package_source_locks and root_source_locks passed.
+- Exercised formatter source/package behavior, language tests, interpreter/JS
+  parity, symbol projections, v2/generic LSP modes, editor server/workspaces,
+  candidate archive checks, vendor and VSIX validation. Relocated developer
+  tools passed with a verified VSIX, including actual stdio LSP and editor use.
+  VS Code 1.106.0 ran the generic package fixture using the development
+  extension. Windows installation/upgrade/rollback, macOS runtime and an
+  installed VSIX inside a GUI host remain outside this run.
+- The G checklist now assigns stale bundled guidance to G01, command help to
+  G05, installed VSIX host qualification to G09 and packaging the verified VSIX
+  buffer to G18. The last item comes from source inspection. No mismatch was
+  observed in the successful package test. First fix remains A00.
+- Local logs: target/checked-evidence/toolchain-review/. Node harnesses initially
+  encountered sandbox EPERM starting subprocesses and passed on rerun with
+  socket access. CLI product behavior was unchanged during this audit.
