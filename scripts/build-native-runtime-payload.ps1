@@ -22,10 +22,12 @@ New-Item -ItemType Directory -Path $parent -Force | Out-Null
 $stage = Join-Path $parent ('.sovra-runtime-stage-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage | Out-Null
 try {
-    foreach ($file in @('Cargo.toml','Cargo.lock','rustfmt.toml','LICENSE','LICENSE-MIT','LICENSE-APACHE')) {
+    foreach ($file in @('Cargo.toml','Cargo.lock','rustfmt.toml','LICENSE','LICENSE-MIT','LICENSE-APACHE','THIRD_PARTY_NOTICES.txt','third-party.json')) {
         Copy-Item -LiteralPath (Join-Path $repository $file) -Destination $stage
     }
     Copy-Item -LiteralPath (Join-Path $repository 'src') -Destination $stage -Recurse
+    Copy-Item -LiteralPath (Join-Path $repository 'vendor') -Destination $stage -Recurse -Force
+    Copy-Item -LiteralPath (Join-Path $repository '.cargo') -Destination $stage -Recurse -Force
     New-Item -ItemType Directory -Path (Join-Path $stage 'examples') | Out-Null
     Copy-Item -LiteralPath (Join-Path $repository 'examples\native_builder.rs') `
         -Destination (Join-Path $stage 'examples')
@@ -38,7 +40,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $repository 'toolchain\runtime-source\runner.rs') `
         -Destination (Join-Path $stage 'toolchain\runtime-source')
     $prefix = $stage.TrimEnd('\') + '\'
-    $files = @(Get-ChildItem -LiteralPath $stage -File -Recurse | ForEach-Object {
+    $files = @(Get-ChildItem -LiteralPath $stage -File -Recurse -Force | ForEach-Object {
         [pscustomobject]@{
             path = $_.FullName.Substring($prefix.Length).Replace('\', '/')
             sha256 = Get-PayloadSha256 $_.FullName

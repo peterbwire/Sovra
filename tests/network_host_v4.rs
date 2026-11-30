@@ -763,3 +763,407 @@ fn scheduler_yield_is_fixed_schema_resource_neutral_and_cancellable() {
         "timeout"
     );
 }
+
+#[test]
+fn drain_stops_listener_admission_but_preserves_accepted_streams() {
+    let mut h = host();
+    assert_eq!(h.drain_remaining(), None);
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.drain_remaining"}"#)
+            .unwrap_err()
+            .code,
+        "input"
+    );
+    let (l, port) = listener(&mut h);
+    let (other, _) = listener(&mut h);
+    let mut peer = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let stream = integer(
+        call(
+            &mut h,
+            &format!(r#"{{"version":4,"op":"net.accept","handle":{l}}}"#),
+        )
+        .unwrap(),
+    );
+    let drain = request(r#"{"version":4,"op":"net.drain"}"#);
+    assert!(h.call(&drain, || Err("cancel before drain")).is_err());
+    assert!(!h.is_draining());
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.drain","extra":0}"#)
+            .unwrap_err()
+            .code,
+        "input"
+    );
+    assert!(!h.is_draining());
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.drain"}"#).unwrap(),
+        JsonValue::Int(2)
+    );
+    assert!(h.is_draining());
+    assert_eq!(h.usage(), (0, 1));
+    assert_eq!(h.drain_remaining(), Some(1));
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.drain_remaining"}"#).unwrap(),
+        JsonValue::Int(1)
+    );
+    assert!(call(
+        &mut h,
+        r#"{"version":4,"op":"net.drain_remaining","handle":1}"#
+    )
+    .is_err());
+    assert!(h
+        .call(
+            &request(r#"{"version":4,"op":"net.drain_remaining"}"#),
+            || Err("stop observation")
+        )
+        .is_err());
+    assert_eq!(h.drain_remaining(), Some(1));
+    assert!(call(
+        &mut h,
+        &format!(r#"{{"version":4,"op":"net.port","handle":{other}}}"#)
+    )
+    .is_err());
+    assert!(call(
+        &mut h,
+        &format!(r#"{{"version":4,"op":"net.port","handle":{l}}}"#)
+    )
+    .is_err());
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.listen","port":0}"#)
+            .unwrap_err()
+            .code,
+        "draining"
+    );
+    peer.write_all(b"x").unwrap();
+    let received = call(
+        &mut h,
+        &format!(r#"{{"version":4,"op":"net.read","handle":{stream},"maximum":1}}"#),
+    )
+    .unwrap();
+    assert_ne!(received, JsonValue::Null);
+    call(
+        &mut h,
+        &format!(r#"{{"version":4,"op":"net.write","handle":{stream},"data":"eA=="}}"#),
+    )
+    .unwrap();
+    let mut byte = [0];
+    peer.read_exact(&mut byte).unwrap();
+    assert_eq!(&byte, b"x");
+    assert_eq!(h.begin_drain(), 0);
+    h.close_all().unwrap();
+    assert_eq!(h.usage(), (0, 0));
+    assert_eq!(h.drain_remaining(), Some(0));
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.drain_remaining"}"#).unwrap(),
+        JsonValue::Int(0)
+    );
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.listen","port":0}"#)
+            .unwrap_err()
+            .code,
+        "draining"
+    );
+    let rebound = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap();
+    drop(rebound);
+}
+
+#[test]
+fn checked_sovra_can_begin_listener_drain() {
+    let mut h = host();
+    let (_, port) = listener(&mut h);
+    let source = r#"fn main()->std::Result<String,std::Error>{
+        let request=std::json_parse("{\"version\":4,\"op\":\"net.drain\"}")?;
+        let result=std::host_call(request)?;
+        return std::json_stringify(result);
+    }"#;
+    let out = execute(source, h).unwrap();
+    assert_eq!(out.value().enum_tag(), Some(0));
+    assert_eq!(out.value().payload().unwrap().as_str(), Some("1"));
+    drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+}
+
+#[test]
+fn checked_sovra_can_observe_completed_drain() {
+    let mut h = host();
+    let (_, port) = listener(&mut h);
+    let source = r#"fn main()->std::Result<String,std::Error>{
+        let drain=std::json_parse("{\"version\":4,\"op\":\"net.drain\"}")?;
+        let closed=std::host_call(drain)?;
+        let query=std::json_parse("{\"version\":4,\"op\":\"net.drain_remaining\"}")?;
+        let remaining=std::host_call(query)?;
+        return std::json_stringify(remaining);
+    }"#;
+    let out = execute(source, h).unwrap();
+    assert_eq!(out.value().enum_tag(), Some(0));
+    assert_eq!(out.value().payload().unwrap().as_str(), Some("0"));
+    drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+}
+
+#[test]
+fn timed_drain_is_driven_bounded_and_cannot_be_extended() {
+    let mut h = host();
+    assert_eq!(h.poll_drain().unwrap_err().code, "input");
+    for value in ["-1", "30001", "1.5", "true"] {
+        assert!(call(
+            &mut h,
+            &format!(r#"{{"version":4,"op":"net.drain_for","milliseconds":{value}}}"#)
+        )
+        .is_err());
+        assert!(!h.is_draining());
+    }
+    let (l, port) = listener(&mut h);
+    let mut peer = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let _stream = integer(
+        call(
+            &mut h,
+            &format!(r#"{{"version":4,"op":"net.accept","handle":{l}}}"#),
+        )
+        .unwrap(),
+    );
+    assert!(h
+        .call(
+            &request(r#"{"version":4,"op":"net.drain_for","milliseconds":0}"#),
+            || Err("cancel timed drain")
+        )
+        .is_err());
+    assert!(!h.is_draining());
+    assert_eq!(h.begin_drain(), 1);
+    assert_eq!(h.begin_drain_with_timeout(30000).unwrap(), 0);
+    assert!(!h.poll_drain().unwrap());
+    assert_eq!(h.begin_drain_with_timeout(0).unwrap(), 0);
+    assert_eq!(h.begin_drain_with_timeout(30000).unwrap(), 0);
+    assert_eq!(h.drain_remaining(), Some(1));
+    assert!(h
+        .call(&request(r#"{"version":4,"op":"net.poll_drain"}"#), || Err(
+            "cancel force close"
+        ))
+        .is_err());
+    assert_eq!(h.drain_remaining(), Some(1));
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.poll_drain"}"#).unwrap(),
+        JsonValue::Bool(true)
+    );
+    assert_eq!(h.drain_remaining(), Some(0));
+    assert!(h.poll_drain().unwrap());
+    assert_eq!(peer.read(&mut [0]).unwrap(), 0);
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.listen","port":0}"#)
+            .unwrap_err()
+            .code,
+        "draining"
+    );
+}
+
+#[test]
+fn checked_sovra_can_drive_timed_drain_completion() {
+    let mut h = host();
+    let (_, port) = listener(&mut h);
+    let source = r#"fn main()->std::Result<String,std::Error>{
+        let start=std::json_parse("{\"version\":4,\"op\":\"net.drain_for\",\"milliseconds\":0}")?;
+        let closed=std::host_call(start)?;
+        let poll=std::json_parse("{\"version\":4,\"op\":\"net.poll_drain\"}")?;
+        let ready=std::host_call(poll)?;
+        return std::json_stringify(ready);
+    }"#;
+    let out = execute(source, h).unwrap();
+    assert_eq!(out.value().enum_tag(), Some(0));
+    assert_eq!(out.value().payload().unwrap().as_str(), Some("true"));
+    drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+}
+
+#[test]
+fn supervisor_stop_is_sticky_thread_safe_and_scope_local_without_implicit_cleanup() {
+    let mut h = host();
+    let other = host();
+    let (_, port) = listener(&mut h);
+    let stop = h.stop_handle();
+    assert!(!h.stop_requested());
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.stop_requested"}"#).unwrap(),
+        JsonValue::Bool(false)
+    );
+    std::thread::spawn(move || {
+        stop.request_stop();
+        stop.request_stop();
+    })
+    .join()
+    .unwrap();
+    assert!(h.stop_requested());
+    assert!(!other.stop_requested());
+    assert!(!h.is_draining());
+    assert_eq!(h.usage(), (1, 0));
+    assert_eq!(
+        call(&mut h, r#"{"version":4,"op":"net.stop_requested"}"#).unwrap(),
+        JsonValue::Bool(true)
+    );
+    let stale = h.stop_handle();
+    h.begin_drain_with_timeout(0).unwrap();
+    assert!(h.poll_drain().unwrap());
+    assert!(h.stop_requested());
+    drop(h);
+    stale.request_stop();
+    assert!(!other.stop_requested());
+    assert!(!host().stop_requested());
+    drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+}
+#[test]
+fn stop_observation_preserves_schema_and_fatal_checkpoint_errors() {
+    let mut h = host();
+    h.stop_handle().request_stop();
+    for malformed in [
+        r#"{"version":4,"op":"net.stop_requested","handle":1}"#,
+        r#"{"version":3,"op":"net.stop_requested"}"#,
+    ] {
+        assert_eq!(call(&mut h, malformed).unwrap_err().code, "input");
+    }
+    let duplicate = JsonValue::Object(vec![
+        ("version".into(), JsonValue::Int(4)),
+        ("op".into(), JsonValue::String("net.stop_requested".into())),
+        ("op".into(), JsonValue::String("net.stop_requested".into())),
+    ]);
+    assert_eq!(
+        h.call(&duplicate, || Ok::<_, ()>(()))
+            .unwrap()
+            .unwrap_err()
+            .code,
+        "input"
+    );
+    assert_eq!(
+        h.call(
+            &request(r#"{"version":4,"op":"net.stop_requested"}"#),
+            || Err("fatal")
+        )
+        .unwrap_err(),
+        "fatal"
+    );
+    assert!(h.stop_requested());
+    assert!(!h.is_draining());
+}
+#[test]
+fn checked_sovra_observes_supervisor_stop_without_automatic_drain() {
+    for requested in [false, true] {
+        let h = host();
+        if requested {
+            h.stop_handle().request_stop();
+        }
+        let source = r#"fn main()->std::Result<String,std::Error>{
+            let query=std::json_parse("{\"version\":4,\"op\":\"net.stop_requested\"}")?;
+            let stopped=std::host_call(query)?;
+            return std::json_stringify(stopped);
+        }"#;
+        let out = execute(source, h).unwrap();
+        assert_eq!(out.value().enum_tag(), Some(0));
+        assert_eq!(
+            out.value().payload().unwrap().as_str(),
+            Some(if requested { "true" } else { "false" })
+        );
+    }
+}
+
+fn operator_source(port: u16, grace: u64) -> String {
+    let source =
+        include_str!("../examples/http-loopback/app/main.svr").replace("47123", &port.to_string());
+    let end = source.rfind("fn main()").unwrap();
+    format!(
+        "{}fn main()->std::Result<Bool,std::Error>{{return serve_until_stopped({grace},2);}}",
+        &source[..end]
+    )
+}
+#[test]
+fn operator_source_stops_when_idle_without_accepting_a_connection() {
+    for already_requested in [true, false] {
+        let h = host();
+        let stop = h.stop_handle();
+        let compiled = program(&operator_source(0, 2000));
+        if already_requested {
+            stop.request_stop();
+        }
+        let supervisor = std::thread::spawn(move || {
+            if !already_requested {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            stop.request_stop();
+        });
+        let out =
+            execute_generic_data_package_with_network_host(&compiled, GenericVmPolicy::DEFAULT, h);
+        supervisor.join().unwrap();
+        let out = out.unwrap();
+        assert_eq!(out.value().enum_tag(), Some(0));
+        assert_eq!(out.value().payload().unwrap().as_bool(), Some(true));
+    }
+}
+
+#[test]
+fn operator_source_drains_accepted_http_work_or_reports_forced_expiry() {
+    for finish in [true, false] {
+        let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = probe.local_addr().unwrap().port();
+        drop(probe);
+        let mut h = host();
+        h.grant_port(port).unwrap();
+        let stop = h.stop_handle();
+        let source = operator_source(port, if finish { 2000 } else { 200 });
+        let compiled = program(&source);
+        let peer = std::thread::spawn(move || {
+            let deadline = std::time::Instant::now() + Duration::from_secs(3);
+            let mut held = loop {
+                match TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
+                    Ok(stream) => break stream,
+                    Err(_) => {
+                        assert!(std::time::Instant::now() < deadline);
+                        std::thread::sleep(Duration::from_millis(2));
+                    }
+                }
+            };
+            held.set_read_timeout(Some(Duration::from_secs(4))).unwrap();
+            held.write_all(format!("POST /echo HTTP/1.1\r\nHost: localhost:{port}\r\nContent-Length: 2\r\nExpect: 100-continue\r\n\r\n{{").as_bytes()).unwrap();
+            let mut interim = [0; 25];
+            held.read_exact(&mut interim).unwrap();
+            assert_eq!(&interim, b"HTTP/1.1 100 Continue\r\n\r\n");
+            let mut fast = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+            fast.set_read_timeout(Some(Duration::from_secs(4))).unwrap();
+            fast.write_all(
+                format!("GET /health HTTP/1.1\r\nHost: localhost:{port}\r\n\r\n").as_bytes(),
+            )
+            .unwrap();
+            let mut response = Vec::new();
+            fast.read_to_end(&mut response).unwrap();
+            assert!(response.starts_with(b"HTTP/1.1 200 "));
+            assert!(response.ends_with(b"{\"ok\":true}"));
+            stop.request_stop();
+            let deadline = std::time::Instant::now() + Duration::from_secs(1);
+            loop {
+                match TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
+                    Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => break,
+                    Ok(stream) => drop(stream),
+                    Err(e) => panic!("unexpected connect error: {e}"),
+                }
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "listener did not drain"
+                );
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            stop.request_stop();
+            if finish {
+                held.write_all(b"}").unwrap();
+            }
+            let mut response = Vec::new();
+            held.read_to_end(&mut response).unwrap();
+            if finish {
+                assert!(response.starts_with(b"HTTP/1.1 200 "));
+                assert!(response.ends_with(b"{}"));
+            } else {
+                assert!(response.is_empty());
+            }
+        });
+        let out =
+            execute_generic_data_package_with_network_host(&compiled, GenericVmPolicy::DEFAULT, h);
+        peer.join().unwrap();
+        let out = out.unwrap();
+        assert_eq!(out.value().enum_tag(), Some(0));
+        assert_eq!(out.value().payload().unwrap().as_bool(), Some(finish));
+        drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+    }
+}

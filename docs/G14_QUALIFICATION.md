@@ -102,6 +102,19 @@ Linux profiles. The Windows job failed two formatter test expectations, addresse
 in the subsequent follow-up; the whole CI run is not green. Later edits require
 fresh evidence and do not change these reports' qualified revision.
 
+## Refreshed hosted evidence (2026-11-25)
+
+At revision `c567662`, [run 45676175402](https://github.com/peterbwire/Sovra/actions/runs/45676175402)
+passed G14 on x86_64 and aarch64. Both downloaded reports were inspected: each
+passes 773 Rust tests and all 13 mandatory stages with matching start/end source
+hash `6892e113fad1946f5177d5cc152191b365b3c1c6cc26acfc97c896d50465cb65`.
+The ARM64 artifact is 15052433443 (`20261125T183311.933756Z`); x64 is
+15052419014 (`20261125T183806.043098Z`). This refresh includes verifier cleanup,
+startup custody and default/one/zero admission through real CLI/native servers.
+The optional Windows compile stage is separate; subsequent changes need their
+own qualification. A G14 profile pass does not establish whole-CI or production
+server completion.
+
 ## Consolidated local evidence (2026-11-25)
 
 Revision `55451f1` passed all 14 stages of `--windows-compile` qualification,
@@ -120,6 +133,30 @@ command path. Its follow-up selects the first executable in PATH order; fresh
 Windows packaging execution remains required. Local compile checking never
 establishes Windows runtime acceptance or production G14 completion.
 
+## Combined follow-up evidence (2026-11-29)
+
+Revision `88a0e64a4bca5132eb47c3f81abff272db067344` passed 783 Rust tests and
+all 14 stages, including Windows compile checking. All 18 runner regressions
+and separate VSIX admission regressions passed. The retained report is
+`target/checked-evidence/g14-qualification/20261129T083210.809958Z/`.
+The fingerprint was independently recomputed after completion and matched both
+report hashes: `faf6ea1ce4d91432b7acab32e1749fac9e0c8995d758597c76d3d158f560a9f1`.
+This consolidates drain controls, the actual shutdown driver and the current
+process/verifier regressions. Later harness/documentation changes do not alter
+that qualified revision.
+
+[Hosted run 46242023500](https://github.com/peterbwire/Sovra/actions/runs/46242023500)
+at `dc1c1dcea4cdff63eeaf00b1c2c3cab9ce1f6723` passed the complete Windows
+Rust/formatter/build-install job, the downloaded Windows toolchain job, macOS/
+Ubuntu checks and both supported G13/G14 Linux profiles. Its downloaded-native
+application report records success with developer tools absent from PATH, but
+that job failed because the PowerShell wrapper inherited an intentional negative
+native exit status. The follow-up explicitly exits zero only after all assertions
+and finally cleanup complete; failure paths still throw. Fresh Windows execution
+of that harness fix remains required. The report keeps clean-machine qualification
+false; passing these jobs does not establish Windows network runtime support or
+production G14 completion.
+
 ## Completion boundaries
 
 Implemented and locally qualified behavior covers the documented restricted
@@ -136,3 +173,31 @@ remain open and must not be inferred from a passing report:
 Optional Host/Origin/method/target policies preserve the documented absent-policy
 behavior and do not constrain explicitly granted raw socket protocols. A passing
 runner neither enables these policies implicitly nor authenticates clients.
+
+## Hosted acceptance after Windows harness fixes (2026-11-29)
+
+[Run 46271776989](https://github.com/peterbwire/Sovra/actions/runs/46271776989)
+at revision `3c29f1e` completed all ten jobs successfully: Windows/macOS/Ubuntu
+checks, Rust 1.74, G13 and G14 Linux x64/ARM64 qualification, downloaded Windows
+toolchain and downloaded standalone executable acceptance. This confirms the
+Windows staging reset and explicit harness success exits on that revision.
+It does not qualify Windows network runtime, clean-machine distribution or
+production HTTP deployment. Later commits require their own hosted results.
+
+## Focused Linux signal and offline dependency acceptance (2026-11-30)
+
+The [explicit one-shot signal mode](reference/http-signal-launch-v4.md) now passes
+local actual SIGINT/SIGTERM clients for CLI/native idle, graceful and forced
+shutdown, repeated signals and unchanged default SIGTERM termination. A native
+artifact built from a relocated checked payload with an empty Cargo home in a
+socket-denied sandbox passes those cases after both project and payload removal,
+with Node/Rust absent from runtime PATH. Retained evidence is under
+`target/checked-evidence/g14-signals/20261130T093358.402294Z/`.
+
+Strict all-target Clippy, exact Rust 1.74 offline checks, Windows GNU compilation,
+28 network-host tests and five native-builder guards pass. Vendored-source and
+source-archive refusal tests pass; an augmented actual Cargo source package
+installs offline with an empty Cargo home and runs new/check/run without Node.
+The source package, payload and new checksum-manifest hashes cover the selected
+six-package dependency closure. No prior aggregate report is extended to this
+revision; fresh hosted/full frozen-source qualification remains pending.

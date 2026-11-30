@@ -5,13 +5,13 @@ VS Code extension. Compiler checking remains in the Rust-owned `svr` executable.
 Neither component introduces syntax or changes compiler diagnostic contracts.
 
 For opt-in enum/match diagnostics, formatting and source tasks, see
-[v2 editor mode](../../docs/reference/experimental-v2-ide.md). Set
+[v2 editor mode](https://github.com/peterbwire/Sovra/blob/main/docs/reference/experimental-v2-ide.md). Set
 `"sovra.experimentalV2": true` and restart the server. V2 function hover/definitions/outline and parameter/local/payload navigation use
 checked evidence. Enum/variant outline and constructor/match variant definitions
 are also available; package overlays and broader type/field navigation remain open. Both modes support compiler-owned document formatting.
 
 For generic functions/types, Option/Result/? diagnostics and standalone Check/Run,
-see [generic editor mode](../../docs/reference/generic-ide-v2.md). Set
+see [generic editor mode](https://github.com/peterbwire/Sovra/blob/main/docs/reference/generic-ide-v2.md). Set
 `"sovra.experimentalGenerics": true`, disable `experimentalV2`, and restart the
 server. Checked declaration outlines and direct-call definition/hover are available. Type-use navigation outside function headers,
 formatting, IR/JS tasks and package targeting remain unavailable. This mode does not run code while diagnosing edits.
@@ -186,13 +186,13 @@ checked cross-file provenance. Canonical targets and verified source fingerprint
 select declarations, never source spelling or foreign import spans. Closed targets
 are read through bounded readonly regular-file handles and matched to the compiler
 snapshot; unavailable/changed files expose no links. See the
-[package navigation contract](../../docs/reference/package-navigation.md).
+[package navigation contract](https://github.com/peterbwire/Sovra/blob/main/docs/reference/package-navigation.md).
 Successful single-entry checks can still project optional standalone local facts
 without overriding package diagnostics. Keyword suggestions remain basic. Editor tasks now resolve the compiler-owned package root and save related source
 buffers before launch; dirty manifests block launch. Package Check uses full entry
 compilation even without dependencies. **VS Code’s own `task.saveBeforeRun` policy
 can also save unrelated editors; choose `never` to retain those drafts.** Sovra
-does not change that preference. See [package task behavior](../../docs/reference/editor-package-tasks.md).
+does not change that preference. See [package task behavior](https://github.com/peterbwire/Sovra/blob/main/docs/reference/editor-package-tasks.md).
 The browser editor is not connected to this server. G09 is qualified for its
 bounded existing-entry scope on Linux; other platform/release gates remain.
 
@@ -231,6 +231,6 @@ that compiler diagnostics remain disabled. JSON results are written under
 `target/ide/`. Windows/macOS VS Code hosts and other editor clients remain
 unverified locally. These are local tests, not Marketplace publication.
 
-See [checked generic local navigation](../../docs/reference/generic-local-navigation-v2.md) for parameter/local/payload definitions and checked type hover.
+See [checked generic local navigation](https://github.com/peterbwire/Sovra/blob/main/docs/reference/generic-local-navigation-v2.md) for parameter/local/payload definitions and checked type hover.
 
-See [checked function-header type navigation](../../docs/reference/generic-type-navigation-v2.md) for record/enum/alias annotation definitions and hover; other type contexts remain open.
+See [checked function-header type navigation](https://github.com/peterbwire/Sovra/blob/main/docs/reference/generic-type-navigation-v2.md) for record/enum/alias annotation definitions and hover; other type contexts remain open.

@@ -20,6 +20,7 @@ struct Arguments<'a> {
     collections: bool,
     data: bool,
     host_policy: Option<&'a str>,
+    stop_on_signal: bool,
     context: bool,
     overlays: bool,
 }
@@ -31,6 +32,7 @@ fn arguments<'a>(args: &'a [String], command: &str) -> Result<Arguments<'a>, &'s
     let mut collections = false;
     let mut data = false;
     let mut host_policy = None;
+    let mut stop_on_signal = false;
     let mut context = false;
     let mut overlays = false;
     let (mut selected, mut path, mut format, mut positional) = (false, None, None, false);
@@ -46,6 +48,10 @@ fn arguments<'a>(args: &'a [String], command: &str) -> Result<Arguments<'a>, &'s
             "--experimental-generics" if !positional => {
                 if selected {return Err("--experimental-generics may appear only once");}
                 selected = true;
+            }
+            "--stop-on-signal" if !positional && command == "run" => {
+                if stop_on_signal { return Err("--stop-on-signal may appear only once"); }
+                stop_on_signal = true;
             }
             "--host-policy" if !positional && command=="run"=>{if host_policy.is_some(){return Err("--host-policy may appear only once");}host_policy=Some(args.next().map(String::as_str).filter(|p|!p.is_empty()&&!p.starts_with('-')).ok_or("--host-policy requires a pathname")?);}
             "--experimental-data" if !positional => {if data{return Err("--experimental-data may appear only once");}data=true;}
@@ -81,6 +87,14 @@ fn arguments<'a>(args: &'a [String], command: &str) -> Result<Arguments<'a>, &'s
                 if path.replace(value).is_some() {return Err("generic mode requires exactly one input; program arguments are unavailable");}
             }
         }
+    }
+    if stop_on_signal
+        && (!data || host_policy.is_none() || !path.is_some_and(|p| Path::new(p).is_dir()))
+    {
+        return Err("--stop-on-signal requires a data package and --host-policy");
+    }
+    if stop_on_signal && !cfg!(target_os = "linux") {
+        return Err("--stop-on-signal is supported only on Linux");
     }
     if host_policy.is_some() && !data {
         return Err("--host-policy requires --experimental-data");
@@ -119,6 +133,7 @@ fn arguments<'a>(args: &'a [String], command: &str) -> Result<Arguments<'a>, &'s
         collections,
         data,
         host_policy,
+        stop_on_signal,
         context,
         overlays,
     })
@@ -524,7 +539,7 @@ fn package_command(
     locked: bool,
     collections: bool,
     data: bool,
-    host_policy: Option<&str>,
+    host_policy: Option<(&str, bool)>,
 ) -> ExitCode {
     let checked = (|| {
         let captured = compiler::project::packages::capture_package_sources(
@@ -588,7 +603,7 @@ fn package_command(
         return ExitCode::SUCCESS;
     }
     let execution = program.validate_command_entry().and_then(|_| {
-        if let Some(path) = host_policy {
+        if let Some((path, signals)) = host_policy {
             let host = DataHostPolicy::load_policy(Path::new(path)).map_err(|e| Diagnostics {
                 items: vec![Diagnostic {
                     severity: Severity::Error,
@@ -603,9 +618,12 @@ fn package_command(
                     source_file: None,
                 }],
             })?;
-            return host
-                .execute(&program, generic_command_runtime_policy())
-                .map(|_| ());
+            return if signals {
+                host.execute_with_process_signals(&program, generic_command_runtime_policy())
+            } else {
+                host.execute(&program, generic_command_runtime_policy())
+            }
+            .map(|_| ());
         }
 
         let execute = if data {
@@ -641,6 +659,7 @@ pub(super) fn command(command: &str, args: &[String]) -> ExitCode {
         collections,
         data,
         host_policy,
+        stop_on_signal,
         context,
         overlays,
     } = match arguments(args, command) {
@@ -676,7 +695,7 @@ pub(super) fn command(command: &str, args: &[String]) -> ExitCode {
             locked,
             collections,
             data,
-            host_policy,
+            host_policy.map(|path| (path, stop_on_signal)),
         );
     }
     let input = match input(path, format, locked, command == "test") {

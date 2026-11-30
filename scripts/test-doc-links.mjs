@@ -9,7 +9,7 @@ try {
     const root = join(scratch, 'repo'); mkdirSync(root);
     writeFileSync(join(root, 'notes with spaces.md'), '# Notes\n');
     writeFileSync(join(root, 'README.md'), '[note](<notes with spaces.md>)\n[root](/notes%20with%20spaces.md#notes)\n[title](notes%20with%20spaces.md "A title")\n[reference][note]\n[note]: notes%20with%20spaces.md\n[web](https://example.invalid/path)\n[heading](#local)\n```markdown\n[example](missing.md)\n```\n~~~\n[another example](absent.md)\n~~~\n');
-    for (const directory of ['target', 'node_modules', '.git']) { mkdirSync(join(root, directory)); writeFileSync(join(root, directory, 'generated.md'), '[ignored](missing.md)'); }
+    for (const directory of ['target', 'node_modules', '.git', 'vendor']) { mkdirSync(join(root, directory)); writeFileSync(join(root, directory, 'generated.md'), '[ignored](missing.md)'); }
     assert.deepEqual(checkDocLinks(root).errors, []);
     assert.equal(checkDocLinks(root).local_links, 4);
     writeFileSync(join(scratch, 'outside.md'), 'outside');

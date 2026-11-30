@@ -72,6 +72,12 @@ cargo test --locked --all-targets
 cargo test --locked --doc
 ```
 
+CI runs the full matrix for pull requests, pushes to `main`, and tags. A branch
+push with an open PR is covered by the PR run rather than a duplicate push run.
+New PR commits supersede earlier runs for that PR; cancellation is not successful
+qualification. Main/tag runs remain independent. Branches without a PR need a PR
+opened to start the matrix. Required validation jobs are unchanged.
+
 Then run the relevant integration scripts. Examples: `node scripts/test-lsp.mjs`
 for IDE changes, `node scripts/test-ui-protocol.mjs` for shared UI boundaries,
 `node scripts/test-runtime-matrix.mjs` for backend behavior, and

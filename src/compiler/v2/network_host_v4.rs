@@ -6,7 +6,10 @@ use super::{
 use crate::compiler::execution::MaterializationLimits;
 use std::{
     collections::BTreeMap,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        Arc,
+    },
 };
 fn error(code: &'static str, message: &'static str) -> HostError {
     HostError {
@@ -15,6 +18,21 @@ fn error(code: &'static str, message: &'static str) -> HostError {
     }
 }
 static NEXT_HANDLE: AtomicU64 = AtomicU64::new(1);
+#[cfg(target_os = "linux")]
+static PROCESS_SIGNAL_MODE_USED: AtomicBool = AtomicBool::new(false);
+/// Callback ownership for the explicit one-shot Linux launch mode.
+#[cfg(target_os = "linux")]
+#[derive(Debug)]
+pub(crate) struct ProcessSignalRegistration(Vec<signal_hook::SigId>);
+#[cfg(target_os = "linux")]
+impl Drop for ProcessSignalRegistration {
+    fn drop(&mut self) {
+        for id in self.0.drain(..) {
+            signal_hook::low_level::unregister(id);
+        }
+    }
+}
+
 fn token() -> Result<i64, HostError> {
     let mut current = NEXT_HANDLE.load(Ordering::Acquire);
     for _ in 0..128 {
@@ -50,11 +68,26 @@ enum Owner {
     PendingHead(Box<super::http_exchange_v4::PendingHead>),
     PendingBody(Box<super::http_exchange_v4::PendingBody>),
 }
+/// Trusted supervisor capability to request cooperative stop in one network scope.
+/// Clones share a sticky flag, not sockets or authority to execute/clean up work.
+/// No OS signal handlers are installed; callers choose their own supervisor.
+#[derive(Clone, Debug)]
+pub struct NetworkStopHandleV4(Arc<AtomicBool>);
+impl NetworkStopHandleV4 {
+    /// Request graceful stop. Repeated requests are idempotent and cannot reset it.
+    /// This only stores a flag; the execution thread must observe it and drive drain.
+    pub fn request_stop(&self) {
+        self.0.store(true, Ordering::Release);
+    }
+}
 /// Mutable trusted execution scope. Tokens alias one owner and never duplicate sockets.
 /// Closing invalidates all token aliases; tokens are never reused in this process.
 #[derive(Debug)]
 pub struct NetworkHostV4 {
     network: LoopbackNetwork,
+    stop: NetworkStopHandleV4,
+    draining: bool,
+    drain_deadline: Option<std::time::Instant>,
     owners: BTreeMap<i64, Owner>,
     limits: NetworkLimits,
     http: super::HttpExchangeLimits,
@@ -67,6 +100,9 @@ impl NetworkHostV4 {
     pub fn new(limits: NetworkLimits) -> Result<Self, HostError> {
         Ok(Self {
             network: LoopbackNetwork::new(limits)?,
+            stop: NetworkStopHandleV4(Arc::new(AtomicBool::new(false))),
+            draining: false,
+            drain_deadline: None,
             owners: BTreeMap::new(),
             limits,
             http: super::HttpExchangeLimits::DEFAULT,
@@ -74,6 +110,85 @@ impl NetworkHostV4 {
             http_verifier: None,
             http_admission: None,
         })
+    }
+    /// Obtain a supervisor capability bound only to this execution scope.
+    pub fn stop_handle(&self) -> NetworkStopHandleV4 {
+        self.stop.clone()
+    }
+    /// Observe a sticky stop request without changing owners, deadlines or admission.
+    pub fn stop_requested(&self) -> bool {
+        self.stop.0.load(Ordering::Acquire)
+    }
+    #[cfg(target_os = "linux")]
+    pub(crate) fn install_process_signals(&self) -> Result<ProcessSignalRegistration, HostError> {
+        // signal-hook does not restore SIG_DFL on unregister. This mode is for a
+        // one-shot launch process that exits after execution, never an embedder.
+        PROCESS_SIGNAL_MODE_USED
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| {
+                error(
+                    "policy",
+                    "signal launch mode may be selected only once per process",
+                )
+            })?;
+        let mut registrations = ProcessSignalRegistration(Vec::with_capacity(2));
+        for signal in [signal_hook::consts::SIGINT, signal_hook::consts::SIGTERM] {
+            let id = signal_hook::flag::register(signal, self.stop.0.clone())
+                .map_err(|_| error("signal", "cannot install process stop notification"))?;
+            registrations.0.push(id);
+        }
+        Ok(registrations)
+    }
+    /// Permanently stop listener admission in this execution scope.
+    /// Existing streams retain their original deadlines and may finish normally.
+    pub fn begin_drain(&mut self) -> usize {
+        self.draining = true;
+        let before = self.owners.len();
+        self.owners
+            .retain(|_, owner| !matches!(owner, Owner::Listener(_)));
+        before - self.owners.len()
+    }
+    /// Whether listener admission has been permanently stopped.
+    pub fn is_draining(&self) -> bool {
+        self.draining
+    }
+    /// Snapshot accepted owners after drain; None means listener admission is still open.
+    /// This does not poll, expire or close any owner.
+    pub fn drain_remaining(&self) -> Option<usize> {
+        self.draining.then_some(self.owners.len())
+    }
+    /// Begin draining with a lowerable, poll-enforced grace period of at most 30 seconds.
+    /// Repeating this can shorten, never extend, an existing deadline.
+    pub fn begin_drain_with_timeout(&mut self, milliseconds: u64) -> Result<usize, HostError> {
+        if milliseconds > 30000 {
+            return Err(error(
+                "policy",
+                "drain grace period exceeds 30000 milliseconds",
+            ));
+        }
+        let deadline = std::time::Instant::now()
+            .checked_add(std::time::Duration::from_millis(milliseconds))
+            .ok_or_else(|| error("policy", "drain deadline overflow"))?;
+        self.drain_deadline = Some(
+            self.drain_deadline
+                .map_or(deadline, |old| old.min(deadline)),
+        );
+        Ok(self.begin_drain())
+    }
+    /// Observe completion, closing all remaining owners when the grace period expires.
+    /// Callers must drive polls; cleanup is synchronous and may report an error.
+    pub fn poll_drain(&mut self) -> Result<bool, HostError> {
+        if !self.draining {
+            return Err(error("input", "network scope is not draining"));
+        }
+        if !self.owners.is_empty()
+            && self
+                .drain_deadline
+                .is_some_and(|deadline| std::time::Instant::now() >= deadline)
+        {
+            self.close_all()?;
+        }
+        Ok(self.owners.is_empty())
     }
     /// Narrow aggregate HTTP policy before any socket owners are issued.
     pub fn set_http_limits(&mut self, limits: super::HttpExchangeLimits) -> Result<(), HostError> {
@@ -165,7 +280,12 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" => &["version", "op", "port"],
-                "net.yield" => &["version", "op"],
+                "net.drain_for" => &["version", "op", "milliseconds"],
+                "net.yield"
+                | "net.drain"
+                | "net.drain_remaining"
+                | "net.poll_drain"
+                | "net.stop_requested" => &["version", "op"],
                 "net.port" | "net.accept" | "net.try_accept" | "net.close" | "http.receive"
                 | "http.poll_head" | "http.poll_body" | "http.poll_response" => {
                     &["version", "op", "handle"]
@@ -198,6 +318,41 @@ impl NetworkHostV4 {
             Ok(op) => op,
             Err(e) => return Ok(Err(e)),
         };
+        if op == "net.stop_requested" {
+            return Ok(Ok(J::Bool(self.stop_requested())));
+        }
+        if op == "net.drain_for" {
+            let milliseconds = match get("milliseconds") {
+                Ok(J::Int(n)) if *n >= 0 => *n as u64,
+                _ => {
+                    return Ok(Err(error(
+                        "input",
+                        "nonnegative drain milliseconds required",
+                    )))
+                }
+            };
+            return Ok(self
+                .begin_drain_with_timeout(milliseconds)
+                .map(|n| J::Int(n as i64)));
+        }
+        if op == "net.poll_drain" {
+            return Ok(self.poll_drain().map(J::Bool));
+        }
+        if op == "net.drain_remaining" {
+            return Ok(self
+                .drain_remaining()
+                .map(|n| J::Int(n as i64))
+                .ok_or_else(|| error("input", "network scope is not draining")));
+        }
+        if op == "net.drain" {
+            return Ok(Ok(J::Int(self.begin_drain() as i64)));
+        }
+        if op == "net.listen" && self.draining {
+            return Ok(Err(error(
+                "draining",
+                "network listener admission is draining",
+            )));
+        }
         if op == "net.yield" {
             if !cfg!(target_os = "linux") {
                 return Ok(Err(error(

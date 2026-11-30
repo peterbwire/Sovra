@@ -2,7 +2,15 @@ name: CI
 
 on:
   push:
+    branches: [main]
+    tags: ['**']
   pull_request:
+
+# A PR update already validates its branch; keep only its newest matrix.
+# Main/tag runs have unique groups and retain independent release evidence.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -24,8 +32,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Documentation target checker regressions
         run: node scripts/test-doc-links.mjs
+      - name: Vendor integrity checker regressions
+        run: node scripts/test-vendored-dependencies.mjs
+      - name: Source package vendor archive boundaries
+        run: python scripts/test-source-vendor-package.py
+      - name: Vendored dependency source integrity
+        run: node scripts/verify-vendored-dependencies.mjs
       - name: Repository documentation targets
         run: node scripts/check-doc-links.mjs
       - name: Reject unsafe release archive members
@@ -48,6 +65,17 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Reset restored Windows package staging outputs
+        if: matrix.os == 'windows-latest'
+        shell: powershell
+        run: |
+          # Generated packages are not reusable Rust build inputs.
+          # Keep builder overwrite refusal intact and clean only these CI-owned roots.
+          $stagingRoot = Join-Path $PWD 'target'
+          foreach ($name in @('toolchain', 'native-task-manager', 'desktop-ui', 'compiled-desktop', 'ide')) {
+            $stagingPath = Join-Path $stagingRoot $name
+            if (Test-Path -LiteralPath $stagingPath) { Remove-Item -LiteralPath $stagingPath -Recurse -Force }
+          }
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - name: Deterministic compiler input mutation regressions
@@ -118,7 +146,8 @@ jobs:
           $vsix = Join-Path $PWD 'target\ide\sovra-language.vsix'
           Push-Location toolchain\ide
           try {
-            npx --yes @vscode/vsce@3.6.2 package --no-dependencies --out $vsix
+            # VSIX admission compares source bytes, including the README.
+            npx --yes @vscode/vsce@3.6.2 package --no-dependencies --no-rewrite-relative-links --out $vsix
             if ($LASTEXITCODE -ne 0) { throw 'VS Code extension packaging failed' }
           } finally { Pop-Location }
           .\scripts\build-windows-toolchain.ps1 -IdeExtension $vsix

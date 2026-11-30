@@ -1466,3 +1466,44 @@ fn cooperative_refusal_deadline_stops_writes_and_preserves_original_error() {
     assert_eq!(h.usage(), (1, 0));
     h.close_all().unwrap();
 }
+
+#[test]
+fn drain_preserves_pending_http_completion_and_original_deadline() {
+    for expire in [false, true] {
+        let (mut host, stream, mut peer) = connect(
+            4096,
+            HttpExchangeLimits {
+                milliseconds: 500,
+                ..HttpExchangeLimits::DEFAULT
+            },
+        );
+        peer.write_all(b"POST /echo HTTP/1.1\r\nHost: localhost\r\nContent-Length: 1\r\n\r\n")
+            .unwrap();
+        let head = format!(r#"{{"version":4,"op":"http.poll_head","handle":{stream}}}"#);
+        while call(&mut host, &head).unwrap() == JsonValue::Bool(false) {}
+        let body = format!(r#"{{"version":4,"op":"http.poll_body","handle":{stream}}}"#);
+        assert_eq!(call(&mut host, &body).unwrap(), JsonValue::Bool(false));
+        assert_eq!(host.begin_drain(), 1);
+        assert_eq!(host.usage(), (0, 1));
+        assert_eq!(host.drain_remaining(), Some(1));
+        if expire {
+            std::thread::sleep(Duration::from_millis(550));
+            assert_eq!(host.drain_remaining(), Some(1));
+            assert_eq!(call(&mut host, &body).unwrap_err().code, "timeout");
+        } else {
+            peer.write_all(b"x").unwrap();
+            while call(&mut host, &body).unwrap() == JsonValue::Bool(false) {}
+            let parsed = call(&mut host, &receive(stream)).unwrap();
+            assert_eq!(field(&parsed, "body"), &JsonValue::String("eA==".into()));
+            call(&mut host, &response(stream)).unwrap();
+            let mut wire = Vec::new();
+            peer.read_to_end(&mut wire).unwrap();
+            assert!(wire.starts_with(b"HTTP/1.1 200 OK\r\n"));
+            assert!(wire.ends_with(b"{}"));
+        }
+        assert_eq!(host.usage(), (0, 0));
+        assert_eq!(host.drain_remaining(), Some(0));
+        assert!(host.is_draining());
+        host.close_all().unwrap();
+    }
+}

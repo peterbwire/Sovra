@@ -121,3 +121,11 @@ consolidated qualification; implementation alone does not close Q1.
 Optional real VS Code Electron acceptance uses `--vscode-host` and requires its
 separately provisioned dependency and display/headless environment; omission is
 recorded explicitly in the report.
+
+### Zero-duration process admission (2026-11-25)
+
+A process duration limit of zero refuses with `timeout` after grant/argument/input
+validation and before pipe creation or child launch. It does not briefly spawn
+and then kill a child. Ungranted executable names still return `authority` rather
+than revealing a later execution-limit result. Other process limits and scoped
+cleanup remain unchanged; this does not hard-preempt nonzero-duration OS launch.

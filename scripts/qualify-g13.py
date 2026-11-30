@@ -10,8 +10,8 @@ OUT = ROOT / 'target/checked-evidence/g13-closure'
 
 def fingerprint():
     h=hashlib.sha256()
-    paths=[ROOT/'Cargo.toml',ROOT/'Cargo.lock',ROOT/'.github/workflows/ci.yml']
-    for folder in ['src','tests','toolchain','scripts','examples']:
+    paths=[ROOT/'Cargo.toml',ROOT/'Cargo.lock',ROOT/'.github/workflows/ci.yml',ROOT/'.cargo/config.toml',ROOT/'third-party.json']
+    for folder in ['src','tests','toolchain','scripts','examples','vendor']:
         paths.extend(p for p in (ROOT/folder).rglob('*') if p.is_file())
     for p in sorted(paths):
         h.update(str(p.relative_to(ROOT)).encode());h.update(b'\0');h.update(p.read_bytes());h.update(b'\0')

@@ -2,6 +2,9 @@ use std::{env, process::ExitCode};
 use sovra::compiler::{interpreter::{run_with_host_status, ProcessHost}, native_image};
 
 fn main() -> ExitCode {
+    if env::args_os().len()==2 && env::args_os().nth(1).as_deref()==Some(std::ffi::OsStr::new("--third-party-notices")) {
+        print!("{}",sovra::third_party_notices());return ExitCode::SUCCESS;
+    }
     let image = include_bytes!("../program.svir");
     if sovra::compiler::v2::is_generic_package_native_image(image) {
         return run_generic_package(image);
@@ -69,10 +72,15 @@ fn run_generic(image: &[u8]) -> ExitCode {
 
 fn run_generic_package(image:&[u8])->ExitCode {
     if image.get(8..12)==Some(2047u32.to_le_bytes().as_slice()) {
-        let args:Vec<_>=env::args_os().skip(1).collect();
+        let args:Vec<_>=env::args_os().skip(1).take(4).collect();
         if args.is_empty(){return match sovra::compiler::v2::execute_generic_data_package_native_image(image){Ok(_)=>ExitCode::SUCCESS,Err(e)=>{eprintln!("svr: {}",e.chars().take(1024).flat_map(char::escape_default).collect::<String>());ExitCode::from(1)}};}
-        if args.len()!=2||args[0]!="--host-policy"{eprintln!("svr: data native launch accepts only --host-policy PATH");return ExitCode::from(1);}
-        let result=(||{let host=sovra::compiler::v2::DataHostPolicy::load_policy(std::path::Path::new(&args[1])).map_err(|e|e.message)?;let program=sovra::compiler::v2::decode_generic_data_package_native_image(image)?;host.execute(&program,sovra::compiler::v2::generic_command_runtime_policy()).map_err(|e|format!("{e:?}"))?;Ok::<(),String>(())})();
+        let (path,signals)=match args.as_slice() {
+            [flag,path] if flag=="--host-policy" => (path,false),
+            [stop,flag,path] if stop=="--stop-on-signal" && flag=="--host-policy" => (path,true),
+            [flag,path,stop] if flag=="--host-policy" && stop=="--stop-on-signal" => (path,true),
+            _=>{eprintln!("svr: data native launch accepts --host-policy PATH and optional --stop-on-signal");return ExitCode::from(1);}
+        };
+        let result=(||{let host=sovra::compiler::v2::DataHostPolicy::load_policy(std::path::Path::new(path)).map_err(|e|e.message)?;let program=sovra::compiler::v2::decode_generic_data_package_native_image(image)?;if signals {host.execute_with_process_signals(&program,sovra::compiler::v2::generic_command_runtime_policy())}else{host.execute(&program,sovra::compiler::v2::generic_command_runtime_policy())}.map_err(|e|format!("{e:?}"))?;Ok::<(),String>(())})();
         return match result{Ok(())=>ExitCode::SUCCESS,Err(e)=>{eprintln!("svr: {}",e.chars().take(1024).flat_map(char::escape_default).collect::<String>());ExitCode::from(1)}};
     }
 

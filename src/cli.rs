@@ -73,6 +73,10 @@ where
             println!("{USAGE}");
             ExitCode::SUCCESS
         }
+        [flag] if flag == "--third-party-notices" => {
+            print!("{}", crate::third_party_notices());
+            ExitCode::SUCCESS
+        }
         [flag] if flag == "--version" || flag == "-V" => {
             println!("svr {VERSION}");
             ExitCode::SUCCESS
@@ -175,6 +179,7 @@ fn command_status(command: &str, args: &[String]) -> ExitCode {
             println!("  --symbols        Opt-in checked symbol/type evidence for successful standalone JSON checks.");
             println!("  --overlays-stdin Framed unsaved package buffers; requires JSON, never executes or writes source.");
             println!("  --package-context Resolve canonical paths (generic mode includes registered sources); JSON, no source validation.");
+            println!("  --stop-on-signal   Explicit Linux data-package run: SIGINT/SIGTERM request network drain.");
             println!("  --host-policy PATH  Explicit v3 file/process or v4 loopback grants for data-package run; native grants are supplied only at launch.");
             println!("  --experimental-data  Enable checked Byte/Bytes/codecs in --experimental-generics package commands.");
             println!("  --experimental-collections  Enable Map/Set in --experimental-generics package check/run/test/build.");

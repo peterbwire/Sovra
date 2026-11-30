@@ -275,3 +275,11 @@ Both actual CLI and source-independent native paths retain the default-two,
 configured-one and disabled-zero policy runs against the same application or
 executable. This establishes bounded configured admission/reuse, not a queue,
 readiness-driven pool, per-identity quota or production fairness guarantee.
+
+### Zero-duration backend refusal (2026-11-25)
+
+A configured command duration of zero now refuses before creating process pipes
+or launching a backend, through the shared v3 process adapter. Authentication
+still fails closed as unavailable; it never becomes anonymous access. Grant and
+input checks retain precedence. This complements `max_jobs: 0` admission and does
+not make nonzero OS startup hard-preemptible.

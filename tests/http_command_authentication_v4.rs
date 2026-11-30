@@ -409,11 +409,11 @@ fn observed_pid(fixture: &Fixture) -> Option<u32> {
 #[test]
 fn lowered_command_capacity_refuses_launches_and_reuses_released_slots() {
     let f = Fixture::new("import json,sys,pathlib,time\nr=json.load(sys.stdin)\npathlib.Path('started').write_text('yes')\ntime.sleep(10)\n");
-    for jobs in [0, 1] {
-        let (mut h, first, mut peer) = setup(f.verifier_with_limit(1000, jobs), 5000);
+    for (jobs, milliseconds) in [(0, 1000), (2, 0), (1, 1000)] {
+        let (mut h, first, mut peer) = setup(f.verifier_with_limit(milliseconds, jobs), 5000);
         peer.write_all(request()).unwrap();
         prepared(&mut h, first);
-        if jobs == 0 {
+        if jobs == 0 || milliseconds == 0 {
             assert_eq!(
                 call(&mut h, &body_poll(first)).unwrap_err().code,
                 "authentication_unavailable"
@@ -475,4 +475,31 @@ fn verifier_job_policy_only_narrows_the_hard_ceiling() {
         3
     )
     .is_err());
+}
+
+#[test]
+fn forced_drain_kills_and_reaps_pending_command_verification() {
+    let f = Fixture::new("import json,sys,pathlib,os,time\nr=json.load(sys.stdin)\npathlib.Path('pid').write_text(str(os.getpid()))\nwhile True:time.sleep(.01)\n");
+    let (mut h, n, mut peer) = setup(f.verifier(1000), 5000);
+    peer.write_all(request()).unwrap();
+    prepared(&mut h, n);
+    assert_eq!(call(&mut h, &body_poll(n)).unwrap(), JsonValue::Bool(false));
+    for _ in 0..200 {
+        if observed_pid(&f).is_some() {
+            break;
+        }
+        assert_eq!(call(&mut h, &body_poll(n)).unwrap(), JsonValue::Bool(false));
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let pid = observed_pid(&f).expect("verifier published a positive PID");
+    assert_eq!(h.begin_drain_with_timeout(0).unwrap(), 1);
+    assert_eq!(h.drain_remaining(), Some(1));
+    assert!(h.poll_drain().unwrap());
+    assert!(!std::path::Path::new(&format!("/proc/{pid}")).exists());
+    assert_eq!(h.usage(), (0, 0));
+    assert!(h.poll_drain().unwrap());
+    assert!(call(&mut h, &body_poll(n)).is_err());
+    let mut wire = Vec::new();
+    peer.read_to_end(&mut wire).unwrap();
+    assert!(wire.is_empty());
 }

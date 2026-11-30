@@ -11911,3 +11911,303 @@ Select the first Application in PATH order in both build and installed-toolchain
 acceptance scripts. Preserve failure on missing Node. PowerShell is unavailable
 locally; fresh hosted Windows execution is required for this packaging correction.
 Task Manager application behavior is unchanged.
+
+## 2026-11-25: zero-duration process prelaunch refusal
+
+The process adapter previously spawned an owned child before its first poll
+observed a zero duration. Refuse zero duration after validating the grant, fixed
+arguments and input, before creating pipes or starting the executable. Shared
+synchronous/pending command verification inherits this fail-closed prelaunch
+check. A private-start regression requires timeout instead of any owned-child
+result and preserves ungranted-program authority refusal. This does not alter
+nonzero launch/preemption or descendant-supervision guarantees.
+
+## 2026-11-29: bounded listener drain foundation
+
+Add trusted begin_drain/is_draining and strict source-visible net.drain. Draining
+permanently stops new listeners, closes existing listener owners and preserves
+accepted raw/HTTP/verifier/output custody without resetting deadlines or quotas.
+Initial callback cancellation and malformed requests precede mutation. Repeated
+drain is harmless and close_all cannot reopen admission. Real socket tests cover
+multiple listeners, stale handles, continued byte I/O, HTTP completion and
+original-deadline cleanup. This is the shutdown primitive; a driven graceful
+shutdown loop, signals, forced deadlines and production scheduling remain open.
+
+## 2026-11-29: bounded drain completion observation
+
+Add trusted drain_remaining and strict net.drain_remaining for source shutdown
+loops. Refuse observations before drain; return a scalar count afterward, with
+zero establishing empty accepted custody. Observation does not poll sockets,
+invoke backends, mutate deadlines or consume HTTP admission. Tests cover active
+and empty drained scopes, malformed/cancelled observations, raw/HTTP lifecycle
+counts and checked Sovra source. A complete shutdown driver, signals and forced
+drain deadlines remain separate.
+
+## 2026-11-29: explicit poll-driven drain deadline
+
+Add net.drain_for/begin_drain_with_timeout with a 0..30000ms grace period and an
+absolute monotonic deadline that repeated calls may shorten but never extend.
+Add net.poll_drain/poll_drain: before expiry observe completion, after expiry
+close every remaining owner through existing cleanup, reporting cleanup errors.
+Test real socket EOF, preclaim cancellation, caps, permanent admission refusal,
+checked source, pending trusted-job error precedence and real child kill/reap.
+Read-only snapshots remain inert. No background timer, signal handler, hard
+preemption or complete graceful shutdown driver is claimed.
+
+## 2026-11-29: actual Sovra shutdown driver and independent acceptance
+
+Wire the two-slot example into serve_with_grace: after the accepted count is
+reached, stop listener admission and poll drain completion while advancing owned
+HTTP phases. Preserve serve(count) with a 30s wrapper; distinguish normal Bool
+completion from forced expiry. Independent clients hold a partial body while a
+healthy request finishes, reject new connects, then require either the original
+successful JSON reply or forced EOF. Isolate forced drain with a 2s grace and
+larger HTTP lifetime/I/O ceilings. Both CLI and project-free/Node-free native
+paths exercise graceful/forced outcomes, with existing protocol/auth fixtures
+retained. This remains finite-count lifecycle handling, not signals or deployment
+shutdown integration.
+
+The existing hosted Windows run 46239378236 at 0c9d5a4 advanced through native
+acceptance but failed developer-tools packaging: VSIX source verification found
+extension/readme.md differed from the expected source. Source-identity checks
+remain intact; that independent packaging issue is still open and is not closed
+by these Linux server-driver tests.
+
+## 2026-11-29: preserve README identity in Windows VSIX packaging
+
+Reproduce VSIX README source mismatch with the exact pinned VSCE 3.6.2 packager:
+default packaging rewrites relative links, while the documented
+no-rewrite-relative-links option preserves bytes and passes the unchanged source
+verifier. CI omitted that option; align its package command with the documented
+command. Use absolute repository documentation links in the extension README so
+links also work outside the checkout. Add admission regressions requiring exact
+README bytes for LF and CRLF and refusing URL/line-ending transformations even
+with valid ZIP CRCs. Package actual LF and Windows-style CRLF fixtures, and run
+installed developer-tools acceptance against the corrected actual VSIX. Source
+identity/path/size/CRC checks are not weakened. Fresh Windows-hosted packaging
+execution remains a separate acceptance gate.
+
+## 2026-11-29: VSIX local-header and descriptor consistency
+
+Reproduce central/local header disagreement admitted by the earlier verifier.
+Require exact local/central names, flags and compression methods; validate local
+CRC/sizes and mandatory signed/unsigned descriptors for streamed entries. Bound
+all payload/descriptor bytes before the central directory. Keep exact source,
+identity, size and CRC admission intact. New adversarial fixtures fail against
+the prior implementation and pass with rejection enforced. Real pinned VSCE LF
+and all-CRLF archives and installed developer-tools acceptance still pass. No
+archive extraction or source-identity normalization is introduced.
+
+## 2026-11-29: reject unused compressed VSIX payload bytes
+
+Reproduce a valid-CRC/source-matching archive admitted despite an unused suffix
+inside the declared DEFLATE payload. Require decoder input consumption to equal
+the declared compressed size, preserving output limits and exact decoded-source
+checks. Cover junk suffixes and concatenated streams with ordinary, signed and
+unsigned descriptor fixtures; the new rejection regression fails against the
+prior verifier. Actual pinned VSCE LF/all-CRLF archives and installed developer
+tools acceptance still pass. Fresh hosted Windows validation remains pending.
+
+## 2026-11-29: avoid duplicate and superseded PR validation matrices
+
+The full CI matrix ran on both branch pushes and pull-request updates, duplicating
+expensive native/platform work while acceptance runs queued. Trigger push builds
+for main and all tags, retaining PR validation for contribution branches. Group
+PR runs by workflow/event/PR number so newer commits cancel superseded PR work;
+main/tag runs use unique run IDs and cannot cancel one another. Preserve all job,
+permission and environment definitions. Cancellation is not a passing report, and
+this change does not retroactively cancel runs created by older workflow versions.
+Fresh observed Windows acceptance remains required.
+
+## 2026-11-29: combined qualification and accurate native-harness exit status
+
+Frozen-source G14 qualification at 88a0e64 passed 783 Rust tests and all 14 stages,
+with an independently recomputed unchanged source fingerprint. All 18 runner
+regressions and separate VSIX regressions passed. Retain the original source
+scope and report 20261129T083210.809958Z.
+
+Hosted run 46242023500 at dc1c1dc passed Windows Rust/formatter/build-install and
+downloaded-toolchain acceptance, plus macOS/Ubuntu and G13/G14 Linux profiles.
+The downloaded-native report itself records success/error null, but its wrapper
+leaks the nonzero exit code from an intentional corrupt-state rejection. Add
+explicit success exits after finally cleanup to both positive and negative
+command-line harnesses. Assertions, damaged-archive refusal and cleanup failures
+still throw; Task Manager application behavior is unchanged. PowerShell is not
+available locally, so fresh Windows harness execution remains required. No clean-
+machine, Windows network-runtime or production-server gate is inferred.
+
+## 2026-11-29: clear restored CI package staging before rebuilding
+
+Hosted run 46263198307 passed Rust/formatter and created its VSIX, then Windows
+packaging correctly refused an already-existing target/toolchain/sovra-windows
+output. Reset only the five fixed CI-generated package/UI/VSIX staging roots
+under target after cache restoration, before validation/repackaging. Preserve
+Rust debug/release caches, evidence folders and every subsequent check. Do not
+weaken builder overwrite refusal or delete caller-selected paths. This addresses
+stale generated staging in CI; fresh Windows execution remains required.
+
+## 2026-11-29: chunked mutation results across read boundaries
+
+Strengthen the existing deterministic chunked-decoder mutation campaign: mutate
+every byte of a chunk-extension/binary-body fixture through all 256 values,
+then compare whole-input decoding against fragment widths 1, 2, 3 and 7.
+Repeat with default limits, a one-byte body ceiling and a shortened wire ceiling.
+Require identical successful bytes or complete refusal category/offset/message;
+feed errors must remain sticky through later input and final extraction.
+All nine http_chunked_v4 tests pass locally. This is bounded regression evidence,
+not full HTTP conformance or production-server qualification. Current hosted
+Windows packaging acceptance remains pending independently of this test change.
+
+## 2026-11-29: hosted Windows acceptance recovered
+
+Run 46271776989 at 3c29f1e passed all ten hosted jobs, including Windows
+build/install and both downloaded-artifact checks, plus G13/G14 Linux x64 and
+ARM64 qualification. Record the exact tested revision without extending its
+result to later decoder tests or documentation changes. G14 production/platform
+gates remain open; no G-task transition or merge is performed.
+
+## 2026-11-29: admit shutdown configuration before server effects
+
+The source HTTP example previously bound a listener before checking grace and
+could report success for nonpositive request counts. Validate positive count and
+0..30000ms grace at entry, returning a structured input error before listen.
+A regression occupying the granted port fails on the previous source and passes
+with preflight checks for negative/zero counts and negative/oversized grace.
+The focused regression and both existing CLI HTTP/shutdown tests pass, as do
+strict focused Clippy, Rust 1.74 checking, formatting and documentation targets.
+A fresh native shutdown executable also passes graceful/forced acceptance after
+project removal with no Node/PATH (97.30 seconds including compilation).
+This changes example argument admission, not the host policy or production
+signal/deployment lifecycle contract. The active hosted run still tests e77e4b5;
+this follow-up requires separate hosted acceptance.
+
+## 2026-11-29: bounded configurable source HTTP pool
+
+Replace the example's duplicated two-slot state with a bounded array selected by
+serve_with_capacity(count, grace, capacity), accepting 1..8 before listener effects.
+Default wrappers preserve two slots and external policy still independently caps
+streams. Admit only into empty slots, visit all occupied slots each round, and
+preserve original HTTP controls, completion accounting and timed drain. Avoid
+unchanged slot writes and pace pools above two by capacity yield calls per round;
+the unpaced eight-slot regression exposed cumulative VM allocation exhaustion.
+Independent clients cover one/eight slots, seven delayed bodies plus a healthy
+request, completed delayed responses and forced EOF. Invalid capacities refuse
+before an occupied-port bind. Existing CLI HTTP/shutdown and new pool tests,
+focused Clippy, exact Rust 1.74, formatting and documentation targets pass.
+Production scheduling/fairness, readiness-driven waiting, streaming, signals,
+TLS/deployment and broader runtime support remain open.
+
+The final paced pool also passes a fresh native build and both graceful/forced
+client runs after deleting project files and clearing Node/PATH (101.42 seconds
+including compilation). Hosted results for this follow-up remain pending.
+
+## 2026-11-29: narrower-policy pool backlog recovery
+
+Extend the existing CLI/native pool clients with an eight-slot source image and
+an external one-stream grant. A held POST must receive 100 Continue; a queued
+GET must return neither bytes nor EOF during a finite 100ms observation. After
+the POST body completes, require both original JSON responses and six later
+healthy requests. This exercises grant precedence, recovery after capacity
+refusal and repeated slot reuse without widening policy or dropping slow work.
+The CLI case, fresh source-free/Node-free native case (103.86 seconds including
+build), focused Clippy, Rust 1.74 checking, formatting and documentation targets
+pass. A negative control deliberately widens the fixture grant and confirms the
+new client fails, then restores the test. No runtime behavior changes; the finite
+observation does not establish production fairness or a latency guarantee.
+
+## 2026-11-29: bound the next G14 operator lifecycle slice
+
+Document the next implementation milestone: explicit scope-owned operator stop,
+separate from fatal cancellation, observed before accept and driven through the
+existing non-extensible drain protocol. Require idle stop, partial-body graceful
+completion, explicit forced outcome, verifier cleanup, repeated-notification and
+embedding-isolation evidence through actual CLI/native signal paths. Preserve
+finite-count entry points and make platform integration explicit. This is planned
+design and acceptance criteria, not implemented signal handling or production
+completion. Split this gate out of the broad production-controls checklist so
+future work has a concrete finish condition. Documentation targets pass.
+
+## 2026-11-29: scope-owned cooperative supervisor stop prerequisite
+
+Add exported NetworkStopHandleV4 with an idempotent cross-thread atomic stop
+request bound to one NetworkHostV4. Expose read-only stop_requested and strict
+version-four net.stop_requested, retaining fatal checkpoint precedence. Request
+and observation do not close owners, begin drain, reset deadlines or cancel the
+VM. Source cannot set/reset the flag; stale retained handles cannot target new
+scopes. This is a trusted embedding prerequisite, not OS signal handling or an
+operator-driven example loop. All 26 network-host tests pass, including actual
+checked-source true/false observation, scope/thread/stale isolation and schema
+refusal. Strict all-target/all-feature Clippy, exact Rust 1.74 all-target checking,
+formatting and documentation targets pass. CLI/native signal selection, source
+loop integration and the remaining lifecycle acceptance plan stay open.
+
+## 2026-11-30: supervisor-driven HTTP source loop
+
+Add explicit serve_until_stopped(grace, capacity) over the shared bounded source
+scheduler. Observe supervisor stop before accepts, enter timed drain once, stop
+new admission and finish actually accepted work, including zero idle connections.
+Return true for normal drain and false for forced unfinished work; propagate
+host/cleanup errors. Preserve finite-count argument rules and polling behavior.
+Embedding tests execute the actual example for preexisting/asynchronous idle
+stop, delayed-body graceful completion alongside a healthy response, listener
+closure, repeated notifications and forced EOF with HTTP lifetime above grace.
+All 28 network-host tests, four CLI compatibility/input cases, fresh project-free
+Node-free native pool acceptance (104.38 seconds including build), strict
+all-target/all-feature Clippy, exact Rust 1.74 all-target checks, formatting and
+documentation checks pass. Operator execution remains subject to VM limits;
+actual CLI/native OS-signal integration and production lifecycle remain open.
+
+## 2026-11-30: identify the OS signal dependency boundary
+
+The runtime currently has no third-party Cargo dependencies and native linking
+uses --offline. Direct safe OS signal registration is absent from std; adding
+FFI would violate Sovra's unsafe-code prohibition. Prepare a concrete proposed
+vendored-dependency/launch/payload acceptance decision covering opt-in Linux
+SIGINT/SIGTERM, registration ownership, empty-Cargo-home offline native builds
+and source-free runtime tests. No dependency or handler is added. The dependency
+strategy needs a decision before process-global hooks are implemented; existing
+embedding stop remains usable. Documentation target checks pass.
+
+## 2026-11-30: approved vendored Linux signal launch and offline payload closure
+
+Implement explicit --stop-on-signal for generic data-package run and native
+launch with a v4 network policy. SIGINT/SIGTERM use signal-hook 0.4.6's safe
+atomic notification API; source drives existing non-extensible timed drain.
+Default launches do not register handlers. Validate launch selection before
+registration/binding, reject v3 policies, and limit registration to a one-shot
+process mode. Upstream unregister does not restore default handlers: callbacks
+are removed on return and the caller must terminate; ordinary embedding keeps
+its existing supervisor handle and never installs handlers implicitly.
+
+Pin and vendor the six-package Cargo closure, preserving upstream bytes and
+licenses under Git attributes. Record package/archive and checksum-manifest
+hashes independently; CI checks all 771 upstream files, extra/changed sources,
+rewritten checksum manifests and embedded notices. Keep unsafe forbidden in
+Sovra; upstream platform internals remain part of the approved trusted boundary.
+Payload builders include vendor/config/notices, runtime validation requires their
+markers, and native linking uses explicit stage Cargo configuration. Preserve
+existing builder overwrite refusal and structural limits. Cargo omits nested
+packages from source archives: add checked archive completion without dropping
+Cargo's original verification, then retain downloaded-source offline install.
+Source and native binaries expose --third-party-notices.
+
+Local checks pass: strict all-target/all-feature Clippy, exact Rust 1.74 offline
+all-target checking, Windows GNU all-target compile checking, 28 network-host
+regressions, five native-builder guard tests, CLI protocol/pool/shutdown/input
+and real SIGINT/SIGTERM cases, vendor/archive/documentation regressions and YAML
+syntax checks. A relocated native payload builds with an empty Cargo home and
+offline Cargo; the final integration case passes in 107.82 seconds including
+build, then removes source/payload and clears Node/PATH before real signal tests.
+An independent retained artifact additionally builds in the default execution
+sandbox where socket creation is denied, then passes all five real signal cases
+under a network-enabled test client after source/payload removal. Evidence:
+target/checked-evidence/g14-signals/20261130T093358.402294Z/proof.json.
+The completed Cargo source archive also installs into an empty Cargo home with
+network denied and passes notices/new/check/run with Node absent from PATH.
+
+These are focused development checks, not a fresh full frozen-source G14 or
+Windows/macOS runtime qualification. Actual signal-time authenticated verifier
+cleanup, arbitrary handler coexistence/embedding, additional platforms and the
+remaining production networking/TLS/credential gates stay open. PowerShell
+payload changes require hosted Windows execution. Push this slice without
+waiting for hosted CI, as requested by the user.

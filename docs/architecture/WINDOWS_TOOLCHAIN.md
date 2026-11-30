@@ -182,3 +182,12 @@ parity cases. The acceptance also passed using the release compiler via
 `--compiler target/release/svr.exe`. A retained optimized toolchain ZIP passed
 its exact-package installation self-test locally. Hosted and clean VM
 qualification remain release gates.
+
+## CI staging and restored build caches
+
+Windows CI resets the fixed generated staging roots under `target`: `toolchain`,
+`native-task-manager`, `desktop-ui`, `compiled-desktop` and `ide`, immediately
+after Rust-cache restoration. A restored package is not an input to a fresh
+package build. Rust debug/release caches and qualification/evidence directories
+are retained. This cleanup is confined to the CI checkout; package builders still
+refuse existing caller-selected outputs rather than deleting them implicitly.

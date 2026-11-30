@@ -91,6 +91,37 @@ impl DataHostPolicy {
             _ => Err(error("host policy version must be 3 or 4")),
         }
     }
+    /// Execute the explicit one-shot Linux CLI/native signal launch mode.
+    /// SIGINT/SIGTERM only request cooperative stop. The caller MUST terminate
+    /// the process after return: unregister does not restore prior default handlers.
+    /// Never use this entry point for embedding or repeated executions in a process.
+    pub fn execute_with_process_signals(
+        self,
+        program: &CompiledGenericPackage,
+        policy: GenericVmPolicy,
+    ) -> Result<GenericVmOutcome, Diagnostics> {
+        program.validate_command_entry()?;
+        #[cfg(target_os = "linux")]
+        {
+            let host = match self {
+                Self::Network(host) => host,
+                Self::V3(_) => {
+                    return Err(signal_error(
+                        "signal launch requires a version-four network policy",
+                    ))
+                }
+            };
+            let _registration = host
+                .install_process_signals()
+                .map_err(|e| signal_error(&e.message))?;
+            super::execute_generic_data_package_with_network_host(program, policy, host)
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = (self, policy);
+            Err(signal_error("signal launch is supported only on Linux"))
+        }
+    }
     /// Execute using exactly this external authority; network resources close on exit.
     pub fn execute(
         self,
@@ -103,6 +134,23 @@ impl DataHostPolicy {
                 super::execute_generic_data_package_with_network_host(program, policy, host)
             }
         }
+    }
+}
+fn signal_error(message: &str) -> Diagnostics {
+    use crate::compiler::diagnostics::{Diagnostic, Severity, Span};
+    Diagnostics {
+        items: vec![Diagnostic {
+            severity: Severity::Error,
+            code: "E3125",
+            message: message.into(),
+            span: Span {
+                start: 0,
+                end: 0,
+                line: 0,
+                column: 0,
+            },
+            source_file: None,
+        }],
     }
 }
 fn number(value: &J) -> Result<u64, HostError> {
