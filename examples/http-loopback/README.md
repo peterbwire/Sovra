@@ -139,3 +139,9 @@ open; cleanup remains synchronous and poll-driven.
 count or grace refuses before listen. Larger pools require an explicit external
 stream limit increase and use proportionally paced polling. See the
 [pool contract](../../docs/reference/http-scheduling-v4.md#bounded-configurable-pool-2026-11-29).
+
+Trusted Rust embedders may select `serve_until_stopped(grace, capacity)` and use
+`NetworkHostV4::stop_handle()` to request drain. This entry point is separate from
+the default finite-count demonstration. Ordinary CLI/native startup does not yet
+install an OS signal handler or expose a stop selector; see the
+[supervisor loop contract](../../docs/reference/http-scheduling-v4.md#supervisor-driven-source-loop-2026-11-30).

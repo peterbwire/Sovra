@@ -120,3 +120,24 @@ the queued GET and six subsequent requests must then return healthy responses.
 This checks recovery after capacity refusal, including repeated slot reuse,
 without widening the policy or discarding the held request. The negative
 observation is finite; it does not establish a latency or fairness guarantee.
+
+## Supervisor-driven source loop (2026-11-30)
+
+`serve_until_stopped(grace, capacity)` explicitly selects supervisor-driven
+execution. It observes `net.stop_requested` before any accept in each round.
+Once observed, it starts timed drain once and suppresses subsequent accepts;
+accepted slots continue under their original controls. Completion compares the
+completed ledger with actually accepted attempts, including zero while idle.
+It returns `Ok(true)` for normal drain and `Ok(false)` for forced expiry with
+unfinished work; host/cleanup failures retain the existing error channel.
+Repeated notifications do not restart grace. Finite-count entry points retain
+their argument rules and do not observe supervisor notifications.
+
+The operator entry point omits the demonstration's 5000-idle-round exit. Global
+VM/materialization/control limits still apply, so this is not an indefinite or
+production service guarantee. Trusted embedding tests execute the actual example
+with independent TCP clients: idle stop without a connection, successful delayed
+body completion after stop alongside a healthy response, refused new admission,
+and forced EOF with the HTTP lifetime above grace. CLI/native stop selectors and
+actual OS signal integration remain unimplemented. Using this entry point in an
+ordinary CLI host without a supervisor cannot provide an external stop request.

@@ -12140,3 +12140,19 @@ checked-source true/false observation, scope/thread/stale isolation and schema
 refusal. Strict all-target/all-feature Clippy, exact Rust 1.74 all-target checking,
 formatting and documentation targets pass. CLI/native signal selection, source
 loop integration and the remaining lifecycle acceptance plan stay open.
+
+## 2026-11-30: supervisor-driven HTTP source loop
+
+Add explicit serve_until_stopped(grace, capacity) over the shared bounded source
+scheduler. Observe supervisor stop before accepts, enter timed drain once, stop
+new admission and finish actually accepted work, including zero idle connections.
+Return true for normal drain and false for forced unfinished work; propagate
+host/cleanup errors. Preserve finite-count argument rules and polling behavior.
+Embedding tests execute the actual example for preexisting/asynchronous idle
+stop, delayed-body graceful completion alongside a healthy response, listener
+closure, repeated notifications and forced EOF with HTTP lifetime above grace.
+All 28 network-host tests, four CLI compatibility/input cases, fresh project-free
+Node-free native pool acceptance (104.38 seconds including build), strict
+all-target/all-feature Clippy, exact Rust 1.74 all-target checks, formatting and
+documentation checks pass. Operator execution remains subject to VM limits;
+actual CLI/native OS-signal integration and production lifecycle remain open.

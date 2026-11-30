@@ -1,7 +1,7 @@
 # Operator-driven server shutdown
 
-Status: planned; no signal handler or deployment supervisor is implemented by
-this document. This is the next G14 lifecycle implementation slice, following
+Status: partial; notification and the embedding source loop are implemented. No
+OS signal handler or deployment supervisor is implemented. This slice follows
 finite-count draining and configurable connection pools.
 
 ## Existing foundation
@@ -80,3 +80,12 @@ cover cross-thread notification, scope/stale-handle isolation, strict schema,
 fatal callback precedence and absence of implicit drain. This implements the
 notification boundary only. Source-loop integration, outcome reporting,
 CLI/native lifecycle selection and actual OS-signal acceptance remain open.
+
+## Implemented embedding source loop (2026-11-30)
+
+`serve_until_stopped(grace, capacity)` now observes stop before accepting, starts
+non-extensible drain once and waits for actually accepted work, including idle
+completion. Actual example tests cover idle, graceful and forced outcomes plus
+listener closure. Finite-count entry points retain their behavior. CLI/native
+lifecycle selection and actual OS signals remain the next implementation gate;
+embedding evidence does not satisfy those deployment requirements.

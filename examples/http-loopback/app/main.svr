@@ -91,10 +91,16 @@ fn serve_with_grace(count: Int, grace: Int) -> std::Result<Bool, std::Error> {
     return serve_with_capacity(count, grace, 2);
 }
 fn serve_with_capacity(count: Int, grace: Int, capacity: Int) -> std::Result<Bool, std::Error> {
+    return serve_loop(count, grace, capacity, false);
+}
+fn serve_until_stopped(grace: Int, capacity: Int) -> std::Result<Bool, std::Error> {
+    return serve_loop(0, grace, capacity, true);
+}
+fn serve_loop(count: Int, grace: Int, capacity: Int, operator: Bool) -> std::Result<Bool, std::Error> {
     if capacity < 1 || capacity > 8 {
         return std::Result::<Bool, std::Error>::Err(std::Error{code: "input", message: "connection capacity in 1..8 required", offset: std::Option::<Int>::None()});
     }
-    if count <= 0 || grace < 0 || grace > 30000 {
+    if ((count <= 0 && operator == false) || grace < 0 || grace > 30000) {
         return std::Result::<Bool, std::Error>::Err(std::Error{code: "input", message: "positive request count and grace in 0..30000 required", offset: std::Option::<Int>::None()});
     }
     let listener = call("{\"version\":4,\"op\":\"net.listen\",\"port\":47123}")?;
@@ -110,7 +116,15 @@ fn serve_with_capacity(count: Int, grace: Int, capacity: Int) -> std::Result<Boo
     let mut idle_rounds = 0;
     let mut draining = false;
     let grace_json = std::json_stringify(std::JsonValue::Int(grace))?;
-    while (completed < count) {
+    while (operator || completed < count) {
+        if operator && draining == false {
+            let requested = call("{\"version\":4,\"op\":\"net.stop_requested\"}")?;
+            let state = std::json_stringify(requested)?;
+            if state == "true" {
+                let closed = call("{\"version\":4,\"op\":\"net.drain_for\",\"milliseconds\":" + grace_json + "}")?;
+                draining = true;
+            }
+        }
         let mut free = capacity;
         position = 0;
         while (position < capacity) {
@@ -118,7 +132,7 @@ fn serve_with_capacity(count: Int, grace: Int, capacity: Int) -> std::Result<Boo
             if (slot.phase == 0 && free == capacity) { free = position; }
             position = position + 1;
         }
-        if (accepted < count && free < capacity) {
+        if (draining == false && (operator || accepted < count) && free < capacity) {
             let admission = call("{\"version\":4,\"op\":\"net.try_accept\",\"handle\":" + listener_id + "}");
             match admission {
                 std::Result::Ok(stream) => {
@@ -131,14 +145,14 @@ fn serve_with_capacity(count: Int, grace: Int, capacity: Int) -> std::Result<Boo
                 std::Result::Err(error) => { if error.code != "limit" { return std::Result::<Bool, std::Error>::Err(error); } }
             }
         }
-        if accepted == count && draining == false {
+        if accepted == count && draining == false && operator == false {
             let closed = call("{\"version\":4,\"op\":\"net.drain_for\",\"milliseconds\":" + grace_json + "}")?;
             draining = true;
         }
         if (draining) {
             let state = call("{\"version\":4,\"op\":\"net.poll_drain\"}")?;
             let ready = std::json_stringify(state)?;
-            if ready == "true" { return std::Result::<Bool, std::Error>::Ok(completed == count); }
+            if ready == "true" { return std::Result::<Bool, std::Error>::Ok(completed == accepted); }
         }
         let mut active = 0;
         position = 0;
@@ -160,8 +174,8 @@ fn serve_with_capacity(count: Int, grace: Int, capacity: Int) -> std::Result<Boo
         }
         if active == 0 { idle_rounds = idle_rounds + 1; }
         else { idle_rounds = 0; }
-        if idle_rounds >= 5000 { return std::Result::<Bool, std::Error>::Ok(false); }
-        if (completed < count) {
+        if idle_rounds >= 5000 && operator == false { return std::Result::<Bool, std::Error>::Ok(false); }
+        if (operator || completed < count) {
             let mut pauses = 0;
             let mut pacing = 1;
             if capacity > 2 { pacing = capacity; }

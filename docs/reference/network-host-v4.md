@@ -232,7 +232,8 @@ operations while accepted work progresses. Another scope remains independent.
 
 This is a trusted embedding foundation. No OS handler is installed, no
 async-signal-safety guarantee is made, no CLI signal selector is provided, and
-the example does not yet consume the notification. Source cannot request or
+the example consumes the notification only through its explicit
+`serve_until_stopped` embedding entry point. Source cannot request or
 clear the supervisor flag. CLI/native policies do not embed a stop capability;
 normal constructed hosts report false unless their trusted owner requests stop.
 Signal integration and the operator-driven source loop remain planned under the

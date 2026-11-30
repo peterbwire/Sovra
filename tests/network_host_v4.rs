@@ -1060,3 +1060,110 @@ fn checked_sovra_observes_supervisor_stop_without_automatic_drain() {
         );
     }
 }
+
+fn operator_source(port: u16, grace: u64) -> String {
+    let source =
+        include_str!("../examples/http-loopback/app/main.svr").replace("47123", &port.to_string());
+    let end = source.rfind("fn main()").unwrap();
+    format!(
+        "{}fn main()->std::Result<Bool,std::Error>{{return serve_until_stopped({grace},2);}}",
+        &source[..end]
+    )
+}
+#[test]
+fn operator_source_stops_when_idle_without_accepting_a_connection() {
+    for already_requested in [true, false] {
+        let h = host();
+        let stop = h.stop_handle();
+        let compiled = program(&operator_source(0, 2000));
+        if already_requested {
+            stop.request_stop();
+        }
+        let supervisor = std::thread::spawn(move || {
+            if !already_requested {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            stop.request_stop();
+        });
+        let out =
+            execute_generic_data_package_with_network_host(&compiled, GenericVmPolicy::DEFAULT, h);
+        supervisor.join().unwrap();
+        let out = out.unwrap();
+        assert_eq!(out.value().enum_tag(), Some(0));
+        assert_eq!(out.value().payload().unwrap().as_bool(), Some(true));
+    }
+}
+
+#[test]
+fn operator_source_drains_accepted_http_work_or_reports_forced_expiry() {
+    for finish in [true, false] {
+        let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = probe.local_addr().unwrap().port();
+        drop(probe);
+        let mut h = host();
+        h.grant_port(port).unwrap();
+        let stop = h.stop_handle();
+        let source = operator_source(port, if finish { 2000 } else { 200 });
+        let compiled = program(&source);
+        let peer = std::thread::spawn(move || {
+            let deadline = std::time::Instant::now() + Duration::from_secs(3);
+            let mut held = loop {
+                match TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
+                    Ok(stream) => break stream,
+                    Err(_) => {
+                        assert!(std::time::Instant::now() < deadline);
+                        std::thread::sleep(Duration::from_millis(2));
+                    }
+                }
+            };
+            held.set_read_timeout(Some(Duration::from_secs(4))).unwrap();
+            held.write_all(format!("POST /echo HTTP/1.1\r\nHost: localhost:{port}\r\nContent-Length: 2\r\nExpect: 100-continue\r\n\r\n{{").as_bytes()).unwrap();
+            let mut interim = [0; 25];
+            held.read_exact(&mut interim).unwrap();
+            assert_eq!(&interim, b"HTTP/1.1 100 Continue\r\n\r\n");
+            let mut fast = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+            fast.set_read_timeout(Some(Duration::from_secs(4))).unwrap();
+            fast.write_all(
+                format!("GET /health HTTP/1.1\r\nHost: localhost:{port}\r\n\r\n").as_bytes(),
+            )
+            .unwrap();
+            let mut response = Vec::new();
+            fast.read_to_end(&mut response).unwrap();
+            assert!(response.starts_with(b"HTTP/1.1 200 "));
+            assert!(response.ends_with(b"{\"ok\":true}"));
+            stop.request_stop();
+            let deadline = std::time::Instant::now() + Duration::from_secs(1);
+            loop {
+                match TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
+                    Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => break,
+                    Ok(stream) => drop(stream),
+                    Err(e) => panic!("unexpected connect error: {e}"),
+                }
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "listener did not drain"
+                );
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            stop.request_stop();
+            if finish {
+                held.write_all(b"}").unwrap();
+            }
+            let mut response = Vec::new();
+            held.read_to_end(&mut response).unwrap();
+            if finish {
+                assert!(response.starts_with(b"HTTP/1.1 200 "));
+                assert!(response.ends_with(b"{}"));
+            } else {
+                assert!(response.is_empty());
+            }
+        });
+        let out =
+            execute_generic_data_package_with_network_host(&compiled, GenericVmPolicy::DEFAULT, h);
+        peer.join().unwrap();
+        let out = out.unwrap();
+        assert_eq!(out.value().enum_tag(), Some(0));
+        assert_eq!(out.value().payload().unwrap().as_bool(), Some(finish));
+        drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+    }
+}
