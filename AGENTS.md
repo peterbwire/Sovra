@@ -21,6 +21,16 @@ gates while building toward this broader goal.
 
 ## Start here
 
+2026-11-30 master directive assessment: consult `docs/MASTER_ROADMAP.md`,
+`docs/CAPABILITY_MATRIX.md`, `docs/IMPLEMENTATION_STATUS.md`,
+`docs/ENGINEERING_BACKLOG.md` and the existing lowercase `docs/architecture.md`.
+The same G01–G18 checklist now includes additional long-term directive gaps;
+completed bounded foundations remain completed. The fresh audit baseline is
+606 passing library tests and 76/77 CLI tests: A00 records run-only signal help
+leaking into check help. Fix that regression before the next G14 acceptance
+slice. No backend, syntax, memory/concurrency/FFI or other major design is approved
+by the assessment alone.
+
 Current experimental G13 checkpoint (2026-11-23): the explicit data profile now
 implements executable Byte/Bytes/codecs, Byte keys, strict JSON, word-2047 native
 packages and version-3 explicit filesystem/date/clock/timer/process adapters.

@@ -1,11 +1,22 @@
 # Completion checklist for the existing 18 tasks
 
-Updated 2026-11-13 at the user's request. This expands the existing G01–G18
+Updated 2026-11-30 against the founder's master engineering directive. This expands the existing G01–G18
 acceptance criteria without renumbering tasks or M0–M15 milestones. Current
 implementation evidence remains in the [maturity audit](LANGUAGE_MATURITY_AUDIT.md).
 A completed bounded foundation stays completed; it does not establish all-platform
 support. Unchecked items are remaining work, not approved syntax/ABI/host policies.
 Task Manager feature expansion remains paused.
+
+## Master directive reconciliation
+
+The [master roadmap](MASTER_ROADMAP.md), [capability matrix](CAPABILITY_MATRIX.md),
+[implementation status](IMPLEMENTATION_STATUS.md), [architecture](architecture.md)
+and [prioritized backlog](ENGINEERING_BACKLOG.md) reconcile the directive with
+these same 18 task IDs. Added items below are proposed extensions; they do not
+reopen a completed bounded contract or approve breaking changes. A00 is the
+confirmed CLI help regression; A01 resumes bounded G14 acceptance afterward.
+Nova, accelerator research and self-hosting are later horizons, not conditions
+for an initial open-source experimental release. Task Manager remains paused.
 
 ## Six product goals and task ownership
 
@@ -20,20 +31,37 @@ Task Manager feature expansion remains paused.
 
 ## G01 — Accurate documentation (completed foundation)
 
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Maintain the five master assessment documents and classify implemented/experimental/partial/planned features by profile and target (A16/A17).
+- [ ] Define generated documentation and machine-readable documentation contracts with G09/G08; do not substitute aspirational CLI examples for implementation.
+
 - [x] Current/proposed classification, example catalog and local-link validation.
 - [ ] Maintain accurate feature/support claims as later tasks land.
 
 ## G02 — Diagnostic locations (completed foundation)
+
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Preserve versioned machine-readable diagnostic/source identity guarantees for future AST/type/context/agent interfaces (A16).
 
 - [x] Combined Unicode/CRLF CLI, JSON and LSP location regressions.
 - [ ] Apply these location guarantees to new syntax/APIs as they arrive.
 
 ## G03 — LSP request lifecycle (completed foundation)
 
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Qualify cancellation/snapshot freshness and scope isolation for future completion/refactoring/debug requests (A11).
+
 - [x] Edit/cancel/close/reopen isolation and exactly-once response coverage.
 - [ ] Preserve lifecycle guarantees during package/editor growth.
 
 ## G04 — Native desktop UI and qualification (Windows execution deferred)
+
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Version reusable component/layout/state/event/navigation/style/form/accessibility/animation contracts; qualify unrelated applications without application-specific compiler rules (A13).
 
 - [ ] Qualify the current compiled Windows host on real Windows: interaction,
   keyboard/focus, accessibility, DPI, themes, responsiveness and recovery.
@@ -46,6 +74,11 @@ Task Manager feature expansion remains paused.
 
 ## G05 — Independent installed toolchain and lifecycle (partial)
 
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Restore the audit CLI baseline: fix run-only signal guidance in check help; all 77 CLI tests must pass without weakening exact assertions (A00).
+- [ ] Audit and implement the intended lint/inspect/doc command workflows; add/remove/update/publish require actual G12 services, not new placeholders (A12).
+
 - [x] Installable compiler/templates and new/check/run/test/fmt command foundations.
 - [ ] On clean supported Windows, install svr.exe and create/check/execute .svr
   projects outside the checkout using the documented prerequisites.
@@ -55,20 +88,40 @@ Task Manager feature expansion remains paused.
 
 ## G06 — Performance evidence (completed initial corpus)
 
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Measure AI-assisted correctness/debugging/maintenance with reproducible provider-neutral corpora before AI benefit claims (A16).
+- [ ] Benchmark proposed backend, numerical/parallel/accelerator work against reference outputs before performance claims (A06/A18).
+
 - [x] Repeatable checked corpus with outputs, raw measurements and machine identities.
 - [ ] Extend baselines to new library/server/UI/package workloads and supported hosts.
 
 ## G07 — Properties, fuzzing and robustness (completed initial campaigns)
+
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Extend differential/property/fuzz campaigns to host protocols, package acquisition, backend parity, concurrency and FFI as those contracts land (A02/A08/A10).
 
 - [x] Frontend/native-image properties and bounded sanitizer campaigns with evidence.
 - [ ] Sustain campaigns for new parsers/protocols/data APIs and retain minimized findings.
 
 ## G08 — Checked compiler evidence (portable/Linux foundation complete)
 
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Evaluate LLVM/Cranelift and other justified direct-code-generation/optimization approaches in an approved ADR while preserving the current VM-native path (A06).
+- [ ] Review closures/function values, memory/aliasing/lifetime semantics, concurrency/async and public FFI/ABI before changing syntax, type checking or IR (A08/A10).
+- [ ] Version provider-neutral AST/type/symbol/dependency/context and guarded edit/contract interfaces above compiler-owned evidence (A16).
+
 - [x] Bounded compiler-owned type/symbol facts, checked lowering and active quotas.
 - [ ] Preserve stable stages, diagnostic ownership and limits during later extensions.
 
 ## G09 — Package IDE integration (bounded/Linux foundation complete)
+
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Implement checked semantic completion beyond keyword/type suggestions, references/rename, guarded refactoring, debugging and documentation/inspection integration (A11/A12/A16).
+- [ ] Evaluate Rust/Sovra developer-tool components incrementally; retain working Node LSP/editor until replacement passes actual host parity.
 
 - [x] Existing-entry overlays, checked import navigation, workspace diagnostics/tasks.
 - [ ] Complete broader registered-module integration with G12, references/rename,
@@ -77,11 +130,19 @@ Task Manager feature expansion remains paused.
 
 ## G10 — Formatter and developer-tool qualification (partial)
 
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Qualify formatter/tool/command consistency across supported profiles and installed OS combinations; do not infer runtime support from source portability.
+
 - [x] Import-aware/package formatting and guarded publication foundations.
 - [ ] Collect exact-revision Windows evidence and qualify macOS writes before enabling.
 - [ ] Maintain package lock/source consistency and installed-tool behavior.
 
 ## G11 — Complete application checking (partial)
+
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Complete executable application semantics before adding server/distributed/UI DSL features; scanner-only acceptance cannot close these gates (A04).
 
 - [x] Bounded structured syntax and selected opt-in local function/binding checks.
 - [ ] Complete context/import/type resolution, service/task bodies, model/page bodies,
@@ -90,6 +151,10 @@ Task Manager feature expansion remains paused.
   reject unsupported constructs explicitly. Scanner success is insufficient.
 
 ## G12 — Modules, reproducibility and distributed packages (partial)
+
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Provide real add/remove/update/publish workflows after approved semantic versions, deterministic resolution, remote trust/cache/auditing and registry publication services exist (A05/A12).
 
 - [x] Local dependency/module compilation, stable nominal exports and source-hashed locks.
 - [ ] Finish remaining type contexts and registered-module overlay/navigation/editor integration.
@@ -103,6 +168,11 @@ Task Manager feature expansion remains paused.
   conflicting dependencies. Local examples alone do not close ecosystem work.
 
 ## G13 — General standard library and data/error foundations (experimental Linux foundation complete)
+
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Later extension beyond the closed experimental foundation: add consistent regex/logging/environment/system/numerical and broader serialization/database/cryptography APIs through reviewed libraries and explicit authority (A07/A18).
+- [ ] Progressively write reusable portable libraries and developer/compiler utilities in Sovra, with independent consumers and reference results (A19/A21).
 
 The approved [completion contract](design/G13_COMPLETION_CONTRACT.md) is the
 acceptance boundary. This task is not finalized by compiler scaffolding or a
@@ -266,6 +336,13 @@ Implemented evidence:
 
 ## G14 — Resources, networking, HTTP and server lifecycle (active, partial)
 
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Qualify actual signal-time authenticated pending-verifier cleanup and credential redaction in CLI/native launches before closing the remaining lifecycle gate (A01).
+- [ ] Add outbound TCP/UDP, HTTP clients, WebSockets, reusable routing/middleware, database/configuration/background-task services and distributed-service foundations through reviewed bounded APIs (A08/A09).
+- [ ] Approve structured task/channel/synchronization/async/supervision semantics; distinguish general concurrency from the current cooperative connection pool (A08).
+- [ ] Use audited TLS/crypto implementations; qualify remote grants, credential issuance/storage/rotation/revocation and deployment rather than treating verifier delegation as a complete identity system (A09).
+
 - [x] Add a trusted Rust loopback socket foundation with exact port grants, unique resource owners, nonblocking bounded I/O, deadlines/cancellation and independent TCP-client tests; see [socket scope](reference/loopback-network-v4.md).
 - [x] Add strict version-four network requests with execution-scoped owned handle custody and explicit Rust checked-data execution; actual `.svr` binary echo and failure cleanup are tested. See [network host](reference/network-host-v4.md). CLI/native network policy is now supported through an external versioned policy; HTTP remains open.
 - [x] Load bounded external v3/v4 policies and dispatch explicit CLI/native data execution; prove independent native binary echo after project deletion with no Node/PATH, and preserve v3 authority behavior. See [network policy](reference/network-policy-v4.md).
@@ -314,12 +391,20 @@ Implemented evidence:
 
 ## G15 — Browser execution and web UI (planned/design)
 
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Evaluate/implement a Wasm execution boundary and browser-compatible JS profile with real browser tests; coordinate shared navigation/forms/accessibility/animations with G04 (A14).
+
 - [ ] Run a real Sovra program in-browser without hidden Node/process/fs dependencies.
 - [ ] Define browser host capabilities and shared UI contracts with G04, then qualify
   rendering/events/state, accessibility, failures and package/application consumption.
 - [ ] Integrate browser editor/compiler services deliberately; no unsupported host fallback.
 
 ## G16 — Mobile runtime and UI (planned/design)
+
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Qualify Android/iOS device permissions, suspend/resume, debugging, signing and installed lifecycle without mandatory Node/Python/Java runtimes for native app logic where platform rules permit (A15).
 
 - [ ] Choose explicit Android/iOS runtime/host boundaries without narrowing portable semantics.
 - [ ] Execute shared checked/package logic with real native UI, device APIs and
@@ -328,12 +413,23 @@ Implemented evidence:
 
 ## G17 — Support, security and ecosystem policy (maintainer)
 
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Govern stable provider-neutral agent interfaces, privacy/permissions and independent offline compiler use; keep Nova commercial/product ownership separate from open-source language availability (A16/A20).
+- [ ] Confirm security-reporting contacts, support/version policy, dependency review/update and registry revocation authority without inventing addresses or claiming unmeasured security (A17).
+
 - [ ] Publish an accurate per-target support matrix, compatibility/versioning policy,
   private security reporting route, review ownership and release authority.
 - [ ] Define registry ownership/reporting/revocation and package compatibility rules
   with G12. Avoid unsupported stable/security guarantees.
 
 ## G18 — Native distribution and reviewed release qualification (open)
+
+Master directive additions (proposed; see backlog IDs):
+
+- [ ] Qualify debug/release artifacts, target selection and cross-compilation after backend approval; inspect packaged runtime/system dependencies per actual OS/architecture (A03/A06).
+- [ ] Later horizon: establish trusted-seed, reproducible/differential self-hosting bootstrap milestones through Sovra utilities/compiler libraries before replacing reliable Rust components (A19).
+- [ ] Later horizon: package reviewed numerical/AI/accelerator integrations only after foundational correctness and target/hardware qualification (A18).
 
 - [x] Public host-native executable build foundation embeds checked IR and a Rust
   runtime; resulting console applications do not require Node, Cargo or svr.

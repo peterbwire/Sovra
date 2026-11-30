@@ -12211,3 +12211,24 @@ cleanup, arbitrary handler coexistence/embedding, additional platforms and the
 remaining production networking/TLS/credential gates stay open. PowerShell
 payload changes require hosted Windows execution. Push this slice without
 waiting for hosted CI, as requested by the user.
+
+## 2026-11-30: master directive gap analysis and existing G-task mapping
+
+Audit compiler/runtime/native/host, tooling/UI, packages, dependency inventory,
+examples/dogfood, architecture/governance and test surfaces against the founder's
+master directive. Create MASTER_ROADMAP, CAPABILITY_MATRIX, ENGINEERING_BACKLOG
+and IMPLEMENTATION_STATUS; update existing lowercase docs/architecture.md rather
+than creating a case-colliding uppercase filename. Preserve G01–G18/M0–M15 and
+closed experimental G13 scope, append missing core/backend/stdlib/concurrency/
+server/UI/package/AI/Nova/scientific/self-hosting criteria, and link historical
+status tables to the current assessment. No compiler/runtime code changes.
+
+Fresh source baseline a60337c/tree bb4d69a (published as faeb054): library tests
+606 pass; CLI tests 76 pass/one fail. check_help_describes_current_usage catches
+a run-only signal option printed from the check-help branch. Record A00 as the
+first G05 repair; A01 then resumes authenticated signal/verifier cleanup in G14.
+Do not rewrite the assertion or claim a green baseline. Logs are retained under
+target/checked-evidence/master-directive-audit/. This audit does not rerun full
+native/Node/Electron/fuzz/performance/clean-machine qualification and does not
+approve major architectural implementation. Dependency assessment retains the six
+pinned Rust packages, Node developer-tool role and offline native distinctions.
