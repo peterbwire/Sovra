@@ -77,8 +77,7 @@ Master directive additions (proposed; see backlog IDs):
 
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Alongside A00, update the top-level help in `src/cli.rs`. It still describes the M11/M12 command set and calls other commands planned. Check top-level and command-specific help for implemented, reserved and profile-specific operations. Exercise template creation, check, test, formatting, lock verification and both build outputs through the advertised commands.
-- [ ] Restore the audit CLI baseline: fix run-only signal guidance in check help; all 77 CLI tests must pass without weakening exact assertions (A00).
+- [x] G05 command-help follow-up (A00). Top-level help lists package formatting and native builds. Run help owns signal and host-policy options. All 77 CLI tests passed on Linux.
 - [ ] Audit and implement the intended lint/inspect/doc command workflows; add/remove/update/publish require actual G12 services, not new placeholders (A12).
 
 - [x] Installable compiler/templates and new/check/run/test/fmt command foundations.
