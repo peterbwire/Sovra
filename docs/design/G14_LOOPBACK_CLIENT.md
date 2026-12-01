@@ -1,0 +1,43 @@
+# G14 outbound loopback client
+
+Proposed for founder review. The first consumer is a Sovra API client that
+requests the health endpoint of the [reference server](../../examples/http-loopback/README.md).
+
+## Decision
+
+Extend the experimental v4 host policy with an optional `connect_ports` array.
+Omission or an empty array denies every connection. Accept up to 16 distinct
+integer ports in 1..65535. Reject zero, duplicates, malformed values and excess
+entries at policy load. Keep existing listen grants independent. A server-only
+policy must still lack client authority even for a port on which it can listen.
+Reusing listen grants would give existing applications a new permission.
+
+The proposed request is `{"version":4,"op":"net.connect","port":47123}`.
+The host supplies the address 127.0.0.1. Reject additional address or hostname
+fields. Initially qualify Linux only. Successful calls return an ordinary owned
+stream handle for the existing bounded read, write and close operations.
+
+## First implementation and acceptance
+
+1. In the policy parser and network domain, check the destination grant,
+   platform, drain state, stream capacity, cancellation and remaining time
+   before opening a socket. Count pending connections and accepted streams
+   against the same stream budget. Release the reservation on every failure.
+2. Evaluate Rust standard-library timed connect with one overall monotonic
+   deadline. Check cancellation before the call and again before publishing
+   the handle. A blocking timed connect can delay observation of cancellation
+   until it returns. Measure that delay and review it against the existing host
+   contract before enabling the operation. Do not retry a timed-out connection
+   as a polling strategy. If the measured behavior requires nonblocking OS
+   support, return for backend/dependency review.
+3. Test absent grants, listen-only and connect-only policies, invalid ports,
+   zero deadlines, exhausted slots, refused connections, cancellation, drain
+   and cleanup. Verify that denied requests produce no accepted peer and that
+   closed or failed handles release capacity for a later permitted connection.
+4. Launch the reference server and client as separate processes with separate
+   policies. The client sends one HTTP GET, bounds the response, validates
+   status and body, then closes its stream. Repeat with the standalone client
+   after removing its project. Record the target and exact revision.
+
+Remote destinations, DNS, redirects, HTTPS and credential forwarding require
+separate policy and protocol decisions. This proposal introduces no dependency.
