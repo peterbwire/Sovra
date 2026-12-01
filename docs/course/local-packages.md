@@ -107,6 +107,8 @@ remain possible under a compatibility design; see [ADR 0011](../adr/0011-exporte
 
 ## Exercise: lock a local package
 
+This exercise requires Linux x86, x86-64 or ARM64 with procfs. Windows reports E4161 for source locks.
+
 Copy the whole `examples/local-packages` directory to a writable workspace so
 the app and its sibling dependency keep their relative paths. From the copy's
 parent directory, run:

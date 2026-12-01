@@ -33,13 +33,12 @@ try {
     if ($generatedSource -ne $templateSource) { throw 'Embedded console template differs from packaged template.' }
     & svr.exe fmt --package --check $project
     if ($LASTEXITCODE -ne 0) { throw 'Template package formatting check failed.' }
-    & svr.exe lock $project
-    if ($LASTEXITCODE -ne 0) { throw 'Template lock generation failed.' }
-    & svr.exe lock --check $project
-    if ($LASTEXITCODE -ne 0) { throw 'Template source lock verification failed.' }
-    $lockedGreeting = & svr.exe run --locked $project
-    if ($LASTEXITCODE -ne 0 -or $lockedGreeting -ne 'Hello, Sovra!') {
-        throw 'Locked template execution failed.'
+    # Windows has no guarded source capture yet. Verify the documented refusal.
+    $lockError = Join-Path $testRoot 'lock-stderr.txt'
+    $lockProbe = Start-Process -FilePath $compiler -ArgumentList ('lock "' + $project + '"') -Wait -PassThru -NoNewWindow -RedirectStandardError $lockError
+    if ($lockProbe.ExitCode -eq 0 -or (Get-Content -Raw -LiteralPath $lockError) -notmatch 'E4161' -or
+        (Test-Path -LiteralPath (Join-Path $project 'sovra.lock'))) {
+        throw 'Expected Windows lock refusal E4161 without creating sovra.lock.'
     }
     $formatSource = Join-Path $testRoot 'format smoke.svr'
     [IO.File]::WriteAllText($formatSource, 'fn main(){print("format smoke");}', (New-Object Text.UTF8Encoding($false)))

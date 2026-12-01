@@ -98,9 +98,6 @@ svr check .\hello\main.svr
 svr run .\hello
 svr test .\hello
 svr fmt --package --check .\hello
-svr lock .\hello
-svr lock --check .\hello
-svr run --locked .\hello
 ```
 
 `verify-install.ps1` is contained in the extracted package and uses a unique
@@ -149,8 +146,8 @@ regenerating a source lock. Application syntax remains outside formatter scope. 
 `svr install` and `svr update` are not implemented.
 `svr build` emits human-readable IR, Node JavaScript or a host-native
 executable with `--emit exe --output app.exe`. Local dependency packages can be checked and run;
-use `svr lock DIRECTORY` to record local source hashes and `svr lock --check DIRECTORY`
-to verify them. Remote registry publishing remains planned.
+on supported Linux hosts with procfs, use `svr lock DIRECTORY` to record local source hashes and `svr lock --check DIRECTORY`
+to verify them. Windows reports E4161 until guarded source capture is available. Remote registry publishing remains planned.
 
 The compiler source is in the repository's `src/` tree: `src/main.rs` is the
 entry point, `src/cli.rs` handles commands, `src/project_new.rs` implements
