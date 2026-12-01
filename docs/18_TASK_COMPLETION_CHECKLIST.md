@@ -121,7 +121,7 @@ Master directive additions (proposed; see backlog IDs):
 
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Qualify the shipped VSIX inside VS Code. The existing host fixture loads `toolchain/ide` with `extensionDevelopmentPath`. Install the packaged extension into an empty profile, pair it with the installed compiler outside the checkout, and verify diagnostics, package navigation and trusted/restricted task behavior. Record the VSIX digest and host version (G05/G18).
+- [x] G09 installed VSIX follow-up on Linux. VS Code 1.106.0 loaded extension 0.3.0 from a fresh installation in both trusted and restricted profiles. See [installed host qualification](reference/generic-package-ide-host.md#installed-extension-on-linux).
 - [ ] Implement checked semantic completion beyond keyword/type suggestions, references/rename, guarded refactoring, debugging and documentation/inspection integration (A11/A12/A16).
 - [ ] Evaluate Rust/Sovra developer-tool components incrementally; retain working Node LSP/editor until replacement passes actual host parity.
 

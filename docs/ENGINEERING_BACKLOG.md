@@ -62,9 +62,9 @@ Linux contract is not reopened by later standard-library extensions.
 
 A00 passed on Linux with all 77 CLI tests. The installed guide examples also
 passed using a locally extracted Linux compiler bundle. See the G checklist for
-the Windows qualification scope. Resume A01 after the G09 installed-host check.
+the Windows qualification scope. G09 passed both installed Linux host modes.
 
-Then resume A01 under G14. At a G-task transition, push the completed task and
+Resume A01 under G14. At a G-task transition, push the completed task and
 open its PR before beginning the next G task. Push completed slices without
 waiting for CI, but do not report pending jobs as passed. Major architectural
 work above remains proposed for founder approval.
