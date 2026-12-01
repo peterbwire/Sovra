@@ -32,6 +32,10 @@ a locally verified package; clean-machine deployment qualification remains pendi
 
 ## Create, check, run and test
 
+The last path component becomes the project name. Start it with an ASCII letter
+and use ASCII letters, digits, underscores or hyphens. Parent directories can
+contain spaces. Quote the path in PowerShell.
+
 In a writable directory, choose a project path that does not exist:
 
 ```powershell

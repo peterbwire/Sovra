@@ -4,3 +4,6 @@
 /THIRD_PARTY_NOTICES.txt text eol=lf
 /third-party.json text eol=lf
 /.cargo/config.toml text eol=lf
+# Embedded project templates must match formatter output on Windows checkouts.
+/toolchain/templates/console/main.svr text eol=lf
+/toolchain/templates/console/sovra.toml text eol=lf

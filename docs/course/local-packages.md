@@ -105,52 +105,31 @@ All exported record fields are readable and constructible in this milestone.
 Field mutation is not added. Future explicit field visibility and encapsulation
 remain possible under a compatibility design; see [ADR 0011](../adr/0011-exported-record-interfaces.md).
 
-## Limits
+## Exercise: lock a local package
 
-This is mutable local-source consumption, not a lockfile or integrity guarantee.
-No Git/registry downloads, publishing, installation scripts or package-manager
-commands have been added. Only package entry files are compiled; general multi-file
-source loading and re-exports remain planned. Inline `mod`/`export fn` syntax is
-unchanged. Generics, exported type aliases, recursive-type support and HTTP remain
-unfinished. Module-local type names are isolated: multiple library modules can
-declare `Point` or `Scalar` independently. Exported signatures and fields resolve
-against their owner's types, never a same-named type in another module or consumer.
-An imported function explicitly returning `Float` preserves Float inference for
-mutable locals and array elements, including compatible Int-to-Float widening.
-Scalar aliases in exported signatures resolve in the library, so a consumer
-need not redeclare them. A same-named consumer alias cannot reinterpret them.
-Exported records cross package interfaces while preserving nominal identity.
+Copy the whole `examples/local-packages` directory to a writable workspace so
+the app and its sibling dependency keep their relative paths. From the copy's
+parent directory, run:
 
-CLI directory checking selects executable package compilation when dependency
-sections are present. Directories without them still use the partial application
-checker; check a standalone library's entry `.svr` directly for source semantics.
-`run` and `build` accept package directories even without dependencies. Experimental
-`--service-calls` is for application scanning and is rejected for dependency packages.
+```text
+svr lock local-packages/app
+svr lock --check local-packages/app
+svr run --locked local-packages/app
+```
 
+Expect three output lines: `49`, `25` and `1.5`. Add a comment to the
+dependency's entry source and repeat the lock check. It should exit with a
+failure because the captured source bytes changed. Review the edit, then run
+the three commands again to record and verify the new state. Generate locks
+after formatting. A local lock checks source integrity; remote package
+acquisition and registry publishing remain planned.
+See the [lockfile reference](../reference/package-source-locks.md).
 
-General multi-file registration and local-source locks are now covered by a
-[approved G12 design](../design/G12_MODULES_AND_LOCKS.md). The additive
-[source-inventory API](../reference/package-source-inventory.md) and
-[source-unit loader](../reference/package-source-units.md) currently admit module
-registrations for metadata/captured parsing. Semantic linking, locks and locked commands are not
-available in this lesson's implemented entry-only workflow.
+## Registered sources
 
-
-A separate [multi-file callable example](../../examples/multi-file-packages/README.md)
-now executes through the additive Rust compiler API with primitive interfaces and
-private helpers. Its manifests still require that API; the default CLI workflow
-above remains entry-only, and general record interfaces/locks remain planned.
-
-A separate [registered shapes/record example](../../examples/multi-file-records/README.md)
-now executes nominal primitive-field records through the record-capable Rust API.
-It does not enable default CLI module loading or lock workflows.
-
-
-## Registered sources through the CLI
-
-On the supported guarded Linux reader, both [callable](../../examples/multi-file-packages/README.md)
-and [record](../../examples/multi-file-records/README.md) multi-file examples now
-support CLI check/run/build and root test discovery. See the [registered CLI
-contract](../reference/registered-package-cli.md) for commands and remaining
-context/formatter/editor limitations. Older Rust package APIs keep their original
-entry-only contract; locks remain planned.
+On the supported Linux reader, try the [multi-file callable
+example](../../examples/multi-file-packages/README.md) or the
+[exported record example](../../examples/multi-file-records/README.md).
+Their manifests register additional source files. The [registered CLI
+reference](../reference/registered-package-cli.md) describes supported
+check, run, build and test operations and profile limits.

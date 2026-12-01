@@ -19,7 +19,8 @@ if ($health.schema_version -ne 1 -or $health.kind -ne 'doctor' -or $health.succe
     @($health.checks | Where-Object { $_.id -eq 'install.integrity' -and $_.status -eq 'pass' -and $_.required }).Count -ne 1) {
     throw 'Installed doctor did not validate package integrity.'
 }
-$testRoot = Join-Path ([IO.Path]::GetTempPath()) ("sovra install check " + [guid]::NewGuid().ToString('N'))
+$testName = 'sovra install check ' + [guid]::NewGuid().ToString('N')
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) $testName
 $project = Join-Path $testRoot 'hello'
 New-Item -ItemType Directory -Path $testRoot | Out-Null
 try {
@@ -143,7 +144,7 @@ fn main() {
 } finally {
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
     $checkRoot = [IO.Path]::GetFullPath($testRoot)
-    if (-not $checkRoot.StartsWith($tempRoot + '\sovra-install-check-', [StringComparison]::OrdinalIgnoreCase)) {
+    if (-not [string]::Equals($checkRoot, (Join-Path $tempRoot $testName), [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Refusing to remove an unexpected test path.'
     }
     if (Test-Path -LiteralPath $checkRoot) { Remove-Item -LiteralPath $checkRoot -Recurse -Force }
