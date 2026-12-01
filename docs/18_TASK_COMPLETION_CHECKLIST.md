@@ -428,7 +428,7 @@ Master directive additions (proposed; see backlog IDs):
 
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Stage the exact VSIX bytes accepted by `scripts/build-developer-tools.mjs`. The builder hashes its verified buffer but copies the input path again. Write the verified buffer to staging and assert the staged file, manifest digest and installed archive agree before release. Retain existing malformed-archive checks.
+- [x] Stage the verified VSIX buffer and hash those same bytes in the manifest. The relocated developer-tools test passed with a supplied VSIX, validating the installed digest and archive contents. Malformed-archive checks passed.
 - [ ] Qualify debug/release artifacts, target selection and cross-compilation after backend approval; inspect packaged runtime/system dependencies per actual OS/architecture (A03/A06).
 - [ ] Later horizon: establish trusted-seed, reproducible/differential self-hosting bootstrap milestones through Sovra utilities/compiler libraries before replacing reliable Rust components (A19).
 - [ ] Later horizon: package reviewed numerical/AI/accelerator integrations only after foundational correctness and target/hardware qualification (A18).

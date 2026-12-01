@@ -40,7 +40,7 @@ export async function buildDeveloperTools(output, vsix) {
             }
             verifyIdeVsix(bytes, expected, ide);
             const name = `sovra-language-${ide.version}.vsix`;
-            await copyFile(vsix, join(stage, name));
+            await writeFile(join(stage, name), bytes);
             extension = { file: name, sha256: createHash('sha256').update(bytes).digest('hex') };
         }
         await writeFile(join(stage, 'manifest.json'), JSON.stringify({ schema_version: 1, compiler_version: compilerVersion, ide_version: ide.version, minimum_node_major: 22, vsix: extension }, null, 2) + '\n');
