@@ -51,3 +51,9 @@ cover denied listen-only grants, capacity exhaustion, successful handshakes,
 refused connections and cancellation before handle publication. They do not
 measure worst-case scheduler delay. The v4 policy parser, source operation and
 Sovra HTTP client remain follow-up work.
+
+The experimental v4 policy now accepts `connect_ports`, and the
+[health client](../../examples/http-loopback/client/main.svr) uses `net.connect`
+with existing raw read/write/close operations. Draining refuses new connections.
+Outbound handles are distinct from accepted server streams and cannot enter
+HTTP request processing.

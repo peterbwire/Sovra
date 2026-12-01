@@ -1,0 +1,3 @@
+[project]
+name = "http_client"
+entry = "main.svr"

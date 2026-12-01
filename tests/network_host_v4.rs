@@ -102,7 +102,7 @@ fn strict_schema_grants_and_wrong_kind_refusal_have_no_socket_effects() {
         )
         .unwrap_err()
         .code,
-        "unsupported"
+        "input"
     );
     let (handle, _) = listener(&mut host);
     assert_eq!(

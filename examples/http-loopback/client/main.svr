@@ -1,0 +1,39 @@
+fn call(input: String) -> std::Result<std::JsonValue, std::Error> {
+    let request = std::json_parse(input)?;
+    return std::host_call(request);
+}
+fn health() -> std::Result<Bool, std::Error> {
+    let owner = call("{\"version\":4,\"op\":\"net.connect\",\"port\":47123}")?;
+    let handle = std::json_stringify(owner)?;
+    let bytes = std::bytes_from_text("GET /health HTTP/1.1\r\nHost: 127.0.0.1:47123\r\nConnection: close\r\n\r\n")?;
+    let payload = std::bytes_to_base64(bytes)?;
+    let sent = call("{\"version\":4,\"op\":\"net.write\",\"handle\":" + handle + ",\"data\":\"" + payload + "\"}")?;
+    let mut response = "";
+    let mut finished = false;
+    let mut reads = 0;
+    while finished == false && reads < 256 {
+        let part = call("{\"version\":4,\"op\":\"net.read\",\"handle\":" + handle + ",\"maximum\":128}")?;
+        match part {
+            std::JsonValue::String(encoded) => {
+                let chunk = std::bytes_from_base64(encoded)?;
+                response = response + std::bytes_to_utf8(chunk)?;
+            },
+            std::JsonValue::Null() => { finished = true; },
+            std::JsonValue::Int(x) => { return std::Result::<Bool,std::Error>::Ok(false); },
+            std::JsonValue::Bool(x) => { return std::Result::<Bool,std::Error>::Ok(false); },
+            std::JsonValue::Float(x) => { return std::Result::<Bool,std::Error>::Ok(false); },
+            std::JsonValue::Array(x) => { return std::Result::<Bool,std::Error>::Ok(false); },
+            std::JsonValue::Object(x) => { return std::Result::<Bool,std::Error>::Ok(false); }
+        }
+        reads = reads + 1;
+    }
+    let closed = call("{\"version\":4,\"op\":\"net.close\",\"handle\":" + handle + "}")?;
+    return std::Result::<Bool,std::Error>::Ok(finished && response == "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}");
+}
+fn main() {
+    let answer = health();
+    match answer {
+        std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+        std::Result::Err(error) => { let failed = 1 / 0; }
+    }
+}
