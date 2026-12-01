@@ -69,6 +69,19 @@ still terminate on SIGTERM. Native qualification builds using a relocated
 checksummed payload with an empty Cargo home and offline Cargo, then removes
 both payload and project and clears Node/PATH before signal tests.
 
-These tests do not establish Windows/macOS signal support, arbitrary handler
-coexistence, hard preemption, or signal-time pending-verifier cleanup through an
-authenticated application. Those remain separate acceptance work.
+The authenticated application fixture exercises both launch paths with a real
+pending verifier. After SIGINT, the listener closes, the verifier grants the
+already accepted request, and the client receives the authenticated principal.
+After SIGTERM, an unreleased verifier reaches the 450 ms drain deadline and
+the client observes EOF with an empty response. Both cases check credential
+redaction, one verifier invocation, child PID disappearance and port reuse.
+The native case runs after source removal with an empty tool search path.
+
+Run the integration target on Linux with Python 3 and the native build tools:
+
+```sh
+cargo test --locked --offline --test http_authenticated_server_v4
+```
+
+Windows/macOS signals, general embedding handler coexistence and hard
+preemption remain open.

@@ -27,8 +27,8 @@ gates while building toward this broader goal.
 The same G01–G18 checklist now includes additional long-term directive gaps;
 completed bounded foundations remain completed. The fresh audit baseline is
 606 passing library tests and 76/77 CLI tests: A00 records run-only signal help
-leaking into check help. Fix that regression before the next G14 acceptance
-slice. No backend, syntax, memory/concurrency/FFI or other major design is approved
+leaking into check help. G05 subsequently passed all 77 CLI tests. The installed Linux VSIX and G14
+pending-verifier signal cases now have focused acceptance. Continue with A02. No backend, syntax, memory/concurrency/FFI or other major design is approved
 by the assessment alone.
 
 Current experimental G13 checkpoint (2026-11-23): the explicit data profile now

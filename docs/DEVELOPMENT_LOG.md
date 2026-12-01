@@ -12276,3 +12276,14 @@ workspace checks in VS Code 1.106.0 on Linux. For the archive digest,
 reproduction commands and evidence scope, see the
 [installed host qualification](reference/generic-package-ide-host.md#installed-extension-on-linux).
 The next G14 acceptance item is A01, authenticated shutdown.
+
+## 2026-12-01 — G14 authenticated shutdown acceptance
+
+Added an independent loopback client for A01. It signals the actual server
+after the external verifier records its PID, observes listener closure and
+checks the accepted request during grace and after forced expiry. The Rust
+fixture checks server exit, absence of the verifier PID and port reuse. The
+authenticated CLI/native cases use the same app, policy and client. The native
+launch removes the source project and clears the tool search path. The client
+is included in the Cargo source package. See
+[G14 qualification](G14_QUALIFICATION.md) for scope. A02 is next.
