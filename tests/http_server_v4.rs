@@ -945,3 +945,65 @@ fn sovra_health_client_runs_as_source_and_standalone() {
         std::thread::sleep(Duration::from_millis(5));
     }
 }
+
+#[test]
+fn oversized_health_response_is_refused_before_peer_eof() {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let port = listener.local_addr().unwrap().port().to_string();
+    let f = Fixture::new();
+    let app = f.root.join("app");
+    std::fs::write(
+        app.join("main.svr"),
+        include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port),
+    )
+    .unwrap();
+    let policy = f.root.join("client.json");
+    std::fs::write(
+        &policy,
+        include_str!("../examples/http-loopback/client-policy.json").replace("47123", &port),
+    )
+    .unwrap();
+    let mut client = Process(Some(
+        f.cli("run")
+            .arg("--host-policy")
+            .arg(policy)
+            .arg(app)
+            .spawn()
+            .unwrap(),
+    ));
+    listener.set_nonblocking(true).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(8);
+    let mut peer = loop {
+        match listener.accept() {
+            Ok((socket, _)) => break socket,
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(
+                    Instant::now() < deadline
+                        && client.0.as_mut().unwrap().try_wait().unwrap().is_none()
+                );
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(e) => panic!("{e}"),
+        }
+    };
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let mut headers = BufReader::new(&peer).lines();
+    assert_eq!(headers.next().unwrap().unwrap(), "GET /health HTTP/1.1");
+    assert!(headers.any(|line| line.unwrap().is_empty()));
+    peer.write_all(&[b'x'; 128]).unwrap();
+    // Keep the write half open. Waiting for another chunk would hit the
+    // client's three-second read timeout and miss this two-second deadline.
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(status) = client.0.as_mut().unwrap().try_wait().unwrap() {
+            assert!(!status.success());
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "client waited after exceeding its byte budget"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}

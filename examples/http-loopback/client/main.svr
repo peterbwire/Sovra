@@ -5,6 +5,15 @@ fn call(input: String) -> std::Result<std::JsonValue, std::Error> {
 fn health() -> std::Result<Bool, std::Error> {
     let owner = call("{\"version\":4,\"op\":\"net.connect\",\"port\":47123}")?;
     let handle = std::json_stringify(owner)?;
+    let outcome = exchange(handle);
+    let closed = call("{\"version\":4,\"op\":\"net.close\",\"handle\":" + handle + "}")?;
+    return outcome;
+}
+fn exchange(handle: String) -> std::Result<Bool, std::Error> {
+    let expected = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}";
+    let expected_bytes = std::bytes_from_text(expected)?;
+    let maximum = std::bytes_len(expected_bytes);
+    let mut received = 0;
     let bytes = std::bytes_from_text("GET /health HTTP/1.1\r\nHost: 127.0.0.1:47123\r\nConnection: close\r\n\r\n")?;
     let payload = std::bytes_to_base64(bytes)?;
     let sent = call("{\"version\":4,\"op\":\"net.write\",\"handle\":" + handle + ",\"data\":\"" + payload + "\"}")?;
@@ -16,6 +25,8 @@ fn health() -> std::Result<Bool, std::Error> {
         match part {
             std::JsonValue::String(encoded) => {
                 let chunk = std::bytes_from_base64(encoded)?;
+                received = received + std::bytes_len(chunk);
+                if (received > maximum) { return std::Result::<Bool,std::Error>::Ok(false); }
                 response = response + std::bytes_to_utf8(chunk)?;
             },
             std::JsonValue::Null() => { finished = true; },
@@ -27,8 +38,7 @@ fn health() -> std::Result<Bool, std::Error> {
         }
         reads = reads + 1;
     }
-    let closed = call("{\"version\":4,\"op\":\"net.close\",\"handle\":" + handle + "}")?;
-    return std::Result::<Bool,std::Error>::Ok(finished && response == "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}");
+    return std::Result::<Bool,std::Error>::Ok(finished && response == expected);
 }
 fn main() {
     let answer = health();

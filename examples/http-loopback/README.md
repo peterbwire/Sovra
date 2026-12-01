@@ -161,6 +161,8 @@ svr run --experimental-generics --experimental-data --host-policy examples/http-
 ```
 
 The client uses an exact outbound grant for 127.0.0.1:47123. It reads up to 256
-chunks of 128 bytes and exits successfully only for the reference server's
+chunks of 128 bytes. It closes the stream immediately if a chunk would exceed
+the expected response size, even when the peer keeps its connection open.
+The client exits successfully only for the reference server's
 expected HTTP 200 response and JSON body. It checks this specific ASCII wire
 format. The server continues serving its remaining request count.
