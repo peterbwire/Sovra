@@ -19,7 +19,7 @@ if ($health.schema_version -ne 1 -or $health.kind -ne 'doctor' -or $health.succe
     @($health.checks | Where-Object { $_.id -eq 'install.integrity' -and $_.status -eq 'pass' -and $_.required }).Count -ne 1) {
     throw 'Installed doctor did not validate package integrity.'
 }
-$testRoot = Join-Path ([IO.Path]::GetTempPath()) ("sovra-install-check-" + [guid]::NewGuid().ToString('N'))
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) ("sovra install check " + [guid]::NewGuid().ToString('N'))
 $project = Join-Path $testRoot 'hello'
 New-Item -ItemType Directory -Path $testRoot | Out-Null
 try {
@@ -30,6 +30,16 @@ try {
     $generatedSource = Get-Content -LiteralPath (Join-Path $project 'main.svr') -Raw
     $templateSource = Get-Content -LiteralPath (Join-Path $installed 'templates\console\main.svr') -Raw
     if ($generatedSource -ne $templateSource) { throw 'Embedded console template differs from packaged template.' }
+    & svr.exe fmt --package --check $project
+    if ($LASTEXITCODE -ne 0) { throw 'Template package formatting check failed.' }
+    & svr.exe lock $project
+    if ($LASTEXITCODE -ne 0) { throw 'Template lock generation failed.' }
+    & svr.exe lock --check $project
+    if ($LASTEXITCODE -ne 0) { throw 'Template source lock verification failed.' }
+    $lockedGreeting = & svr.exe run --locked $project
+    if ($LASTEXITCODE -ne 0 -or $lockedGreeting -ne 'Hello, Sovra!') {
+        throw 'Locked template execution failed.'
+    }
     $formatSource = Join-Path $testRoot 'format smoke.svr'
     [IO.File]::WriteAllText($formatSource, 'fn main(){print("format smoke");}', (New-Object Text.UTF8Encoding($false)))
     & svr.exe fmt --write $formatSource

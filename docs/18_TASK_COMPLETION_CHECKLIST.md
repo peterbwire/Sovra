@@ -33,7 +33,7 @@ for an initial open-source experimental release. Task Manager remains paused.
 
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Refresh the guide shipped with the Windows toolchain. In `toolchain/README.md`, reconcile the manual reinstall advice with the documented `-Upgrade` and rollback flow, demonstrate local source locks and package/import formatting, and state the project name rules for `svr new`. Verify the examples from an extracted toolchain in a parent path containing spaces (G05/G10/G12).
+- [x] G01 bundled guide follow-up. The Windows guide now covers explicit upgrade/rollback, local locks, package formatting and project names. Its console commands passed from a locally extracted Linux compiler bundle in a spaced parent directory. The Windows installed self-test now exercises the same lock/format flow; Windows execution remains under G05/G18.
 - [ ] Maintain the five master assessment documents and classify implemented/experimental/partial/planned features by profile and target (A16/A17).
 - [ ] Define generated documentation and machine-readable documentation contracts with G09/G08; do not substitute aspirational CLI examples for implementation.
 
