@@ -1,11 +1,14 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { buildDeveloperTools } from './build-developer-tools.mjs';
 
 // Optional official host test; dependencies come from NODE_PATH or local tools.
-const { runTests, downloadAndUnzipVSCode } = createRequire(import.meta.url)('@vscode/test-electron');
+const { runTests, downloadAndUnzipVSCode, resolveCliPathFromVSCodeExecutablePath } = createRequire(import.meta.url)('@vscode/test-electron');
 const scratch = await mkdtemp(join(tmpdir(), 'sovra-vscode-test-'));
 const artifacts = resolve('target/ide');
 await mkdir(artifacts, { recursive: true });
@@ -52,6 +55,45 @@ try {
         launchArgs: ['--no-sandbox', '--disable-gpu', '--skip-welcome', '--skip-release-notes', ...(untrusted ? [join(scratch, 'workspace')] : [...((packageWorkspace || genericPackage || v2 || generics) ? [workspace] : []), '--disable-workspace-trust']), '--user-data-dir', join(scratch, 'profile'), '--extensions-dir', join(scratch, 'extensions'), ...(process.env.SOVRA_VSCODE_HEADLESS === '1' ? ['--ozone-platform=headless'] : [])],
     };
     if (process.env.SOVRA_VSCODE_EXECUTABLE) options.vscodeExecutablePath = process.env.SOVRA_VSCODE_EXECUTABLE;
+    if (process.env.SOVRA_TEST_INSTALLED_VSIX) {
+        if (process.platform !== 'linux' || !(untrusted || packageWorkspace)) {
+            throw new Error('Installed VSIX qualification requires Linux and the package or restricted fixture');
+        }
+        const prefix = join(scratch, 'installed Sovra');
+        const tools = join(prefix, 'developer-tools');
+        await buildDeveloperTools(tools, resolve(process.env.SOVRA_TEST_INSTALLED_VSIX));
+        const manifest = JSON.parse(await readFile(join(tools, 'manifest.json'), 'utf8'));
+        await mkdir(join(prefix, 'bin'));
+        const compiler = join(prefix, 'bin/svr');
+        await copyFile(options.extensionTestsEnv.SOVRA_TEST_COMPILER, compiler);
+        options.extensionTestsEnv.SOVRA_TEST_COMPILER = compiler;
+
+        const executable = options.vscodeExecutablePath || await downloadAndUnzipVSCode(options);
+        options.vscodeExecutablePath = executable;
+        const extensions = join(scratch, 'extensions');
+        const archive = join(tools, manifest.vsix.file);
+        const digest = createHash('sha256').update(await readFile(archive)).digest('hex');
+        assert.equal(digest, manifest.vsix.sha256);
+        execFileSync(resolveCliPathFromVSCodeExecutablePath(executable), [
+            '--user-data-dir', join(scratch, 'profile'), '--extensions-dir', extensions,
+            '--install-extension', archive,
+        ], { cwd: scratch, timeout: 60000, stdio: 'inherit' });
+
+        // VS Code runs extension tests in development mode. Only the test driver
+        // occupies that slot. The Sovra extension must resolve from the installed directory.
+        const driver = join(scratch, 'test-driver');
+        await mkdir(driver);
+        await writeFile(join(driver, 'package.json'), JSON.stringify({
+            name: 'installed-toolchain-test', publisher: 'sovra-tests',
+            version: '0.0.1', engines: { vscode: '^1.90.0' },
+        }));
+        options.extensionDevelopmentPath = driver;
+        options.extensionTestsEnv.SOVRA_TEST_EXTENSIONS = extensions;
+        options.extensionTestsEnv.SOVRA_TEST_VSIX_SHA256 = digest;
+        options.extensionTestsEnv.SOVRA_TEST_HOST_REPORT = join(scratch, 'host-result.json');
+        options.extensionTestsEnv.SOVRA_TEST_HOST_FIXTURE = options.extensionTestsPath;
+        options.extensionTestsPath = resolve('scripts/fixtures/vscode-installed-tests.cjs');
+    }
     if (untrusted) {
         // runTests adds --disable-workspace-trust. Direct launch verifies actual restricted mode.
         const executable = options.vscodeExecutablePath || await downloadAndUnzipVSCode({ version: options.version, cachePath: options.cachePath });
@@ -61,4 +103,12 @@ try {
         });
         if (code !== 0) throw new Error(`Restricted VS Code host failed: ${code}`);
     } else await runTests(options);
+    if (process.env.SOVRA_TEST_INSTALLED_VSIX) {
+        const report = options.extensionTestsEnv.SOVRA_TEST_HOST_REPORT;
+        const mode = untrusted ? 'restricted' : 'trusted';
+        const evidence = JSON.parse(await readFile(report, 'utf8'));
+        assert.equal(evidence.mode, mode);
+        assert.equal(evidence.sha256, options.extensionTestsEnv.SOVRA_TEST_VSIX_SHA256);
+        await copyFile(report, join(artifacts, 'installed-' + mode + '.json'));
+    }
 } finally { await rm(scratch, { recursive: true, force: true }); }

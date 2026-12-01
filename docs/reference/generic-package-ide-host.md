@@ -46,3 +46,27 @@ All six Linux host modes and all 16 Node tooling regression scripts pass.
 G13's documented experimental Linux scope is complete. Windows/macOS runtime and
 IDE acceptance, browser/mobile, default-profile expansion, optimized native code,
 HTTP/networking and release publication remain outside this closure.
+
+## Installed extension on Linux
+
+VS Code 1.106.0 installed Sovra Language 0.3.0 in two fresh Linux profiles. Both
+runs used the same VSIX (SHA-256
+`7a467bbf64ae11f3051372c9aa01cc46ffba7b380867dc8cb4e73f54d88f6d37`) and a
+compiler staged outside the checkout. The host confirmed the active extension's
+location in its installation directory. Trusted tests exercised unsaved
+diagnostics, package navigation and check/build/run tasks. In restricted mode,
+diagnostics stayed disabled after restart and invoking Run started no Sovra task.
+
+Build the debug compiler, supply the exact-source VSIX through
+`SOVRA_TEST_INSTALLED_VSIX`, and make `@vscode/test-electron` available to Node.
+Each command launches a separate profile. An existing host binary can be selected
+with `SOVRA_VSCODE_EXECUTABLE`.
+
+```sh
+SOVRA_TEST_PACKAGE_WORKSPACE=1 node scripts/test-vscode-extension.mjs
+SOVRA_TEST_UNTRUSTED=1 node scripts/test-vscode-extension.mjs
+```
+
+Each successful host writes its own mode, host version, extension version and
+archive digest. The harness validates this run's report before retaining it in
+`target/ide/installed-trusted.json` or `target/ide/installed-restricted.json`.

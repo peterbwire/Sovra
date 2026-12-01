@@ -12263,3 +12263,16 @@ checkpoint (local a5b1b98, published ac1d220). Linux x86-64, Node 24.22.1.
 - Local logs: target/checked-evidence/toolchain-review/. Node harnesses initially
   encountered sandbox EPERM starting subprocesses and passed on rerun with
   socket access. CLI product behavior was unchanged during this audit.
+
+## 2026-12-01 — G05, G01 and G09 toolchain review follow-ups
+
+All 77 CLI tests passed on Linux after moving signal and policy guidance into
+run help. The installed guide now covers upgrade/rollback, project names,
+package formatting and local locks. Its console commands passed from an
+extracted Linux compiler bundle under a spaced parent path. The Windows
+PowerShell self-test includes the same lock and formatter checks. Windows
+execution is pending. The installed VSIX passed trusted package and restricted
+workspace checks in VS Code 1.106.0 on Linux. For the archive digest,
+reproduction commands and evidence scope, see the
+[installed host qualification](reference/generic-package-ide-host.md#installed-extension-on-linux).
+The next G14 acceptance item is A01, authenticated shutdown.
