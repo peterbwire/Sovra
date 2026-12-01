@@ -41,3 +41,13 @@ stream handle for the existing bounded read, write and close operations.
 
 Remote destinations, DNS, redirects, HTTPS and credential forwarding require
 separate policy and protocol decisions. This proposal introduces no dependency.
+
+## Trusted Rust implementation
+
+The first implementation adds exact destination grants and timed connect to
+`LoopbackNetwork`. Each attempt uses the shared stream budget and a syscall
+timeout of at most 50 ms, further narrowed by policy. The Linux network tests
+cover denied listen-only grants, capacity exhaustion, successful handshakes,
+refused connections and cancellation before handle publication. They do not
+measure worst-case scheduler delay. The v4 policy parser, source operation and
+Sovra HTTP client remain follow-up work.
