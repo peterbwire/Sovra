@@ -97,6 +97,7 @@ svr new .\hello
 svr check .\hello\main.svr
 svr run .\hello
 svr test .\hello
+svr fmt --package --check .\hello
 ```
 
 `verify-install.ps1` is contained in the extracted package and uses a unique
@@ -120,6 +121,10 @@ modifying projects or bypassing policy. Native linking and clean-machine support
 remain unproven until their separate acceptance tests pass. See
 `docs/reference/doctor-json.md` for output and probe limits.
 
+The last path component becomes the project name. Start it with an ASCII letter
+and use ASCII letters, digits, underscores or hyphens. Parent paths may contain
+spaces. Quote the path in PowerShell when needed.
+
 `svr new` refuses to overwrite an existing path. `svr-new.ps1` delegates to
 that command for older installation scripts. Failed generation rolls back files
 it created, preserves colliding/unrelated files and only removes an empty reserved
@@ -128,18 +133,21 @@ directory. It does not lock the directory against concurrent writers.
 `%LOCALAPPDATA%\Programs\Sovra` and adds its `bin` directory to the current
 user's PATH. Use `-Prefix <directory>` for an alternate location. The installer
 validates the package before copying, stages files beside the final prefix,
-and refuses to overwrite an existing prefix. Remove an old installation
-manually before reinstalling. PowerShell's execution policy may require the explicit
+and requires `-Upgrade` for an existing prefix. Use the retained backup and
+rollback procedure above to restore the prior version. PowerShell's execution policy may require the explicit
 `-ExecutionPolicy Bypass -File` invocation for `svr-new.ps1` as well.
 
 `svr test` runs root-level parameterless Unit test functions with human or JSON
 reports; the template includes a test. `svr fmt [--check | --write] file.svr`
 formats standalone source without Node/Rust; Windows writes are guarded and atomic.
-Imports/application syntax are deferred; see `docs/reference/formatter.md`.
+Executable sources may contain imports. Use `svr fmt --package --check DIRECTORY`
+to check the selected package sources and `--write` to apply formatting before
+regenerating a source lock. Application syntax remains outside formatter scope. See `docs/reference/formatter.md`.
 `svr install` and `svr update` are not implemented.
 `svr build` emits human-readable IR, Node JavaScript or a host-native
 executable with `--emit exe --output app.exe`. Local dependency packages can be checked and run;
-registry publishing and lockfiles are not available.
+on supported Linux hosts with procfs, use `svr lock DIRECTORY` to record local source hashes and `svr lock --check DIRECTORY`
+to verify them. Windows reports E4161 until guarded source capture is available. Remote registry publishing remains planned.
 
 The compiler source is in the repository's `src/` tree: `src/main.rs` is the
 entry point, `src/cli.rs` handles commands, `src/project_new.rs` implements

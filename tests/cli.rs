@@ -2656,7 +2656,7 @@ fn command_exit_codes_and_help_terminator_work_on_minimum_rust() {
 }
 
 #[test]
-fn help_command_describes_m11() {
+fn help_command_describes_current_toolchain() {
     let Some(output) = output_or_skip(svr().arg("--help")) else {
         return;
     };
@@ -2664,7 +2664,9 @@ fn help_command_describes_m11() {
     let help = String::from_utf8_lossy(&output.stdout);
     assert!(help.contains("Usage:"));
     assert!(help.contains("build"));
-    assert!(help.contains("M12"));
+    assert!(help.contains("host executable"));
+    assert!(help.contains("Format a Sovra source file or local package"));
+    assert!(help.contains("Install a package (planned)"));
 }
 
 #[test]
@@ -2735,8 +2737,15 @@ fn check_help_describes_current_usage() {
     assert!(output.status.success());
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim(),
-        "Usage: svr check [--format human|json] [--service-calls] [--symbols] <source.svr|project-directory>\n       svr check --format json --overlays-stdin <package-directory>\n       svr check --experimental-generics [--locked] [--format human|json] [--symbols] <source.svr|package-directory>\n       svr check --experimental-v2 [--locked] [--format human|json] [--symbols] <source.svr|package-directory>\n  --experimental-v2 Opt-in single-entry source/package enum/match checking only; no execution.\n  --service-calls  Experimental project-only contract checks; incomplete coverage fails.\n  --symbols        Opt-in checked symbol/type evidence for successful standalone JSON checks.\n  --overlays-stdin Framed unsaved package buffers; requires JSON, never executes or writes source.\n  --package-context Resolve canonical paths (generic mode includes registered sources); JSON, no source validation.\n  --host-policy PATH  Explicit v3 file/process or v4 loopback grants for data-package run; native grants are supplied only at launch.\n  --experimental-data  Enable checked Byte/Bytes/codecs in --experimental-generics package commands.\n  --experimental-collections  Enable Map/Set in --experimental-generics package check/run/test/build.\n  --locked         Verify sovra.lock; requires --executable-package, --experimental-v2 or --experimental-generics package mode.\n  --executable-package Compile all package sources and linked IR; never execute them."
+        "Usage: svr check [--format human|json] [--service-calls] [--symbols] <source.svr|project-directory>\n       svr check --format json --overlays-stdin <package-directory>\n       svr check --experimental-generics [--locked] [--format human|json] [--symbols] <source.svr|package-directory>\n       svr check --experimental-v2 [--locked] [--format human|json] [--symbols] <source.svr|package-directory>\n  --experimental-v2 Opt-in single-entry source/package enum/match checking only; no execution.\n  --service-calls  Experimental project-only contract checks; incomplete coverage fails.\n  --symbols        Opt-in checked symbol/type evidence for successful standalone JSON checks.\n  --overlays-stdin Framed unsaved package buffers; requires JSON, never executes or writes source.\n  --package-context Resolve canonical paths (generic mode includes registered sources); JSON, no source validation.\n  --experimental-data  Enable checked Byte/Bytes/codecs in --experimental-generics package commands.\n  --experimental-collections  Enable Map/Set in --experimental-generics package check/run/test/build.\n  --locked         Verify sovra.lock; requires --executable-package, --experimental-v2 or --experimental-generics package mode.\n  --executable-package Compile all package sources and linked IR; never execute them."
     );
+    let Some(run_help) = output_or_skip(svr().args(["run", "--help"])) else {
+        return;
+    };
+    assert!(run_help.status.success());
+    let help = String::from_utf8_lossy(&run_help.stdout);
+    assert!(help.contains("--host-policy PATH"));
+    assert!(help.contains("--stop-on-signal"));
 }
 
 #[test]

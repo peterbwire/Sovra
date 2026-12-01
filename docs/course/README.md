@@ -1,6 +1,6 @@
 # Sovra course
 
-Updated 2026-10-21. Learn the implemented language with the installed `svr`
+Updated 2026-12-01. Learn the implemented language with the installed `svr`
 toolchain, from a console project to tested libraries and persistent applications.
 
 ## Start and learn the language
@@ -14,13 +14,13 @@ toolchain, from a console project to tested libraries and persistent application
 7. [Records and named types](records.md)
 8. [Inline modules and function validation](modules.md)
 9. [Test ordinary Sovra functions](testing.md)
-10. [Format standalone source](formatter.md)
+10. [Format source files and packages](formatter.md)
 11. [Check toolchain health](doctor.md)
 
 ## Build reusable applications
 
 - [Compose library-style inline modules](library-foundations.md)
-- [Consume a local library package](local-packages.md)
+- [Consume and lock a local library package](local-packages.md)
 - [Process arguments, interactive input and exit status](process-input.md)
 - [Read and replace UTF-8 text files](text-files.md)
 - [Decode text into checked values](text-decoding.md)
@@ -42,6 +42,21 @@ paths start at its installation root; the full dogfood tree is not bundled.
 See the [examples catalog](../../examples/README.md) for executable versus
 checker-only/proposed examples and [current maturity](../LANGUAGE_MATURITY_AUDIT.md)
 for implemented scope. Native Windows qualification is separate from source checks.
+
+## Practice with the current toolchain
+
+After the local-package lesson, install the packaged extension using the
+[VS Code instructions](../../toolchain/ide/README.md). Open your copied package
+in a trusted workspace, follow an imported call to its definition, then change a
+function name in the caller and inspect the diagnostic before saving. Undo the
+edit. The [installed extension checks](../reference/generic-package-ide-host.md#installed-extension-on-linux)
+cover the tested Linux host and restricted workspace behavior.
+
+For the experimental Linux server track, run the
+[loopback HTTP example](../../examples/http-loopback/README.md) and follow the
+[signal launch exercise](../reference/http-signal-launch-v4.md). Compare the
+outcome of an accepted request that finishes during grace with one that stays
+pending until expiry. The reference gives the CLI and standalone launch forms.
 
 ## Application checker lessons
 

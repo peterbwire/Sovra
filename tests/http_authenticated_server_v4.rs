@@ -53,7 +53,13 @@ assert r['version']==1 and r['transport']=='loopback-plaintext' and r['origin'] 
 assert 'PATH' not in os.environ
 with pathlib.Path('invocations').open('a') as out:out.write('x')
 if r['origin'] is not None:
- while not pathlib.Path('release').exists():time.sleep(.002)
+ if pathlib.Path('record-pid').exists():
+  pathlib.Path('pid.tmp').write_text(str(os.getpid()))
+  pathlib.Path('pid.tmp').replace('verifier.pid')
+ deadline=time.monotonic()+8
+ while not pathlib.Path('release').exists():
+  assert time.monotonic()<deadline
+  time.sleep(.002)
 key=pathlib.Path('key').read_text()
 if not hmac.compare_digest(r['credential'],key):out={'version':1,'decision':'unauthenticated'}
 elif r['method']!='GET' or r['target']!='/identity':out={'version':1,'decision':'forbidden'}
@@ -438,4 +444,115 @@ fn native_delegates_authentication_without_project_node_or_embedded_credentials(
         .env("PATH", "/nonexistent")
         .current_dir(&f.root);
     client_and_wait(disabled_server, f.port, &f.root.join("key"), Some(0));
+}
+
+fn authenticated_signal_cases(f: &Fixture, exe: Option<&std::path::Path>) {
+    for mode in ["grant", "expire"] {
+        f.configure_jobs(1);
+        let mut server = match exe {
+            Some(path) => {
+                let mut cmd = Command::new(path);
+                cmd.env_clear()
+                    .env("PATH", "/nonexistent")
+                    .current_dir(&f.root);
+                cmd
+            }
+            None => {
+                let mut cmd = f.cli("run");
+                cmd.arg("--locked");
+                cmd
+            }
+        };
+        server
+            .arg("--stop-on-signal")
+            .arg("--host-policy")
+            .arg(f.root.join("policy.json"));
+        if exe.is_none() {
+            server.arg(f.root.join("app"));
+        }
+        let mut process = Process(Some(
+            server
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap(),
+        ));
+        let pid = process.0.as_ref().unwrap().id();
+        let client = Command::new("python3")
+            .arg("-c")
+            .arg(include_str!("fixtures/http-auth-signal.py"))
+            .arg(&f.root)
+            .arg(f.port.to_string())
+            .arg(pid.to_string())
+            .arg(mode)
+            .output()
+            .unwrap();
+        assert!(
+            client.status.success(),
+            "authenticated signal client ({mode}): {}",
+            String::from_utf8_lossy(&client.stderr)
+        );
+        let end = Instant::now() + Duration::from_secs(5);
+        while process.0.as_mut().unwrap().try_wait().unwrap().is_none() {
+            assert!(Instant::now() < end, "server did not finish {mode} drain");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let output = process.0.take().unwrap().wait_with_output().unwrap();
+        assert!(output.status.success());
+        assert!(output.stdout.is_empty());
+        assert!(!output
+            .stderr
+            .windows(FIXTURE_SECRET.len())
+            .any(|v| v == FIXTURE_SECRET.as_bytes()));
+        let child: u32 = std::fs::read_to_string(f.root.join("verifier.pid"))
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(
+            !std::path::Path::new(&format!("/proc/{child}")).exists(),
+            "verifier remained live or unreaped"
+        );
+        std::fs::remove_file(f.root.join("verifier.pid")).unwrap();
+        drop(TcpListener::bind((Ipv4Addr::LOCALHOST, f.port)).unwrap());
+    }
+}
+
+#[test]
+fn authenticated_signals_drain_or_reap_pending_verifiers_on_cli_and_native() {
+    let f = Fixture::new();
+    std::fs::write(f.root.join("record-pid"), b"").unwrap();
+    let source_path = f.root.join("app/main.svr");
+    let source = std::fs::read_to_string(&source_path).unwrap();
+    let (library, _) = source.rsplit_once("fn main() {").unwrap();
+    // An operator stop can legitimately force outstanding work at grace expiry.
+    let main = r#"fn main() {
+        let result = serve_until_stopped(450, 2);
+        match result {
+            std::Result::Ok(done) => {},
+            std::Result::Err(error) => { let failed = 1 / 0; }
+        }
+    }"#;
+    std::fs::write(source_path, format!("{library}{main}")).unwrap();
+    let app = f.root.join("app");
+    assert!(f.cli("lock").arg(&app).status().unwrap().success());
+    assert!(f
+        .cli("check")
+        .arg("--locked")
+        .arg(&app)
+        .status()
+        .unwrap()
+        .success());
+    authenticated_signal_cases(&f, None);
+
+    let exe = f.root.join("authenticated-server");
+    assert!(f
+        .cli("build")
+        .args(["--locked", "--emit", "exe", "--output"])
+        .arg(&exe)
+        .arg(&app)
+        .status()
+        .unwrap()
+        .success());
+    std::fs::remove_dir_all(app).unwrap();
+    authenticated_signal_cases(&f, Some(&exe));
 }

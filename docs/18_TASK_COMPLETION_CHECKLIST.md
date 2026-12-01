@@ -13,8 +13,7 @@ The [master roadmap](MASTER_ROADMAP.md), [capability matrix](CAPABILITY_MATRIX.m
 [implementation status](IMPLEMENTATION_STATUS.md), [architecture](architecture.md)
 and [prioritized backlog](ENGINEERING_BACKLOG.md) reconcile the directive with
 these same 18 task IDs. Added items below are proposed extensions; they do not
-reopen a completed bounded contract or approve breaking changes. A00 is the
-confirmed CLI help regression; A01 resumes bounded G14 acceptance afterward.
+reopen a completed bounded contract or approve breaking changes. A00 restored the Linux CLI baseline. A01 qualified authenticated shutdown on Linux.
 Nova, accelerator research and self-hosting are later horizons, not conditions
 for an initial open-source experimental release. Task Manager remains paused.
 
@@ -33,7 +32,7 @@ for an initial open-source experimental release. Task Manager remains paused.
 
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Refresh the guide shipped with the Windows toolchain. In `toolchain/README.md`, reconcile the manual reinstall advice with the documented `-Upgrade` and rollback flow, demonstrate local source locks and package/import formatting, and state the project name rules for `svr new`. Verify the examples from an extracted toolchain in a parent path containing spaces (G05/G10/G12).
+- [x] G01 bundled guide follow-up. The Windows guide now covers explicit upgrade/rollback, local locks, package formatting and project names. Its console commands passed from a locally extracted Linux compiler bundle in a spaced parent directory. The Windows installed self-test now exercises the same lock/format flow; Windows execution remains under G05/G18.
 - [ ] Maintain the five master assessment documents and classify implemented/experimental/partial/planned features by profile and target (A16/A17).
 - [ ] Define generated documentation and machine-readable documentation contracts with G09/G08; do not substitute aspirational CLI examples for implementation.
 
@@ -77,8 +76,7 @@ Master directive additions (proposed; see backlog IDs):
 
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Alongside A00, update the top-level help in `src/cli.rs`. It still describes the M11/M12 command set and calls other commands planned. Check top-level and command-specific help for implemented, reserved and profile-specific operations. Exercise template creation, check, test, formatting, lock verification and both build outputs through the advertised commands.
-- [ ] Restore the audit CLI baseline: fix run-only signal guidance in check help; all 77 CLI tests must pass without weakening exact assertions (A00).
+- [x] G05 command-help follow-up (A00). Top-level help lists package formatting and native builds. Run help owns signal and host-policy options. All 77 CLI tests passed on Linux.
 - [ ] Audit and implement the intended lint/inspect/doc command workflows; add/remove/update/publish require actual G12 services, not new placeholders (A12).
 
 - [x] Installable compiler/templates and new/check/run/test/fmt command foundations.
@@ -122,7 +120,7 @@ Master directive additions (proposed; see backlog IDs):
 
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Qualify the shipped VSIX inside VS Code. The existing host fixture loads `toolchain/ide` with `extensionDevelopmentPath`. Install the packaged extension into an empty profile, pair it with the installed compiler outside the checkout, and verify diagnostics, package navigation and trusted/restricted task behavior. Record the VSIX digest and host version (G05/G18).
+- [x] G09 installed VSIX follow-up on Linux. VS Code 1.106.0 loaded extension 0.3.0 from a fresh installation in both trusted and restricted profiles. See [installed host qualification](reference/generic-package-ide-host.md#installed-extension-on-linux).
 - [ ] Implement checked semantic completion beyond keyword/type suggestions, references/rename, guarded refactoring, debugging and documentation/inspection integration (A11/A12/A16).
 - [ ] Evaluate Rust/Sovra developer-tool components incrementally; retain working Node LSP/editor until replacement passes actual host parity.
 
@@ -341,7 +339,7 @@ Implemented evidence:
 
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Qualify actual signal-time authenticated pending-verifier cleanup and credential redaction in CLI/native launches before closing the remaining lifecycle gate (A01).
+- [x] A01 qualified authenticated SIGINT/SIGTERM shutdown with a pending verifier for Linux CLI and project-free native launches. See [signal evidence](reference/http-signal-launch-v4.md).
 - [ ] Add outbound TCP/UDP, HTTP clients, WebSockets, reusable routing/middleware, database/configuration/background-task services and distributed-service foundations through reviewed bounded APIs (A08/A09).
 - [ ] Approve structured task/channel/synchronization/async/supervision semantics; distinguish general concurrency from the current cooperative connection pool (A08).
 - [ ] Use audited TLS/crypto implementations; qualify remote grants, credential issuance/storage/rotation/revocation and deployment rather than treating verifier delegation as a complete identity system (A09).
@@ -387,8 +385,8 @@ Master directive additions (proposed; see backlog IDs):
 - [x] Add a source-configurable 1..8-slot HTTP example pool with capacity-before-accept, bounded pacing and preserved policy/deadline/drain controls. Production scheduling/fairness remains open.
 - [x] Add a scope-owned sticky trusted supervisor stop handle and read-only checked `net.stop_requested`, with cross-thread/scope isolation and fatal-cancellation precedence. This does not install signal handlers or drive shutdown.
 - [x] Integrate an explicit supervisor-driven HTTP source loop, with stop-before-accept, actual accepted-work accounting and idle/graceful/forced embedding acceptance. CLI/native OS-signal integration remains open.
-- [x] Add explicit one-shot Linux CLI/native `--stop-on-signal` using pinned vendored safe registration, actual SIGINT/SIGTERM clients, unchanged default termination and empty-cache offline relocated native builds. General embedding/handler coexistence and signal-time authenticated-verifier acceptance remain open.
-- [ ] Implement and qualify [operator-driven shutdown](design/G14_SERVER_LIFECYCLE_PLAN.md): idle stop, accepted-work grace, forced outcome, repeated notifications, verifier cleanup and scope isolation through actual CLI/native signal paths.
+- [x] Add explicit one-shot Linux CLI/native `--stop-on-signal` using pinned vendored safe registration, actual SIGINT/SIGTERM clients, unchanged default termination and empty-cache offline relocated native builds. General embedding/handler coexistence remains open.
+- [x] Qualify the bounded Linux one-shot [operator-driven shutdown](design/G14_SERVER_LIFECYCLE_PLAN.md): idle stop, accepted-work grace, forced outcome, repeated notifications, verifier cleanup and scope isolation through actual CLI/native signal paths.
 - [ ] Add reviewed concurrency/backpressure, streaming, TLS and deployment controls
   before claiming production server support. A private Node adapter is insufficient.
 

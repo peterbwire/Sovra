@@ -19,7 +19,8 @@ if ($health.schema_version -ne 1 -or $health.kind -ne 'doctor' -or $health.succe
     @($health.checks | Where-Object { $_.id -eq 'install.integrity' -and $_.status -eq 'pass' -and $_.required }).Count -ne 1) {
     throw 'Installed doctor did not validate package integrity.'
 }
-$testRoot = Join-Path ([IO.Path]::GetTempPath()) ("sovra-install-check-" + [guid]::NewGuid().ToString('N'))
+$testName = 'sovra install check ' + [guid]::NewGuid().ToString('N')
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) $testName
 $project = Join-Path $testRoot 'hello'
 New-Item -ItemType Directory -Path $testRoot | Out-Null
 try {
@@ -30,6 +31,15 @@ try {
     $generatedSource = Get-Content -LiteralPath (Join-Path $project 'main.svr') -Raw
     $templateSource = Get-Content -LiteralPath (Join-Path $installed 'templates\console\main.svr') -Raw
     if ($generatedSource -ne $templateSource) { throw 'Embedded console template differs from packaged template.' }
+    & svr.exe fmt --package --check $project
+    if ($LASTEXITCODE -ne 0) { throw 'Template package formatting check failed.' }
+    # Windows has no guarded source capture yet. Verify the documented refusal.
+    $lockError = Join-Path $testRoot 'lock-stderr.txt'
+    $lockProbe = Start-Process -FilePath $compiler -ArgumentList ('lock "' + $project + '"') -Wait -PassThru -NoNewWindow -RedirectStandardError $lockError
+    if ($lockProbe.ExitCode -eq 0 -or (Get-Content -Raw -LiteralPath $lockError) -notmatch 'E4161' -or
+        (Test-Path -LiteralPath (Join-Path $project 'sovra.lock'))) {
+        throw 'Expected Windows lock refusal E4161 without creating sovra.lock.'
+    }
     $formatSource = Join-Path $testRoot 'format smoke.svr'
     [IO.File]::WriteAllText($formatSource, 'fn main(){print("format smoke");}', (New-Object Text.UTF8Encoding($false)))
     & svr.exe fmt --write $formatSource
@@ -133,7 +143,7 @@ fn main() {
 } finally {
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
     $checkRoot = [IO.Path]::GetFullPath($testRoot)
-    if (-not $checkRoot.StartsWith($tempRoot + '\sovra-install-check-', [StringComparison]::OrdinalIgnoreCase)) {
+    if (-not [string]::Equals($checkRoot, (Join-Path $tempRoot $testName), [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Refusing to remove an unexpected test path.'
     }
     if (Test-Path -LiteralPath $checkRoot) { Remove-Item -LiteralPath $checkRoot -Recurse -Force }

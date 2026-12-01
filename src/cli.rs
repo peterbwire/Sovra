@@ -40,21 +40,17 @@ Commands:
   new              Create a console Sovra project
   init             Initialize a Sovra project (planned)
   run              Compile and run a Sovra program
-  build            Compile a Sovra source file
+  build            Build IR, JavaScript or a host executable
   test             Run checked Sovra test functions
   check            Check a Sovra source file or project
   lock             Generate or verify a local source lock
   doctor           Diagnose toolchain prerequisites without repairs
-  fmt              Format a standalone Sovra source file
+  fmt              Format a Sovra source file or local package
   repl             Start the Sovra REPL (planned)
   install          Install a package (planned)
   update           Update project dependencies (planned)
   doc              Build Sovra documentation (planned)
 
-M12 provides `check` for source files and project manifests. M11 provides
-`run` over lexing, parsing, semantic analysis, IR lowering, and interpreter
-execution, plus `build` for IR inspection and portable JavaScript output.
-Other commands remain planned.
 Use `svr <COMMAND> --help` for command-specific status.";
 
 /// Run the CLI using an iterator of argument strings.
@@ -179,8 +175,6 @@ fn command_status(command: &str, args: &[String]) -> ExitCode {
             println!("  --symbols        Opt-in checked symbol/type evidence for successful standalone JSON checks.");
             println!("  --overlays-stdin Framed unsaved package buffers; requires JSON, never executes or writes source.");
             println!("  --package-context Resolve canonical paths (generic mode includes registered sources); JSON, no source validation.");
-            println!("  --stop-on-signal   Explicit Linux data-package run: SIGINT/SIGTERM request network drain.");
-            println!("  --host-policy PATH  Explicit v3 file/process or v4 loopback grants for data-package run; native grants are supplied only at launch.");
             println!("  --experimental-data  Enable checked Byte/Bytes/codecs in --experimental-generics package commands.");
             println!("  --experimental-collections  Enable Map/Set in --experimental-generics package check/run/test/build.");
             println!("  --locked         Verify sovra.lock; requires --executable-package, --experimental-v2 or --experimental-generics package mode.");
@@ -195,6 +189,8 @@ fn command_status(command: &str, args: &[String]) -> ExitCode {
             println!("  Generic mode: source/root package, parameterless Unit main, finite host-free VM; no program arguments.");
             println!("       svr run --experimental-v2 [--locked] [--allow-stdin] [--allow-files] <source.svr|package-directory> [-- <program-arg>...]");
             println!("  Experimental v2 uses finite VM limits and captured output; stdin/filesystem services require explicit grants.");
+            println!("  --stop-on-signal   Explicit Linux data-package run: SIGINT/SIGTERM request network drain.");
+            println!("  --host-policy PATH  Explicit v3 file/process or v4 loopback grants for data-package run; native grants are supplied only at launch.");
             println!("  --allow-stdin   Grant bounded process line input (experimental run only).");
             println!("  --allow-files   Grant process-permission text-file access (experimental run only; not a sandbox).");
         }
