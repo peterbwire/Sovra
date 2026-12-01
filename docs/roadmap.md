@@ -1,5 +1,10 @@
 # Roadmap
 
+The founder's 2026-11-30 directive is reconciled in the [master roadmap](MASTER_ROADMAP.md)
+and [engineering backlog](ENGINEERING_BACKLOG.md), preserving G01–G18 and existing
+milestone/qualification scopes. See [current status](IMPLEMENTATION_STATUS.md)
+before interpreting historical checkpoints below.
+
 The [current maturity audit](LANGUAGE_MATURITY_AUDIT.md) maps actual capabilities,
 remaining work, dependencies and contributor-sized tasks onto this roadmap.
 The [18-task completion checklist](18_TASK_COMPLETION_CHECKLIST.md) assigns the

@@ -1,5 +1,12 @@
 # Sovra language maturity and contributor readiness
 
+Current directive reconciliation (2026-11-30): use the [master roadmap](MASTER_ROADMAP.md),
+[capability matrix](CAPABILITY_MATRIX.md) and [implementation status](IMPLEMENTATION_STATUS.md).
+The older tables below retain their dated checkpoint scope; G13 now implements
+experimental enums/collections/errors and G14 has bounded networking/shutdown.
+The [same 18-task checklist](18_TASK_COMPLETION_CHECKLIST.md) includes newly
+identified work without renumbering or reopening completed foundations.
+
 Audit date: 2026-11-11. Scope: the current local working tree of
 `peterbwire/Sovra`, based on `a758fba`, including its uncommitted compiler, UI,
 tooling and installer work. This is a repository-wide engineering assessment,
