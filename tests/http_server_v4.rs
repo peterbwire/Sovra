@@ -845,3 +845,103 @@ for file in sorted(out.rglob('*')):
         signal_client(server, f.port, signal, mode);
     }
 }
+
+#[test]
+fn sovra_health_client_runs_as_source_and_standalone() {
+    let f = Fixture::new();
+    let client = f.root.join("client");
+    std::fs::create_dir(&client).unwrap();
+    std::fs::write(
+        client.join("sovra.toml"),
+        include_str!("../examples/http-loopback/client/sovra.toml"),
+    )
+    .unwrap();
+    for (path, template) in [
+        (
+            client.join("main.svr"),
+            include_str!("../examples/http-loopback/client/main.svr"),
+        ),
+        (
+            f.root.join("client.json"),
+            include_str!("../examples/http-loopback/client-policy.json"),
+        ),
+    ] {
+        std::fs::write(path, template.replace("47123", &f.port.to_string())).unwrap();
+    }
+    let exe = f.root.join("health-client");
+    assert!(f
+        .cli("build")
+        .args(["--emit", "exe", "--output"])
+        .arg(&exe)
+        .arg(&client)
+        .status()
+        .unwrap()
+        .success());
+
+    let app = f.root.join("app");
+    let source = include_str!("../examples/http-loopback/app/main.svr");
+    assert!(source.contains("serve(13)"));
+    std::fs::write(
+        app.join("main.svr"),
+        source
+            .replace("47123", &f.port.to_string())
+            .replace("serve(13)", "serve(2)"),
+    )
+    .unwrap();
+    let mut server = Process(Some(
+        f.cli("run")
+            .arg("--host-policy")
+            .arg(f.root.join("policy.json"))
+            .arg(app)
+            .spawn()
+            .unwrap(),
+    ));
+    let child = server.0.as_mut().unwrap();
+    let address = format!("0100007F:{:04X}", f.port);
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while !std::fs::read_to_string("/proc/net/tcp")
+        .unwrap()
+        .lines()
+        .any(|row| {
+            let mut fields = row.split_whitespace().skip(1);
+            fields.next() == Some(address.as_str()) && fields.nth(1) == Some("0A")
+        })
+    {
+        assert!(
+            child.try_wait().unwrap().is_none() && Instant::now() < deadline,
+            "server failed to listen"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let policy = f.root.join("client.json");
+    assert!(f
+        .cli("run")
+        .arg("--host-policy")
+        .arg(&policy)
+        .arg(&client)
+        .status()
+        .unwrap()
+        .success());
+    std::fs::remove_dir_all(client).unwrap();
+    assert!(Command::new(exe)
+        .env_clear()
+        .env("PATH", "/nonexistent")
+        .current_dir(&f.root)
+        .arg("--host-policy")
+        .arg(policy)
+        .status()
+        .unwrap()
+        .success());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            assert!(status.success());
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "server did not finish both requests"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}

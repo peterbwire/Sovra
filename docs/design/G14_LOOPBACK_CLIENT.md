@@ -1,6 +1,6 @@
 # G14 outbound loopback client
 
-Proposed for founder review. The first consumer is a Sovra API client that
+Implemented for experimental Linux. The first consumer is a Sovra API client that
 requests the health endpoint of the [reference server](../../examples/http-loopback/README.md).
 
 ## Decision
@@ -49,11 +49,20 @@ The first implementation adds exact destination grants and timed connect to
 timeout of at most 50 ms, further narrowed by policy. The Linux network tests
 cover denied listen-only grants, capacity exhaustion, successful handshakes,
 refused connections and cancellation before handle publication. They do not
-measure worst-case scheduler delay. The v4 policy parser, source operation and
-Sovra HTTP client remain follow-up work.
+measure worst-case scheduler delay.
 
 The experimental v4 policy now accepts `connect_ports`, and the
 [health client](../../examples/http-loopback/client/main.svr) uses `net.connect`
 with existing raw read/write/close operations. Draining refuses new connections.
 Outbound handles are distinct from accepted server streams and cannot enter
 HTTP request processing.
+
+The G14 qualification suite runs the published examples on a dynamically
+selected loopback port with separate policies. One client runs through the CLI.
+A second runs as a native executable after removal of the client project with
+an empty tool search path. Each validates the health response, and the server
+must exit successfully after serving both requests. Run this case with:
+
+```sh
+cargo test --locked --offline --test http_server_v4 sovra_health_client_runs_as_source_and_standalone
+```
