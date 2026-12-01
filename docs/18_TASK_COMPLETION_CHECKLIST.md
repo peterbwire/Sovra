@@ -13,8 +13,7 @@ The [master roadmap](MASTER_ROADMAP.md), [capability matrix](CAPABILITY_MATRIX.m
 [implementation status](IMPLEMENTATION_STATUS.md), [architecture](architecture.md)
 and [prioritized backlog](ENGINEERING_BACKLOG.md) reconcile the directive with
 these same 18 task IDs. Added items below are proposed extensions; they do not
-reopen a completed bounded contract or approve breaking changes. A00 is the
-confirmed CLI help regression; A01 resumes bounded G14 acceptance afterward.
+reopen a completed bounded contract or approve breaking changes. A00 restored the Linux CLI baseline. A01 qualified authenticated shutdown on Linux.
 Nova, accelerator research and self-hosting are later horizons, not conditions
 for an initial open-source experimental release. Task Manager remains paused.
 
@@ -340,7 +339,7 @@ Implemented evidence:
 
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Qualify actual signal-time authenticated pending-verifier cleanup and credential redaction in CLI/native launches before closing the remaining lifecycle gate (A01).
+- [x] A01 qualified authenticated SIGINT/SIGTERM shutdown with a pending verifier for Linux CLI and project-free native launches. See [signal evidence](reference/http-signal-launch-v4.md).
 - [ ] Add outbound TCP/UDP, HTTP clients, WebSockets, reusable routing/middleware, database/configuration/background-task services and distributed-service foundations through reviewed bounded APIs (A08/A09).
 - [ ] Approve structured task/channel/synchronization/async/supervision semantics; distinguish general concurrency from the current cooperative connection pool (A08).
 - [ ] Use audited TLS/crypto implementations; qualify remote grants, credential issuance/storage/rotation/revocation and deployment rather than treating verifier delegation as a complete identity system (A09).
@@ -386,8 +385,8 @@ Master directive additions (proposed; see backlog IDs):
 - [x] Add a source-configurable 1..8-slot HTTP example pool with capacity-before-accept, bounded pacing and preserved policy/deadline/drain controls. Production scheduling/fairness remains open.
 - [x] Add a scope-owned sticky trusted supervisor stop handle and read-only checked `net.stop_requested`, with cross-thread/scope isolation and fatal-cancellation precedence. This does not install signal handlers or drive shutdown.
 - [x] Integrate an explicit supervisor-driven HTTP source loop, with stop-before-accept, actual accepted-work accounting and idle/graceful/forced embedding acceptance. CLI/native OS-signal integration remains open.
-- [x] Add explicit one-shot Linux CLI/native `--stop-on-signal` using pinned vendored safe registration, actual SIGINT/SIGTERM clients, unchanged default termination and empty-cache offline relocated native builds. General embedding/handler coexistence and signal-time authenticated-verifier acceptance remain open.
-- [ ] Implement and qualify [operator-driven shutdown](design/G14_SERVER_LIFECYCLE_PLAN.md): idle stop, accepted-work grace, forced outcome, repeated notifications, verifier cleanup and scope isolation through actual CLI/native signal paths.
+- [x] Add explicit one-shot Linux CLI/native `--stop-on-signal` using pinned vendored safe registration, actual SIGINT/SIGTERM clients, unchanged default termination and empty-cache offline relocated native builds. General embedding/handler coexistence remains open.
+- [x] Qualify the bounded Linux one-shot [operator-driven shutdown](design/G14_SERVER_LIFECYCLE_PLAN.md): idle stop, accepted-work grace, forced outcome, repeated notifications, verifier cleanup and scope isolation through actual CLI/native signal paths.
 - [ ] Add reviewed concurrency/backpressure, streaming, TLS and deployment controls
   before claiming production server support. A private Node adapter is insufficient.
 

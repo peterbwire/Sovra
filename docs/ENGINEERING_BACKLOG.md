@@ -10,7 +10,7 @@ Linux contract is not reopened by later standard-library extensions.
 | ID / priority | G owner | Deliverable and acceptance | Dependencies / primary affected components |
 | --- | --- | --- | --- |
 | A00 / completed on Linux | G05, G01 | Correct command-specific help. `check_help_describes_current_usage` and all 77 CLI tests pass; run-only signal mode is not advertised as a check option. Do not merely weaken the golden assertion. | `src/cli.rs`, `tests/cli.rs`; run-help/argument docs where needed. No backend/dependency decision. |
-| A01 / P1 | G14 | Actual authenticated CLI/native SIGINT/SIGTERM tests with a pending verifier: no handler before authorization, grace preserved, forced child kill/reap, no credential output, no admission after observed stop. | A00; `tests/http_authenticated_server_v4.rs`, `tests/http_command_authentication_v4.rs`, `tests/http_server_v4.rs`, `src/compiler/v2/http_command_authentication_v4.rs`, `network_host_v4.rs` if a reproduced defect requires it; G14 qualifier/reference docs. |
+| A01 / completed on Linux | G14 | Actual authenticated CLI/native SIGINT/SIGTERM tests with a pending verifier: no handler before authorization, grace preserved, forced child kill/reap, no credential output, no admission after observed stop. | A00; `tests/http_authenticated_server_v4.rs`, `tests/http_command_authentication_v4.rs`, `tests/http_server_v4.rs`, `src/compiler/v2/http_command_verifier_v4.rs`, `network_host_v4.rs` if a reproduced defect requires it; G14 qualifier/reference docs. |
 | A02 / P1 | G07, G14, G18 | Fresh exact-revision full supported-profile qualification, retained source hashes/logs, no silent skips; additional hosts reported separately. | A00/A01; qualifier scripts, CI and G14 evidence. Previous revision totals do not transfer. |
 | A03 / P1 | G05, G18 | Clean supported installs, distinct-version upgrade/rollback/uninstall, PATH, integrity and source-free/Rust-free application execution. Publish actual platform prerequisites. | Installed artifacts and A02; installer/payload/release scripts and clean-OS fixtures. Build-machine Rust requirement remains explicit. |
 | A04 / P1 | G08, G11 | Complete supported application parsing/context/type checking and executable integration; negative service/model/page/policy/handler cases cannot disappear into scanner success. | Reviewed application contracts; `src/compiler/project*`, `src/compiler/v2/`, package/CLI checks and application fixtures. |
@@ -64,7 +64,7 @@ A00 passed on Linux with all 77 CLI tests. The installed guide examples also
 passed using a locally extracted Linux compiler bundle. See the G checklist for
 the Windows qualification scope. G09 passed both installed Linux host modes.
 
-Resume A01 under G14. At a G-task transition, push the completed task and
+A01 passed its focused CLI/native acceptance. A02 is the next qualification step. At a G-task transition, push the completed task and
 open its PR before beginning the next G task. Push completed slices without
 waiting for CI, but do not report pending jobs as passed. Major architectural
 work above remains proposed for founder approval.

@@ -201,3 +201,13 @@ installs offline with an empty Cargo home and runs new/check/run without Node.
 The source package, payload and new checksum-manifest hashes cover the selected
 six-package dependency closure. No prior aggregate report is extended to this
 revision; fresh hosted/full frozen-source qualification remains pending.
+
+## Authenticated signal shutdown on Linux
+
+The authenticated HTTP integration target now qualifies pending verifier cleanup
+under actual SIGINT and SIGTERM for both CLI and standalone native launch. The
+test checks graceful authorization and forced expiry independently. It removes
+the native project before launch and verifies listener reuse and child cleanup.
+The target already belongs to the G14 qualification suite. The focused run and
+its prerequisites are described in [signal launch](reference/http-signal-launch-v4.md).
+A02 still requires a fresh aggregate run on the selected revision.
