@@ -73,3 +73,9 @@ the peer queue after grant, capacity and drain refusals. An existing outbound
 stream remains writable during drain, rejects server-side HTTP processing,
 and releases its reservation on close. The drained owner count reaches zero,
 and the closed handle is rejected on reuse.
+
+Outbound preflight tests observe the listening peer to verify that a zero
+deadline, zero stream capacity or cancellation before connection produces no
+accepted socket. Each refusal leaves the reservation count at zero. The test
+also fills all 16 destination grants and verifies that a refused seventeenth
+grant cannot authorize a connection.

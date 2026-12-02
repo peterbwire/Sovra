@@ -349,3 +349,55 @@ fn outbound_grant_is_separate_and_unpublished_streams_release_capacity() {
     assert!(net.connect(port, ok).unwrap().is_err());
     assert_eq!(net.usage(), (0, 0));
 }
+
+#[test]
+fn outbound_preflight_refuses_without_opening_a_socket() {
+    let peer = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    peer.set_nonblocking(true).unwrap();
+    let port = peer.local_addr().unwrap().port();
+    for (limits, code) in [
+        (
+            NetworkLimits {
+                milliseconds: 0,
+                ..NetworkLimits::DEFAULT
+            },
+            "timeout",
+        ),
+        (
+            NetworkLimits {
+                streams: 0,
+                ..NetworkLimits::DEFAULT
+            },
+            "limit",
+        ),
+    ] {
+        let mut net = LoopbackNetwork::new(limits).unwrap();
+        net.grant_connect_port(port).unwrap();
+        assert_eq!(net.connect(port, ok).unwrap().unwrap_err().code, code);
+        assert_eq!(net.usage(), (0, 0));
+        assert_eq!(
+            peer.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+    }
+    let mut net = LoopbackNetwork::default();
+    net.grant_connect_port(port).unwrap();
+    assert_eq!(
+        net.connect(port, || Err("cancelled")).unwrap_err(),
+        "cancelled"
+    );
+    assert_eq!(net.usage(), (0, 0));
+    assert_eq!(
+        peer.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    let mut grants = LoopbackNetwork::default();
+    for port in 1..=16 {
+        grants.grant_connect_port(port).unwrap();
+    }
+    assert_eq!(grants.grant_connect_port(17).unwrap_err().code, "limit");
+    assert_eq!(
+        grants.connect(17, ok).unwrap().unwrap_err().code,
+        "authority"
+    );
+}
