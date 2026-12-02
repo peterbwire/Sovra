@@ -86,7 +86,7 @@ impl Drop for Slot {
 #[derive(Debug)]
 pub struct LoopbackNetwork {
     ports: BTreeSet<u16>,
-    connect_ports: BTreeSet<u16>,
+    connect_ports: Box<[u16]>,
     listeners: Arc<AtomicUsize>,
     streams: Arc<AtomicUsize>,
     limits: NetworkLimits,
@@ -102,7 +102,7 @@ impl LoopbackNetwork {
         limits.validate()?;
         Ok(Self {
             ports: BTreeSet::new(),
-            connect_ports: BTreeSet::new(),
+            connect_ports: Box::default(),
             listeners: Arc::new(AtomicUsize::new(0)),
             streams: Arc::new(AtomicUsize::new(0)),
             limits,
@@ -124,7 +124,9 @@ impl LoopbackNetwork {
         if self.connect_ports.len() >= 16 {
             return Err(error("limit", "connect grant limit exceeded"));
         }
-        self.connect_ports.insert(port);
+        let mut ports = self.connect_ports.to_vec();
+        ports.push(port);
+        self.connect_ports = ports.into_boxed_slice();
         Ok(())
     }
 
