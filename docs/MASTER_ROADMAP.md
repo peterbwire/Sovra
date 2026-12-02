@@ -74,7 +74,7 @@ Task Manager feature expansion remains paused under the prior foundation rule.
 No proposal is accepted merely because another language has it. Each decision
 must state user benefit, implementation/maintenance cost, compatibility, security
 and evidence. Compiler, backend, memory, FFI, concurrency and major dependency
-changes require the existing ADR/founder approval process.
+changes require the existing design decision/founder approval process.
 
 ## Immediate sequence for founder review
 
@@ -86,9 +86,26 @@ changes require the existing ADR/founder approval process.
    evidence. Current builds/tests are not a universal deployment qualification.
 4. Progress full application checking, package resolution and broader runtime/UI
    work using the dependencies and gates in the backlog.
-5. Review a native backend options ADR before any LLVM/Cranelift or replacement
+5. Review a native backend options design decision before any LLVM/Cranelift or replacement
    code-generation implementation. The current working native path stays available.
 
 This assessment is ready for founder review. It does not authorize implementing
 all phases, silently changing existing semantics, or starting G15 without the
 required push/PR transition.
+
+## Developer outcomes and delivery order
+
+| Developer outcome | Evidence for moving forward |
+| --- | --- |
+| Trust compiler feedback | Restore the CLI baseline. Exercise the same checked project through the CLI and editor and compare diagnostics. |
+| Install Sovra and ship a program | On each advertised host, install the released toolchain, create and check a project, build it, then run the artifact on a clean host. Record build requirements separately from runtime requirements. |
+| Run a Sovra service | Finish authenticated shutdown qualification on Linux. Retain evidence for admission closure, child cleanup and credential handling. Track TLS and remote deployment as separate capabilities. |
+| Share code between applications | Build two consumers of a versioned library from their lockfiles. Verify package integrity and exercise an offline rebuild before promising reproducible remote dependencies. |
+| Reuse application logic across screens | Exercise shared state and events with the existing renderer. Qualify each additional renderer with input, accessibility and packaging tests on its target. |
+| Build with an AI assistant | Version the compiler's structured diagnostics and inspection outputs. Compare repair success on a fixed project suite and verify the compiler still works offline. |
+
+Use the engineering backlog for individual changes. Record the source revision,
+target, profile and result alongside each qualification claim. Compare native
+backend candidates on the same reference applications before selecting a major
+dependency. Schedule scientific computing, Nova and compiler bootstrapping after
+the language and package interfaces they consume have stabilized.

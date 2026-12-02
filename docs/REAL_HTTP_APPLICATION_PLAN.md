@@ -21,7 +21,7 @@ Fielddesk route/service metadata remains separate from executable server behavio
 
 1. **Executable library boundaries:** load local dependency modules through the
    compiler, preserve exports/private access, package identity and source diagnostics.
-   See proposed ADR 0010; application source scanning is insufficient.
+   See proposed G12 implementation contract; application source scanning is insufficient.
 2. **Control flow and data:** define and implement conditions, loops, records,
    enums/sum types, collections and byte buffers, including typed lowering and
    interpreter/JS behavior. JSON needs recursive values; text is not an adequate
@@ -38,7 +38,7 @@ Fielddesk route/service metadata remains separate from executable server behavio
    errors. Validate protocol behavior against primary standards at implementation
    time. Avoid pretending string concatenation is a robust protocol parser.
 6. **Routing and handler contracts:** resolve handlers and validate bindings under
-   ADR 0009. A declared route becomes a real dispatch table only with implemented
+   G11 implementation contract. A declared route becomes a real dispatch table only with implemented
    request and response types. Provide ordinary libraries for domain behavior.
 7. **Concurrency and deployment:** specify scheduling, synchronization,
    backpressure, cancellation and shutdown before exposing production concurrency.

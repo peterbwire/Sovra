@@ -45,7 +45,7 @@ EOF/terminated lines, repeated lines, CRLF, buffered input and exact UTF-8 byte
 limits. Task Manager persists and looks up these titles without changing bytes.
 This fixes decoding under the existing contract; no syntax or API was added.
 
-Conditional text replacement (2026-10-23): approved ADR 0034 adds
+Conditional text replacement (2026-10-23): approved G13 implementation contract adds
 `std::write_text_if` to the stdlib, interpreter process/test hosts and JavaScript
 backend. Current Task Manager task/filter/page saves compare original snapshots.
 Conflict, busy-marker, mixed-engine and native tests pass locally; retained crash
@@ -57,7 +57,7 @@ exclusive file creation and preserves interleaved main/manifest collisions and
 unrelated entries. Empty failed reservations are removed nonrecursively. This is
 failure cleanup, not a directory lock or transaction. The approved command is unchanged.
 
-Source formatter (2026-10-21): approved ADR 0032 is implemented for standalone
+Source formatter (2026-10-21): approved G10 implementation contract is implemented for standalone
 files with comment/token/AST preservation and idempotence gates. Stdout/check modes
 do not modify source; guarded Windows writes are enabled. Non-Windows writes,
 imports/application syntax, directory traversal and repository-wide enforcement
@@ -66,7 +66,7 @@ Successful publication now disarms staging cleanup, preventing removal of a
 reused staging path. Failure cleanup and Windows attribute-change detection have
 regressions; the formatter runner includes 261 comment-placement cases.
 
-Toolchain doctor (2026-10-20): approved ADR 0031 is implemented with required and
+Toolchain doctor (2026-10-20): approved G05 implementation contract is implemented with required and
 optional checks, bounded tool probes, installed integrity validation and human/JSON
 reports. It reuses runtime validation; interpreter mode does not require Node or
 Rust. Native linking remains explicitly unproven. Validation evidence is recorded
@@ -111,7 +111,7 @@ Sovra; existing flat view output is preserved. The same renderer serves an
 unrelated component and retains input state across group movement/orientation
 changes. Native/interpreter UI tests, two-engine view parity, browser regressions,
 nine dogfood slices, 18 native CLI cases and visible-window interaction pass.
-Public component/layout contracts remain proposed; see ADR 0030.
+Public component/layout contracts remain proposed; see G04 implementation contract.
 
 Desktop responsiveness (2026-10-20): the private Windows host runs event work
 off the dispatcher thread, with visible busy state and one event per window.
@@ -131,7 +131,7 @@ public UI contracts remain subsequent work.
 ## Active Sovra UI checkpoint (2026-10-15)
 
 The user prioritizes a reusable UI framework powering Task Manager in a desktop
-window. A private WPF/Windows PowerShell adapter is implemented under ADR 0029:
+window. A private WPF/Windows PowerShell adapter is implemented under G04 implementation contract:
 strict bounded views, native controls, accessible input names, serial event
 dispatch and real Sovra persistence. Native-control tests pass with interpreter
 and compiled Task Manager plus an unrelated Sovra component. Visible window
@@ -144,7 +144,7 @@ pending. See [UI architecture](architecture/SOVRA_UI.md).
 
 The Rust compiler, interpreter, Node JavaScript backend and local package
 linker execute the supported language subset. `svr new` creates console
-projects under accepted ADR 0026. The Windows toolchain ZIP includes the
+projects under accepted G05 implementation contract. The Windows toolchain ZIP includes the
 compiler, templates, documentation, examples, installer and a package-contained
 self-test; clean Windows installation qualification remains outstanding.
 
@@ -154,10 +154,10 @@ persistent text records, scripted/interactive operation and a working local
 browser GUI. Notes, Budget and HTTP Server provide further reusable capability
 tests; the HTTP and browser hosts currently require Node.
 
-Accepted ADR 0025 has an internal standalone executable proof: checked IR is
+Accepted G18 implementation contract has an internal standalone executable proof: checked IR is
 embedded with the Rust interpreter. Its builder validates the entry point and
 image before linking. Eighteen Task Manager cases match interpreter output,
-exit status and persisted bytes locally. Accepted ADR 0027 now implements
+exit status and persisted bytes locally. Accepted G18 implementation contract now implements
 `svr build --emit exe --output PATH` with installed payload validation and
 atomic no-overwrite publication. Clean Windows deployment qualification,
 native UI and WebAssembly remain planned.
@@ -181,11 +181,11 @@ See [version-one gates](V1_DELIVERY_GATES.md),
 The notes below record preceding feature slices. Their earlier open-work
 statements should be read with the current checkpoint and linked status plans.
 
-ADR 0014 Stage 1 is accepted and implemented: source/package `run` passes program
+G13 implementation contract Stage 1 is accepted and implemented: source/package `run` passes program
 arguments after `--`, the standard library provides argument access and explicit
 EOF UTF-8 line input, and output is flushed when printed in both execution hosts.
 The bounded task manager dogfoods an interactive loop and optional file-backed
-state using approved ADR 0015 and ADR 0016 operations. Growable storage, HTTP
+state using approved G13 implementation contract and G13 implementation contract operations. Growable storage, HTTP
 application execution and full M14 acceptance remain open.
 
 Imported record alias targets and field declarations now resolve through shared
@@ -237,14 +237,14 @@ Application guards now support && and || with Bool operands and executable
 precedence. Both operands/calls are inspected statically; known invalid operands
 produce E4121. Unary syntax and full application execution remain unfinished.
 
-Accepted ADR 0013 Option A is implemented for primitive application function
+Accepted G11 implementation contract Option A is implemented for primitive application function
 interfaces. Direct imports expose export fn declarations through qualified module
 paths, with private helpers, nontransitive visibility and canonical declaring-file
 metadata. Snapshot/interface collection supports cyclic and repeated imports.
 This is checking and inspection, not application execution or registry publication.
 
 Unused ordinary functions now reject unresolved parameter annotations (E4134),
-following accepted ADR 0009. Accepted ADR 0013 now supplies direct exported,
+following accepted G11 implementation contract. Accepted G11 implementation contract now supplies direct exported,
 qualified cross-file application function checking as described above.
 
 Ordinary calls without a unique supported signature now fail with E4133 rather
@@ -330,7 +330,7 @@ reproduced 20,000-alias stack overflow. Latest suite: **241 library + 42 CLI =
 `examples/scoped-types` example executes in both engines. This does not finish
 M12, application execution, compound-copy semantics or registry publication.
 
-Implemented accepted ADR 0011 option A for local dependency packages:
+Implemented accepted G12 implementation contract option A for local dependency packages:
 `export struct`, qualified annotations/construction, public field reads and
 nominal identity across packages. Unexported records cannot cross public
 signatures or public record fields. Multiple aliases for one package retain the
@@ -385,17 +385,17 @@ No restart or crate/layout migration is needed.
 | Name/type analysis | Partial | All bodies and annotations checked; definite returns include nested conditionals; aliases and nominal records implemented; no general typed HIR. |
 | Typed representation/IR | Partial | Validated AST wrapper, stack IR, explicit Float widening, branches, arrays and record operations; no general typed HIR, optimizer or native ABI. |
 | Interpreter/runtime | Partial | Primitive and record values, arrays, functions, builtins, depth bound, numeric widening and checked Int arithmetic. |
-| Backend | Partial | Text IR and JavaScript emission with ADR 0018 Float display parity on a differential corpus; full runtime parity remains incomplete. No native/WASM target. |
+| Backend | Partial | Text IR and JavaScript emission with G13 implementation contract Float display parity on a differential corpus; full runtime parity remains incomplete. No native/WASM target. |
 | CLI | Partial | Help/version, source run/build/check, JSON check reports and shallow project check work. Other recognized commands are stubs. |
 | Standard library | Partial | print/println, len, to_string only; filesystem, collections, networking and other modules are planned. |
 | Project system | Partial | Manifest, source discovery and application wiring scanner; not application type-checking or execution. |
-| Tooling | Partial | Versioned JSON check outcomes implemented. Sovra test runner first slice is implemented (ADR 0028). Formatter, REPL, registry, debugger, LSP and symbol inspection remain planned. |
+| Tooling | Partial | Versioned JSON check outcomes implemented. Sovra test runner first slice is implemented (G05 implementation contract). Formatter, REPL, registry, debugger, LSP and symbol inspection remain planned. |
 | Application libraries | Planned | Web/data/auth/cloud libraries follow a stable core; Fielddesk is target syntax. |
 
 Working features include `Int`, `Float`, `Bool`, `String`, `Unit`, typed
 parameters/locals/returns, functions, exported inline module calls, aliases,
 records, arrays, basic control flow and local mutation. Every function parameter
-requires an explicit type under approved ADR 0002; local `let` inference and
+requires an explicit type under approved G08 implementation contract; local `let` inference and
 omitted return annotations meaning Unit are preserved. Char, Never, general
 collections, closures, generics, enums, traits, pattern matching, Result/Option,
 field mutation and concurrency remain planned.
@@ -433,15 +433,15 @@ Specification, architecture, roadmap, handoff, examples, agent context and
 function, module, numeric and record course lessons exist. JSON check reports
 have a reference and automation guide; the complete curriculum is unfinished.
 New stable behavior needs executable examples and tests, not just prose.
-Numeric implementation decisions were recorded in ADR 0001 before code.
-The user approved ADR 0002 before enforcement of required function parameter
+Numeric implementation decisions were recorded in G08 implementation contract before code.
+The user approved G08 implementation contract before enforcement of required function parameter
 annotations. The diagnostic is `E3014` at the parameter name; the parser retains
 missing annotations for this semantic error. This rejects formerly accepted
 untyped declarations. See `DEVELOPMENT_LOG.md` for validation of that later slice.
 
 ## Blockers and debt
 
-Accepted ADR 0004 rejects unresolved executable-source annotations with E3017.
+Accepted G08 implementation contract rejects unresolved executable-source annotations with E3017.
 Unit, Bool, Int, Float, String, declared aliases and structs resolve. E3017
 identifies precise type-token spans in parsed source; manually constructed ASTs
 without those spans use declaration locations.
@@ -455,7 +455,7 @@ Project scanning is unaffected.
   being typed as the function's return value and failing at runtime.
 - Excess call arguments are now checked after E3006, retaining nested expression
   diagnostics. Regression execution remains pending due to local Windows policy.
-- Approved ADR 0003 rejects exact callable builtin collisions with E3016,
+- Approved G08 implementation contract rejects exact callable builtin collisions with E3016,
   preserving the print alias and noncolliding std members. E3008 now covers
   duplicate module functions regardless of visibility.
 - JavaScript string escaping now preserves control characters and Unicode,
@@ -469,12 +469,12 @@ Project scanning is unaffected.
   retain these ranges. Project parsing, scanning and declaration-based value/wiring
   errors retain file/line ranges. Missing keys, discovery and I/O errors still
   use null JSON locations; related-location notes remain unimplemented.
-- ADR 0005 adds qualified private calls within the declaring module and lowers
+- G12 implementation contract adds qualified private calls within the declaring module and lowers
   private functions. External access remains rejected. Execution verification
   is pending due to Windows policy; cross-file loading remains planned.
 -   Non-Unit fallthrough across nested conditionals and missing parameter
   annotations are rejected. Loops conservatively do not establish definite
-  return. ADR 0002 is approved and implemented; a retained expression-level typed
+  return. G08 implementation contract is approved and implemented; a retained expression-level typed
   HIR remains incomplete.
 - Project scanning is line-based, scope-insensitive and not full validation.
   Malformed entry service/data lists now fail with E4024/E4062 instead of
@@ -496,7 +496,7 @@ registry client or publisher yet; existing import checks do not provide them.
 
 1. Completed: numeric widening/Int correctness, real differential tests, token
    ranges, branch-aware return completeness and explicit function parameter
-   typing under approved ADR 0002, followed by versioned JSON check reports.
+   typing under approved G08 implementation contract, followed by versioned JSON check reports.
 2. Close remaining type holes and add
    expression/file-aware structured diagnostics.
 3. Resolve/document private modules and cross-file loading before package work.
@@ -515,7 +515,7 @@ compatibility changes. Do not label the overall platform production-ready.
 
 ## Language testing checkpoint (2026-10-14)
 
-Accepted ADR 0028 implements `svr test` through the Rust interpreter. Root
+Accepted G05 implementation contract implements `svr test` through the Rust interpreter. Root
 `test_` functions must be parameterless and resolve to Unit. The full input is
 checked before any test executes. Each test has fresh frames/status, captured
 output and empty arguments. Runtime errors/nonzero status fail the test and

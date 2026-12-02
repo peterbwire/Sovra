@@ -52,7 +52,7 @@ impl Lexer {
         Self
     }
 
-    /// Tokenize source within approved default budgets (ADR 0035).
+    /// Tokenize source within approved default budgets (documented implementation contract).
     pub fn tokenize(&self, source: &str) -> Result<Vec<Token>, Diagnostics> {
         self.tokenize_with_limits(source, FrontendLimits::DEFAULT)
     }

@@ -3,7 +3,7 @@
 Compiled-host migration (2026-10-23): the internal packager now accepts
 `-CompiledHost` to produce a direct C#/WPF executable with no PowerShell runtime
 scripts or shell child. Application behavior still executes in Sovra. See the
-[compiled adapter](compiled/README.md) and [ADR 0033](../../../docs/adr/0033-compiled-desktop-host.md)
+[compiled adapter](compiled/README.md) and [G04 implementation contract](../../../docs/design/G04_IMPLEMENTATION_CONTRACTS.md#0033-compiled-desktop-host)
 for dependencies, tests and remaining qualification. The description below
 documents the retained PowerShell compatibility baseline.
 

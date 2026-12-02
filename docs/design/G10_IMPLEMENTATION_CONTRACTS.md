@@ -1,4 +1,12 @@
-# ADR 0032: First Sovra source formatter
+# G10 implementation contracts
+
+These contracts preserve implemented behavior and constraints. Historical status
+notes record their original checkpoint. Use the [G checklist](../18_TASK_COMPLETION_CHECKLIST.md)
+for current completion and remaining work.
+
+<a id="0032-source-formatter"></a>
+
+## First Sovra source formatter
 
 Status: **Accepted (2026-10-21).** The user approved the command, first-slice scope,
 style, resource limits, safety gates and guarded write behavior. Implementation
@@ -251,5 +259,5 @@ A deterministic Linux test replaces the already-statted source with a no-writer
 FIFO, a link to the original and a different regular file. All are rejected and
 original/external bytes remain intact. Existing best-effort parent/final-rename
 race limitations remain. Windows execution and macOS write gates stay open.
-Next: G11 structured application work under accepted ADR 0009. Task Manager
+Next: G11 structured application work under accepted G11 implementation contract. Task Manager
 features remain unchanged.

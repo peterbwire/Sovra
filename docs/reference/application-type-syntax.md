@@ -1,6 +1,6 @@
 # Partial application syntax
 
-G11 first slice, under accepted [ADR 0009](../adr/0009-m12-checker-contract.md).
+G11 first slice, under accepted [G11 implementation contract](../design/G11_IMPLEMENTATION_CONTRACTS.md#0009-m12-checker-contract).
 This is a Rust library API; it adds no language syntax or CLI checking mode.
 
 `compiler::project::application::syntax::parse(source)` returns shared
@@ -263,7 +263,7 @@ execution remain unchanged. Cross-module context and parameter validation remain
 
 ## Explicit local route placeholder parameters
 
-`application::check_route_placeholders(source)` adds the accepted ADR 0009 rule:
+`application::check_route_placeholders(source)` adds the accepted G11 implementation contract rule:
 each `:name` in a shape-valid route must match an explicitly named parameter in
 its resolved same-source ordinary handler. Missing names report `E4144` at the
 original path string token, including quotes/escapes. The API also retains missing
@@ -310,7 +310,7 @@ established or executed. A bound task can still fail E4131 return checking.
 This API adds neither Task Manager software features nor a scheduler. Existing
 route restrictions and all default checker/CLI/runtime behavior remain unchanged.
 Qualified route/import binding spelling and HTTP conversion still require the
-focused designs identified in ADR 0009.
+focused designs identified in G11 implementation contract.
 
 ## Auth containers and policy headers
 
@@ -333,7 +333,7 @@ recognized containers reject the entire request. Unrecognized headers remain
 unparsed. No role/model/type resolution, provider binding, condition typing or
 runtime grant/deny behavior is introduced. Even empty coverage gaps establish
 syntax only, not a valid or executable policy. Scanner/default checker behavior
-is unchanged; focused policy-context/type designs remain required by ADR 0009.
+is unchanged; focused policy-context/type designs remain required by G11 implementation contract.
 
 Limits admit 1 MiB source, 65,536 non-EOF tokens, 128 auth containers, 4096
 nontrivia body lines and 8192 cumulative action/model items. A conditional policy

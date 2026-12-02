@@ -1,4 +1,4 @@
-//! Approved read-only toolchain environment diagnostics (ADR 0031).
+//! Approved read-only toolchain environment diagnostics (documented implementation contract).
 
 mod integrity;
 mod probe;

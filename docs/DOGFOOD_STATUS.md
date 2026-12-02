@@ -1,6 +1,6 @@
 # Dogfood application status
 
-Task Manager storage checkpoint (2026-10-23): approved ADR 0034 is implemented
+Task Manager storage checkpoint (2026-10-23): approved G13 implementation contract is implemented
 in both engines and all task/preference save paths. Conditional writes reject
 stale snapshots/busy markers; CLI, browser and native operation tests run through
 real Sovra. A crash marker requires deliberate operator recovery. Older binaries,
@@ -67,22 +67,22 @@ for Sovra-emitted task rows, Add/Complete/Delete controls and notices. Browser
 tests prove these actions change persisted state through both execution engines.
 The existing `/` interface remains the full production-facing GUI; the
 prototype's 64 KiB/256-node bound makes it unsuitable for large task files.
-ADR 0023 remains proposed.
+G04 implementation contract remains proposed.
 
 A separate, unnumbered `dogfood/file-manager` browser prototype now lists
 regular files through a Node host, renders a Sovra-defined private UI view,
 and performs bounded UTF-8 Preview, Copy and empty-file creation through Sovra in both engines.
 Its 80-file pages and trusted-workspace rule are documented. It does not renumber the established 01–07
 dogfood sequence. Directory enumeration, move and delete are not Sovra APIs;
-ADR 0024 proposes a general capability contract before that expansion.
+G13 implementation contract proposes a general capability contract before that expansion.
 
 | Application | Status | Verified scope / blockers | Next action |
 | --- | --- | --- | --- |
-| 01 Task Manager CLI | Partial; batch, interactive, direct commands and file-backed execution | Add/list/complete/delete by title, restart-safe state, validation, EOF, stable IDs and variable-length task rows; both engines. Direct and interactive commands share files and report status 1 on application errors. Interactive commands refresh external changes and reject edits that become stale before save; simultaneous writers remain unsupported. ADR 0021 implements Unix owner-only file mode; Windows custom ACLs and symlink identity are not preserved. Version-one files migrate on write. ADR 0020 preserves duplicate rejection and local Windows benchmark completes 5,000-task list/add/restart-list in under 4 seconds per operation in both engines. A title containing ESC is escaped before display under approved ADR 0022; new control-bearing titles are rejected while legacy bytes and exact lookup are preserved. | Qualify Unix mode behavior and exact hosted artifacts. |
+| 01 Task Manager CLI | Partial; batch, interactive, direct commands and file-backed execution | Add/list/complete/delete by title, restart-safe state, validation, EOF, stable IDs and variable-length task rows; both engines. Direct and interactive commands share files and report status 1 on application errors. Interactive commands refresh external changes and reject edits that become stale before save; simultaneous writers remain unsupported. G13 implementation contract implements Unix owner-only file mode; Windows custom ACLs and symlink identity are not preserved. Version-one files migrate on write. G13 implementation contract preserves duplicate rejection and local Windows benchmark completes 5,000-task list/add/restart-list in under 4 seconds per operation in both engines. A title containing ESC is escaped before display under approved G13 implementation contract; new control-bearing titles are rejected while legacy bytes and exact lookup are preserved. | Qualify Unix mode behavior and exact hosted artifacts. |
 | Invoice CLI | Implemented bounded slice | Validates 1–50 labeled whole-unit amounts, totals through typed records, escapes labels and reports bad input with status 1; both engines. | Extend money semantics only with an explicit currency and rounding design. |
 | Log Report CLI | Implemented bounded slice | Streams structured INFO/WARN/ERROR lines, counts levels and rejects malformed lines with status 1; both engines. | Add larger log formats only when streaming and error contracts are specified. |
 | 02 File Processor | Partial; streams, bounded copy and column extraction | Numbers/filters stdin lines, copies UTF-8 files, and extracts delimited first columns with validation before replacement in both engines. No binary I/O. | Expand text transforms and design binary/streaming APIs separately. |
-| File Manager browser | Partial; trusted local workspace Preview/Copy/Create | Node lists regular files in 80-file pages; Sovra defines private view labels, navigation and actions, and reads, previews, copies and creates empty UTF-8 files. Browser tests cover both engines, empty workspaces, pagination, escaping, CSRF, stable form-to-file mapping, vanished files and path checks. Create rejects existing names in the host but is not exclusive against concurrent writers. No recursive browsing, binary operations, move or delete. | Observe configured cross-platform CI; review ADR 0024 before general directory and file lifecycle APIs. |
+| File Manager browser | Partial; trusted local workspace Preview/Copy/Create | Node lists regular files in 80-file pages; Sovra defines private view labels, navigation and actions, and reads, previews, copies and creates empty UTF-8 files. Browser tests cover both engines, empty workspaces, pagination, escaping, CSRF, stable form-to-file mapping, vanished files and path checks. Create rejects existing names in the host but is not exclusive against concurrent writers. No recursive browsing, binary operations, move or delete. | Observe configured cross-platform CI; review G13 implementation contract before general directory and file lifecycle APIs. |
 | Sovra Notes | Partial; persistent CLI | Separate local library exports note validation, parsing, encoding and complete store validation. CLI supports list/get/put/delete on a versioned bounded UTF-8 file. Both engines pass persistence, Unicode, update, deletion and corrupt-file preservation tests. Single-writer only. | Qualify hosted runs; design transactions only through a separate general decision. |
 | Sovra Budget | Implemented bounded numerical CLI | Separate local library exports checked whole-unit evaluation and nominal plan records. Both engines cover within/over budget, truncated percentage and invalid amount cases. No currency or fractional money contract. | Add money semantics only after a currency/rounding design. |
 | Sovra HTTP Server | Partial; Node-hosted loopback | A reusable private Node adapter accepts real HTTP requests and calls a Sovra package for routing/response data in both engines. Tests cover routes, Unicode echo, 404, oversized and invalid UTF-8 bodies. No native Sovra socket API, TLS or deployment contract. | Review the general HTTP runtime plan before native networking claims. |
@@ -98,8 +98,8 @@ The Rust compiler implements lexer, parser, semantic analysis, IR, interpreter a
 JavaScript emission. Executable sources support typed functions, nominal records,
 aliases, mutable locals, arrays, conditional/loop control flow and scalar/string
 operations. The stdlib registry exposes print/println, string length, conversion,
-program arguments, UTF-8 line input (ADR 0014 Stage 1), bounded text files
-(ADR 0015), and pure text decoding and line uniqueness (ADRs 0016, 0020).
+program arguments, UTF-8 line input (G13 implementation contract Stage 1), bounded text files
+(G13 implementation contract), and pure text decoding and line uniqueness (design decisions 0016, 0020).
 The CLI runs source files and emits IR/JavaScript; source checking is used here,
 not the separate partial application wiring scanner. Rust unit and subprocess CLI
 tests remain separate from dogfood. `svr test` remains reserved.
@@ -113,17 +113,17 @@ application-specific shortcuts.
 
 ## Approval boundaries
 
-ADR 0014 Stage 1 is accepted and implemented: argument delimiter, explicit EOF
-record, UTF-8 input and immediate printed output. ADR 0015 Option A is accepted
+G13 implementation contract Stage 1 is accepted and implemented: argument delimiter, explicit EOF
+record, UTF-8 input and immediate printed output. G13 implementation contract Option A is accepted
 and implemented for bounded UTF-8 file reads and replacement writes with result
 records and stable error categories.
-ADR 0021 is accepted and implemented: Unix text-file writes request owner-only
+G13 implementation contract is accepted and implemented: Unix text-file writes request owner-only
 `0600` mode, including replacements. Windows ACL privacy still depends on the
 containing directory.
-ADR 0016 is accepted and implemented: pure text splitting and strict, fallible
+G13 implementation contract is accepted and implemented: pure text splitting and strict, fallible
 integer parsing enable application-owned file formats. The Task Manager format
 is bounded by the 16 MiB text-file API rather than a fixed task count.
-ADR 0012 Option A is accepted and implemented: arrays and records transfer
+G08 implementation contract Option A is accepted and implemented: arrays and records transfer
 logical value snapshots, and compound equality is recursive with nominal record
 identity. Dynamic collections still need a separate API proposal.
 

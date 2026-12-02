@@ -9,7 +9,7 @@ collections, error sum types, JSON and binary APIs are still planned.
 
 The executable compiler already has homogeneous array literals/indexing,
 `Type::Array`, recursive numeric widening and snapshot value semantics under
-[ADR 0012](../adr/0012-compound-value-semantics.md). Source annotations accept
+[G08 implementation contract](G08_IMPLEMENTATION_CONTRACTS.md#0012-compound-value-semantics). Source annotations accept
 primitive or qualified named types, not array type expressions. Consequently
 arrays cannot be reliably declared in public function/record interfaces. G12's
 registered interface normalizer explicitly rejects arrays. Existing standard

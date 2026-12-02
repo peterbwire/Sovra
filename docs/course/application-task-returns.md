@@ -2,7 +2,7 @@
 
 Status: M12 checker support. Task execution and scheduling remain planned.
 
-Under ADR 0017, an application task without `-> Type` has a Unit result. A
+Under G11 implementation contract, an application task without `-> Type` has a Unit result. A
 non-Unit task must return a compatible value on every supported path:
 
 ```svr

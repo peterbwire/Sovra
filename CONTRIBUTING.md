@@ -44,7 +44,7 @@ do not turn local timings into universal speed claims or arbitrary CI thresholds
 
 Add a focused regression for a bug, make the smallest coherent fix and update
 the relevant contract/reference/example. Fundamental syntax, type/memory-model
-and compatibility changes need an ADR discussion; do not expand the grammar
+and compatibility changes need an design decision discussion; do not expand the grammar
 incidentally while fixing tooling or application examples. Keep platform-specific
 code at host/backend boundaries and preserve the Rust-owned trusted pipeline.
 
@@ -87,7 +87,7 @@ test tools and native WPF tests require Windows. A source/reference compilation
 or configured CI job does not count as executed platform acceptance.
 
 In your PR describe the problem, final behavior, tests actually run, platform
-limits and compatibility impact. Link the issue/task/ADR where relevant. It is
+limits and compatibility impact. Link the issue/task/design decision where relevant. It is
 fine to state that a platform test needs CI; do not weaken or label a skipped
 test as verified. Never upload secrets or undisclosed vulnerability reproductions
 to public issue/PR logs. Security and conduct channels/support policy need the

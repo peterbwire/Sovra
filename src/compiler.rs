@@ -35,7 +35,7 @@ pub(crate) fn is_known_command(command: &str) -> bool {
 }
 
 /// Check and lower standalone executable syntax using retained checked evidence.
-/// Ordinary compilation uses bounded AST-only metadata (ADR 0041). Existing
+/// Ordinary compilation uses bounded AST-only metadata (documented implementation contract). Existing
 /// frontend/AST and IR limits remain independent; metadata exhaustion is E3025.
 /// The returned immutable unit also supplies normalized syntax for test discovery.
 pub fn compile_program(

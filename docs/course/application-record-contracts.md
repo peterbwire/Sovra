@@ -28,7 +28,7 @@ one record preserve its identity. Function/service calls, return types and local
 annotations compare these identities rather than comparing field layouts.
 Record `==` and `!=` in inspected application bodies produce Bool only when
 both operands have the same resolved nominal identity. A same-shaped record
-from another file produces E4121. This checker rule follows approved ADR 0012;
+from another file produces E4121. This checker rule follows approved G08 implementation contract;
 it does not make application bodies executable.
 
 Application record names remain file-local. Service results can carry their

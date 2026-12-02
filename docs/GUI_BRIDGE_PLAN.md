@@ -10,7 +10,7 @@ Complete and Delete events in Sovra; `ui-view.mjs` validates and renders those
 nodes for the Node host. Sovra also supplies operation notices.
 `ui-fixture.svr` exercises the same renderer outside Task Manager. The normal
 `/` GUI remains the full-featured route. This prototype is not a public UI
-contract; see `docs/architecture/SOVRA_UI.md` and proposed ADR 0023.
+contract; see `docs/architecture/SOVRA_UI.md` and proposed G04 implementation contract.
 
 The local browser GUI in `dogfood/01-task-manager/gui/server.mjs` hosts HTTP and
 HTML with Node.js. Its reusable `bridge.mjs` accepts a compiler, Sovra source

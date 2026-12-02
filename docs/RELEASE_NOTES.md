@@ -74,7 +74,7 @@ and follow-on roadmap.
 
 ## Language testing checkpoint (2026-10-14)
 
-Accepted ADR 0028 implements `svr test` through the Rust interpreter. Root
+Accepted G05 implementation contract implements `svr test` through the Rust interpreter. Root
 `test_` functions must be parameterless and resolve to Unit. The full input is
 checked before any test executes. Each test has fresh frames/status, captured
 output and empty arguments. Runtime errors/nonzero status fail the test and

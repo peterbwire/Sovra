@@ -1,9 +1,9 @@
 # Resource-bound audit
 
-Status: structural depth 128 approved and implemented under ADR 0007; broader
+Status: structural depth 128 approved and implemented under G07 implementation contract; broader
 resource-budget and public-AST safety work remains in progress.
 
-Measured follow-up: see [ADR 0007](../adr/0007-compiler-structural-depth.md).
+Measured follow-up: see [G07 implementation contract](G07_IMPLEMENTATION_CONTRACTS.md#0007-compiler-structural-depth).
 The reusable `node scripts/probe-compiler-depth.mjs [path-to-svr]` probe runs
 isolated check/build subprocesses with timeouts. Windows GNU debug builds crashed
 at all three sampled depth-2048 shapes; optimized builds passed those samples.

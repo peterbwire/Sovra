@@ -1,6 +1,6 @@
 # Exported application functions
 
-Status: Implemented checking under ADR 0013; not application execution.
+Status: Implemented checking under G11 implementation contract; not application execution.
 
 ```text
 cargo run -- check --service-calls examples/application-imports

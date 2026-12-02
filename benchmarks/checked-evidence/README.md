@@ -54,7 +54,7 @@ MSRV or security qualification. A failed run exits without publishing a new
 successful report: inspect timestamps and rerun rather than using an old report.
 
 G08 still requires a reviewed production-limit policy, normal caller migration,
-and the remaining ADR qualification gates. Finite record counters are not byte
+and the remaining design decision qualification gates. Finite record counters are not byte
 limits for all compiler memory. Do not turn observed corpus maxima into default
 quotas without considering adversarial shapes, attached interfaces and the
 existing source/AST/interface/IR admission budgets.

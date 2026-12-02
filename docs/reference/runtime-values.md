@@ -2,7 +2,7 @@
 
 Status: **Implemented G13 hardening; Linux regression evidence.** Arrays and
 records retain the logical snapshot semantics of
-[ADR 0012](../adr/0012-compound-value-semantics.md). This changes traversal and
+[G08 implementation contract](../design/G08_IMPLEMENTATION_CONTRACTS.md#0012-compound-value-semantics). This changes traversal and
 cleanup, not source syntax, value identity, ownership rules or runtime limits.
 
 Rust `Value::clone` now traverses arrays/records iteratively. Scalar copies retain

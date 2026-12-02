@@ -25,14 +25,14 @@ third-party library registry publishing move to later versions. See
 - [x] Remove the Task Manager's three-task ceiling with existing general-purpose
   text operations; validate 25-task workflows and existing state-file migration
   in both engines.
-- [x] Support one-command Task Manager operations and approved ADR 0019
+- [x] Support one-command Task Manager operations and approved G13 implementation contract
   application exit status; verify nonzero failures in both engines.
 - [x] Add the requested local browser GUI using compiler-generated Task Manager
   JavaScript and the CLI's state file; compare interpreter execution and test
   forms, persistence, HTML escaping and request protection.
 - [ ] Verify Task Manager behavior, persistence, size bounds and failures in both engines
   from the exact release artifact.
-- [x] Implement approved ADR 0022 Task Manager terminal-control output and input
+- [x] Implement approved G13 implementation contract Task Manager terminal-control output and input
   policy, including safe display of legacy stored titles.
 - [x] Require MSRV success before candidate jobs and smoke-test extracted archives
   for exact version/greeting, source JSON diagnostics, generated JavaScript and
@@ -133,7 +133,7 @@ this environment because Git lacked credentials and the web view did not expose
 that commit's workflow. These local checks do not close hosted gates.
 The current source package also passed `cargo package --locked --allow-dirty`
 and the isolated offline source-package verifier on local Windows GNU after
-ADR 0022. The local Rust suite passed 358 unit and 45 CLI tests with required
+G13 implementation contract. The local Rust suite passed 358 unit and 45 CLI tests with required
 CLI execution, formatting, and strict Clippy; hosted evidence remains open.
 
 Node 22 is used by CI. Local verification requires Rust and Node; the released

@@ -1,6 +1,6 @@
 # Source formatter
 
-Implemented under accepted [ADR 0032](../adr/0032-source-formatter.md):
+Implemented under accepted [G10 implementation contract](../design/G10_IMPLEMENTATION_CONTRACTS.md#0032-source-formatter):
 
 ```text
 svr fmt [--check | --write] [--] SOURCE.svr

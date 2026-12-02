@@ -10,21 +10,21 @@ and multiple aliases to one package count once. UTF-8 comments/whitespace count
 toward the byte limits. Each file also has a 1,000,000-token limit and a
 256-diagnostic lexer/parser cap. Aggregate overflow reports E1003 at the entry
 that exceeds the remaining allowance; compilation and package tests stop before
-running any code. See [ADR 0035](../adr/0035-frontend-resource-budgets.md).
+running any code. See [G07 implementation contract](../design/G07_IMPLEMENTATION_CONTRACTS.md#0035-frontend-resource-budgets).
 
 Package loading also permits at most 1 MiB per manifest, 8 MiB total canonical
 manifest bytes and 8,192 dependency aliases. A shared package's manifest counts
 once; separate aliases still consume separate edges. E4112 identifies an excess
 manifest or alias header, before resolving the over-budget target. These limits
 also protect the initial project-classification manifest read; see
-[ADR 0036](../adr/0036-package-graph-resource-budgets.md).
+[G12 implementation contract](../design/G12_IMPLEMENTATION_CONTRACTS.md#0036-package-graph-resource-budgets).
 
 Interface string materialization permits 128 MiB cumulatively across the graph.
 Copied signature names/types, exported/attached records, generated aliases and
 qualified signature labels count at their UTF-8 byte lengths. Repeated imports
 consume the allowance again even when replacing earlier metadata. E3024 stops
 compilation before successful linking or execution; see accepted
-[ADR 0039](../adr/0039-interface-string-materialization.md). This is a component
+[G12 implementation contract](../design/G12_IMPLEMENTATION_CONTRACTS.md#0039-interface-string-materialization). This is a component
 quota rather than a complete compiler memory/CPU bound.
 
 The [consumer](../../examples/local-packages/app/main.svr) declares this dependency
@@ -103,7 +103,7 @@ the same record identity. Scalar aliases resolve in the library.
 
 All exported record fields are readable and constructible in this milestone.
 Field mutation is not added. Future explicit field visibility and encapsulation
-remain possible under a compatibility design; see [ADR 0011](../adr/0011-exported-record-interfaces.md).
+remain possible under a compatibility design; see [G12 implementation contract](../design/G12_IMPLEMENTATION_CONTRACTS.md#0011-exported-record-interfaces).
 
 ## Exercise: lock a local package
 

@@ -1,6 +1,6 @@
 # Third-party libraries and packages
 
-Status: Partial foundation. Accepted ADR 0010 has local graph resolution
+Status: Partial foundation. Accepted G12 implementation contract has local graph resolution
 (`project::packages::resolve`) and executable entry-module linking
 (`project::packages::compile`), exercised through CLI check/run/build.
 Publishing and registry access are not implemented. The user explicitly requires developers to be able to
@@ -11,7 +11,7 @@ publish reusable Sovra libraries for other projects to consume.
 A library must be an ordinary Sovra package, without needing changes to the
 compiler or Rust-owned builtin registry. Applications and libraries declare
 their dependencies and public API in package metadata and source exports.
-ADR 0010 selects current local path dependency and executable import spelling.
+G12 implementation contract selects current local path dependency and executable import spelling.
 The user approved the [G12 design](G12_MODULES_AND_LOCKS.md). Opt-in source
 inventory now admits explicit multi-file registrations; compilation and local
 source locks remain planned. Label approved but unimplemented examples clearly.
@@ -56,7 +56,7 @@ the application directory are therefore possible without permitting arbitrary
 cross-directory imports.
 
 Consumers see public exports, not every discovered declaration. Private helpers
-remain private. ADR 0006's application-service import model is not a blanket
+remain private. G11 implementation contract's application-service import model is not a blanket
 export policy for all library symbols. Re-exports and dependency aliases need
 specified rules; an import must not expose transitive dependencies implicitly.
 Preserve the builtin `std` namespace and bare `print` compatibility alias.

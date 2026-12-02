@@ -59,6 +59,8 @@ Master directive additions (proposed; see backlog IDs):
 
 ## G04 — Native desktop UI and qualification (Windows execution deferred)
 
+Implementation constraints: [G04 contracts](design/G04_IMPLEMENTATION_CONTRACTS.md).
+
 Master directive additions (proposed; see backlog IDs):
 
 - [ ] Version reusable component/layout/state/event/navigation/style/form/accessibility/animation contracts; qualify unrelated applications without application-specific compiler rules (A13).
@@ -73,6 +75,8 @@ Master directive additions (proposed; see backlog IDs):
   to G15; mobile UI to G16. Windows execution remains deferred, not passed.
 
 ## G05 — Independent installed toolchain and lifecycle (partial)
+
+Implementation constraints: [G05 contracts](design/G05_IMPLEMENTATION_CONTRACTS.md).
 
 Master directive additions (proposed; see backlog IDs):
 
@@ -98,6 +102,8 @@ Master directive additions (proposed; see backlog IDs):
 
 ## G07 — Properties, fuzzing and robustness (completed initial campaigns)
 
+Implementation constraints: [G07 contracts](design/G07_IMPLEMENTATION_CONTRACTS.md).
+
 Master directive additions (proposed; see backlog IDs):
 
 - [ ] Extend differential/property/fuzz campaigns to host protocols, package acquisition, backend parity, concurrency and FFI as those contracts land (A02/A08/A10).
@@ -107,9 +113,11 @@ Master directive additions (proposed; see backlog IDs):
 
 ## G08 — Checked compiler evidence (portable/Linux foundation complete)
 
+Implementation constraints: [G08 contracts](design/G08_IMPLEMENTATION_CONTRACTS.md).
+
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Evaluate LLVM/Cranelift and other justified direct-code-generation/optimization approaches in an approved ADR while preserving the current VM-native path (A06).
+- [ ] Evaluate LLVM/Cranelift and other justified direct-code-generation/optimization approaches in an approved design decision while preserving the current VM-native path (A06).
 - [ ] Review closures/function values, memory/aliasing/lifetime semantics, concurrency/async and public FFI/ABI before changing syntax, type checking or IR (A08/A10).
 - [ ] Version provider-neutral AST/type/symbol/dependency/context and guarded edit/contract interfaces above compiler-owned evidence (A16).
 
@@ -117,6 +125,8 @@ Master directive additions (proposed; see backlog IDs):
 - [ ] Preserve stable stages, diagnostic ownership and limits during later extensions.
 
 ## G09 — Package IDE integration (bounded/Linux foundation complete)
+
+Implementation constraints: [G09 contracts](design/G09_IMPLEMENTATION_CONTRACTS.md).
 
 Master directive additions (proposed; see backlog IDs):
 
@@ -131,6 +141,8 @@ Master directive additions (proposed; see backlog IDs):
 
 ## G10 — Formatter and developer-tool qualification (partial)
 
+Implementation constraints: [G10 contracts](design/G10_IMPLEMENTATION_CONTRACTS.md).
+
 Master directive additions (proposed; see backlog IDs):
 
 - [ ] Qualify formatter/tool/command consistency across supported profiles and installed OS combinations; do not infer runtime support from source portability.
@@ -140,6 +152,8 @@ Master directive additions (proposed; see backlog IDs):
 - [ ] Maintain package lock/source consistency and installed-tool behavior.
 
 ## G11 — Complete application checking (partial)
+
+Implementation constraints: [G11 contracts](design/G11_IMPLEMENTATION_CONTRACTS.md).
 
 Master directive additions (proposed; see backlog IDs):
 
@@ -152,6 +166,8 @@ Master directive additions (proposed; see backlog IDs):
   reject unsupported constructs explicitly. Scanner success is insufficient.
 
 ## G12 — Modules, reproducibility and distributed packages (partial)
+
+Implementation constraints: [G12 contracts](design/G12_IMPLEMENTATION_CONTRACTS.md).
 
 Master directive additions (proposed; see backlog IDs):
 
@@ -169,6 +185,8 @@ Master directive additions (proposed; see backlog IDs):
   conflicting dependencies. Local examples alone do not close ecosystem work.
 
 ## G13 — General standard library and data/error foundations (experimental Linux foundation complete)
+
+Implementation constraints: [G13 contracts](design/G13_IMPLEMENTATION_CONTRACTS.md).
 
 Master directive additions (proposed; see backlog IDs):
 
@@ -426,6 +444,8 @@ Master directive additions (proposed; see backlog IDs):
   with G12. Avoid unsupported stable/security guarantees.
 
 ## G18 — Native distribution and reviewed release qualification (open)
+
+Implementation constraints: [G18 contracts](design/G18_IMPLEMENTATION_CONTRACTS.md).
 
 Master directive additions (proposed; see backlog IDs):
 

@@ -19,14 +19,14 @@ Windows host and Task Manager work are foundation and validation slices toward
 that goal. Existing M0–M15 numbers and release gates remain unchanged; completing
 a focused release does not complete platform coverage.
 
-Conditional persistence checkpoint (2026-10-23): approved ADR 0034 is implemented
+Conditional persistence checkpoint (2026-10-23): approved G13 implementation contract is implemented
 in both engines and current Task Manager save paths. Cooperative conditional
 replacement rejects stale snapshots/busy markers. Retained crash markers need
 deliberate recovery; automatic unlocking, transactions and protection from old
 or unconditional writers remain outside this slice. Hosted/clean-VM qualification
 remains a release gate; this does not renumber the established milestones.
 
-Tooling checkpoint (2026-10-21): accepted ADR 0032 implements standalone `svr fmt`
+Tooling checkpoint (2026-10-21): accepted G10 implementation contract implements standalone `svr fmt`
 with stdout/check modes and guarded Windows writes. Package imports/application
 syntax and non-Windows writes remain deferred. See [formatting](reference/formatter.md).
 
@@ -34,14 +34,14 @@ The [Windows developer toolchain plan](architecture/WINDOWS_TOOLCHAIN.md)
 tracks installable `svr.exe`, project creation and developer command gates
 separately from standalone application output.
 
-Accepted ADR 0031 adds `svr doctor` for installation health and target prerequisites.
+Accepted G05 implementation contract adds `svr doctor` for installation health and target prerequisites.
 It complements installed and native acceptance tests; it does not replace actual
 linking, application behavior or clean-machine qualification. See
 [doctor reports](reference/doctor-json.md).
 
 The [Node-free application execution plan](architecture/NODE_FREE_APPLICATIONS.md)
 adds N1–N5 work packages for standalone executables, native UI and WebAssembly.
-ADR 0025 approves the N1 checked-IR direction; its internal proof is partial.
+G18 implementation contract approves the N1 checked-IR direction; its internal proof is partial.
 These work packages do not renumber M0–M15 or change the version-one gates.
 
 Production readiness is the release target; the developer-preview publication
@@ -59,7 +59,7 @@ track the required evidence; setting Cargo's version to 1.0.0 does not satisfy t
 The [library ecosystem assessment](LIBRARY_ECOSYSTEM_ASSESSMENT.md) records the
 actual executable module/stdlib boundary and package prerequisites. Local package
 graph resolution and entry-module consumption are implemented under accepted
-ADR 0010, including source validation, private helpers and both execution engines.
+G12 implementation contract, including source validation, private helpers and both execution engines.
 Locks, general multi-file loading and publication remain planned. This package
 track retains the roadmap's established milestone numbers and does not complete M12.
 
@@ -190,7 +190,7 @@ full application parsing. Experimental opt-in
 `check --service-calls` now resolves primitive service signatures and checks
 operation existence and argument counts in
 supported function/task and service-operation bodies, with explicit per-file
-coverage. ADR 0008 defines explicit service calls and lexical shadowing. Unsupported
+coverage. G11 implementation contract defines explicit service calls and lexical shadowing. Unsupported
 syntax produces E4096;
 complete coverage does not mean full application type checking.
 Literal argument checking is implemented with Int-to-Float widening and E4119
@@ -207,7 +207,7 @@ Unknown service return/condition types now fail with E4126/E4125 respectively;
 their type resolution remains unfinished.
 Same-file ordinary function calls now support primitive signatures, forward and
 recursive references, argument checks and return-contract validation. Direct
-exported application functions now resolve with qualified calls under ADR 0013;
+exported application functions now resolve with qualified calls under G11 implementation contract;
 general unknown-name resolution remains unfinished.
 Application checking now resolves existing stdlib call contracts and results,
 including bare print, with E4132 guarding builtin callable collisions.
@@ -217,7 +217,7 @@ inspection without claiming full application validation.
 Unused ordinary functions now reject unresolved parameter annotations with E4134.
 Tasks likewise reject unresolved parameters (E4134) and explicit return annotations
 (E4131), without claiming task return-path validation or execution.
-ADR 0013 Option A is accepted: qualified direct imports expose only exported
+G11 implementation contract Option A is accepted: qualified direct imports expose only exported
 functions, retain source ownership and do not expose private/transitive helpers.
 Application Boolean guards now support &&/|| with executable precedence and
 static checking of both operands. General unary expressions remain unsupported.
@@ -234,7 +234,7 @@ placeholder records. See `examples/service-contracts` for the checked subset.
 Before expanding this surface, the handoff assessment recommends hardening the
 existing executable subset. Module bodies, numeric widening/bounds, Int
 overflow, token ranges and straight-line return completeness are now covered.
-ADR 0002 is approved and implemented: every function parameter requires an
+G08 implementation contract is approved and implemented: every function parameter requires an
 explicit annotation, while local inference and default Unit returns remain.
 Named-type resolution, full runtime/backend equivalence and rich diagnostics
 remain incomplete. Project checking still does not validate function bodies
@@ -242,7 +242,7 @@ or parameter annotations through the executable compiler.
 
 ## M13 — Sovra Tests
 
-Implemented first slice (accepted ADR 0028): source/local-package root Unit
+Implemented first slice (accepted G05 implementation contract): source/local-package root Unit
 `test_` functions through the Rust interpreter, captured output, human/JSON
 reports and installed-template verification. Additional backend targets and
 application contract tests remain planned.
@@ -252,7 +252,7 @@ policy, and page tests.
 
 ## M14 — Application Runtime
 
-Implemented foundation (ADR 0014 Stage 1): executable program arguments,
+Implemented foundation (G13 implementation contract Stage 1): executable program arguments,
 UTF-8 line input with explicit EOF, and immediately flushed output in the Rust
 interpreter and generated Node.js. The repository task manager dogfoods an
 interactive command loop with optional versioned file-backed state. Resource

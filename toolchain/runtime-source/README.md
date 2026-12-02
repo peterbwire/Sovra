@@ -25,7 +25,7 @@ location. Cargo and the linker are build-time dependencies.
 `payload.json` records every source file's SHA-256. In the Windows toolchain
 ZIP, the enclosing installation integrity manifest also covers this directory.
 Hashes detect modification against the recorded bytes; verify the external
-ZIP checksum when obtaining a package. Accepted ADR 0027 exposes the installed
+ZIP checksum when obtaining a package. Accepted G18 implementation contract exposes the installed
 `svr build --emit exe --output PATH SOURCE_OR_PACKAGE` command, which validates
 the snapshot's complete `payload.sha256` list and compiler version before linking.
 The hashes detect corruption against the recorded bytes, not publisher authenticity.

@@ -2,7 +2,7 @@
 
 ## Source formatting checkpoint (2026-10-21)
 
-Accepted ADR 0032 adds `svr fmt [--check | --write] [--] SOURCE.svr` for
+Accepted G10 implementation contract adds `svr fmt [--check | --write] [--] SOURCE.svr` for
 standalone executable syntax. It preserves tokens, comments and AST structure
 without semantic checking or execution. Writes are enabled on Windows only;
 imports/application syntax and other-host write qualification remain deferred.
@@ -31,7 +31,7 @@ distinguish indexed reads from assignments using the existing grammar.
 
 ## Host-native executable builds
 
-Accepted ADR 0027 adds `svr build --emit exe --output PATH SOURCE_OR_PACKAGE`.
+Accepted G18 implementation contract adds `svr build --emit exe --output PATH SOURCE_OR_PACKAGE`.
 It uses existing checked source/package IR and the Rust interpreter without
 changing syntax, type identity, value semantics or host API contracts. Output
 is required, existing destinations are refused, and Windows paths end in `.exe`.
@@ -104,7 +104,7 @@ See [application record contracts](course/application-record-contracts.md).
 Library/package boundaries are audited in
 [LIBRARY_ECOSYSTEM_ASSESSMENT.md](LIBRARY_ECOSYSTEM_ASSESSMENT.md). Executable
 inline modules are distinct from partial project-file imports and local package
-dependencies. ADR 0010 is accepted. `project::packages::resolve` validates local
+dependencies. G12 implementation contract is accepted. `project::packages::resolve` validates local
 graphs and `project::packages::compile` checks and links their entry files.
 Dependency sections use
 `[dependencies.alias]` with a quoted `path`, relative to the declaring manifest.
@@ -123,7 +123,7 @@ the same dependency graph and sources.
 Imported scalar aliases are resolved in the declaring package before signatures
 enter consumer analysis or lowering. A consumer's same-named alias cannot change
 a library parameter or return type. Unresolved library names retain E3017 at
-the library annotation. Under accepted ADR 0011, `export struct Point { x: Float }`
+the library annotation. Under accepted G12 implementation contract, `export struct Point { x: Float }`
 exposes a nominal record from its declaring module. Consumers use
 `alias::module::Point` in annotations and constructors after importing that module.
 Unexported records remain private across packages. E4116 rejects private records
@@ -170,7 +170,7 @@ element, and copied array bindings retain their element type for indexed writes.
 Replacing a Float array with a compatible Int array widens its numeric elements,
 including nested array values and replacement rows. The conversion preserves
 shape, accepts empty arrays, and does not change the source Int binding.
-Compound-copy and equality semantics are now settled by approved ADR 0012;
+Compound-copy and equality semantics are now settled by approved G08 implementation contract;
 numeric array widening still preserves the source binding's value.
 
 CLI `check` on a directory with dependency sections invokes this executable
@@ -197,7 +197,7 @@ stack availability before allocating argument storage, including for malformed I
 Numeric literals supplied through public IR use Rust i64/f64 parsing in both
 engines. JavaScript emission normalizes accepted values and preserves invalid
 literal failures at execution time. This does not expand source literal syntax.
-ADR 0018 now defines shared Float text rendering for both engines.
+G13 implementation contract now defines shared Float text rendering for both engines.
 For public IR binary operations, JavaScript rejects incompatible runtime kinds
 instead of coercing strings, booleans or Unit into arithmetic/ordered comparisons.
 Mixed numeric widening, string concatenation/ordering, value equality and
@@ -216,7 +216,7 @@ quotes, backslashes, newlines and Unicode remain data rather than generated code
 
 ## Toolchain contract
 
-Accepted ADR 0031 implements `svr doctor [--format human|json]
+Accepted G05 implementation contract implements `svr doctor [--format human|json]
 [--target interpreter|js|exe|desktop]`. It reports actual executable identity,
 an in-memory compiler self-test, installed integrity and target prerequisites.
 Default interpreter mode tolerates missing optional tools. Exit 0 means required
@@ -267,7 +267,7 @@ conventional precedence. Binary precedence from lowest to highest is `||`,
 left-to-right. Statement semicolons are optional before a closing block.
 
 A missing parameter annotation is retained in the AST for a semantic diagnostic;
-every valid function parameter requires an explicit type under ADR 0002.
+every valid function parameter requires an explicit type under G08 implementation contract.
 
 The public `Parser::parse_tokens` API requires exactly one EOF token at the end
 of the stream. Empty streams and missing, embedded or repeated EOF markers
@@ -286,7 +286,7 @@ CLI executable source reads (including test/package entries) read at most the
 byte ceiling plus one detection byte. The formatter retains its stricter 1 MiB
 input limit. Inputs exceeding these ceilings may now be rejected; explicit Rust
 with-limits APIs remain available. Scanner-only project checks do not imply the
-same end-to-end bounds. See accepted ADR 0035.
+same end-to-end bounds. See accepted G07 implementation contract.
 
 Rust hosts may compile local dependency packages with
 `project::packages::compile_with_source_limit(root, max_source_bytes)`. This adds
@@ -309,7 +309,7 @@ cycle and containment diagnostics retain existing codes. Normal graph loading
 uses approved defaults of 1 MiB per manifest, 8 MiB total canonical manifests
 and 8,192 alias edges. Initial classification and ordinary project manifest reads
 also use the per-file cap. Explicit Rust graph-limit APIs remain available;
-see accepted ADR 0036. These are input budgets, not a full CPU/memory quota.
+see accepted G12 implementation contract. These are input budgets, not a full CPU/memory quota.
 
 Manifest syntax inspection and executable semantic analysis also cap their own
 error collections at 256 entries, including the final limit notice. E4018 marks
@@ -372,7 +372,7 @@ project output. Limited reads stop on I/O/UTF-8 failure (E4009) rather than reus
 their byte allowance; source aliases count per read. Approved defaults are
 16 MiB/source, 64 MiB total, 4,096 source paths, 4,096 scheduled directories and
 100,000 yielded directory entries, enforced by ordinary primary project checking
-and its CLI callers (ADR 0040). Explicit callers retain their own allowances.
+and its CLI callers (G07 implementation contract). Explicit callers retain their own allowances.
 Optional body/service inspection,
 aggregate diagnostics and metadata allocations remain separate work.
 
@@ -390,7 +390,7 @@ do not consume new payload. Approved standalone defaults admit 250,000 AST nodes
 Explicit budget APIs remain caller-selected; trusted raw `ir::lower` and package
 linking do not acquire these source-unit emission defaults.
 These budgets do not bound initial parsing, helper/temporary allocations,
-repeated semantic passes or serialized backend output. See accepted ADR 0037.
+repeated semantic passes or serialized backend output. See accepted G12 implementation contract.
 
 `packages::compile_with_compilation_limits` accepts `PackageCompilationLimits`
 for cumulative canonical-source AST admission, interface metadata materializations
@@ -404,7 +404,7 @@ cumulative source AST nodes, 250,000 interface metadata nodes, 4,000,000 linked
 instructions and 256 MiB retained linked IR string payload. Ordinary compile,
 source-limit and graph-limit APIs, plus package check/run/build/test paths using
 the executable compiler, enforce these defaults; explicit compilation limits
-remain caller-selected. See accepted ADR 0038. Interface string bytes, parsing
+remain caller-selected. See accepted G12 implementation contract. Interface string bytes, parsing
 allocations, semantic repetitions, helper/temporary storage and backend output
 are excluded.
 
@@ -415,7 +415,7 @@ annotations, exported/attached records, generated type aliases and qualified
 visible-signature labels/reference labels count per materialization. Repeated
 imports count again; dropped validation metadata does not refund bytes.
 Ordinary package compilation enforces the approved 128 MiB cumulative allowance;
-the explicit byte-limit API honors the caller's selected allowance (ADR 0039).
+the explicit byte-limit API honors the caller's selected allowance (G12 implementation contract).
 Semantic-stage AST copies, helper maps, allocator overhead and type-resolution
 temporaries remain outside this payload quota.
 
@@ -435,7 +435,7 @@ Inferred record facts share immutable identity strings within one lowering
 invocation. This compiler metadata optimization does not change runtime record
 copying, emitted identities or per-occurrence IR payload charges.
 
-Under accepted ADR 0007, source compilation permits at most 128 nested open
+Under accepted G07 implementation contract, source compilation permits at most 128 nested open
 parentheses, square brackets and braces (each counted independently), and
 expression-tree depth 128. Brace accounting includes function/module bodies and
 record literals. A leaf has depth one; binary, call, array, record, field-read and
@@ -518,7 +518,7 @@ Replace the suggested `Type` with the intended type.
 Local `let` bindings continue to infer their type from the initializer unless
 annotated. An omitted function return type means `Unit`, not return inference.
 Requiring parameter annotations rejects previously accepted untyped declarations;
-see [ADR 0002](adr/0002-function-typing.md), the [function lesson](course/functions.md)
+see [G08 implementation contract](design/G08_IMPLEMENTATION_CONTRACTS.md#0002-function-typing), the [function lesson](course/functions.md)
 and [executable example](../examples/functions/main.svr).
 
 Primitive types are `Unit`, `Bool`, `Int`, `Float` and `String`. A type alias
@@ -531,7 +531,7 @@ parameters, return values and local bindings. Field mutation and first-class
 type values are not implemented. Other unknown annotation names produce E3017.
 Every function is checked, including unused/private/exported declarations.
 Names are case-sensitive; no implicit aliases are introduced. See approved
-[ADR 0004](adr/0004-unresolved-type-annotations.md). Local inference and default
+[G08 implementation contract](design/G08_IMPLEMENTATION_CONTRACTS.md#0004-unresolved-type-annotations). Local inference and default
 Unit returns remain. E3017 identifies the exact annotation token, including
 its byte range and line/column in JSON reports. Missing annotations still use
 the parameter name (E3014). This is not a general typed HIR or complete type
@@ -597,7 +597,7 @@ caller's argument. Array `==`/`!=` compare length and elements recursively;
 record equality requires the same nominal declaration and equal fields by name,
 regardless of constructor order. Same-shaped records from different packages
 are distinct. Primitive numeric, Boolean, String and Unit equality retain their
-existing rules. See [ADR 0012](adr/0012-compound-value-semantics.md) and the
+existing rules. See [G08 implementation contract](design/G08_IMPLEMENTATION_CONTRACTS.md#0012-compound-value-semantics) and the
 [array lesson](course/arrays.md). Resource handles and shared references are not
 introduced by this rule.
 
@@ -625,7 +625,7 @@ mutable binding remain visible after the branch or loop.
 
 In the current subset, calls resolve top-level functions by bare name and
 exported module functions by `module::function`, including from inside that
-module. Under ADR 0005, private functions are callable by qualified name only
+module. Under G12 implementation contract, private functions are callable by qualified name only
 within their declaring module. External access produces E3004. All module
 functions are lowered; source checking enforces visibility. Bare names retain
 top-level/builtin lookup; implicit module-local lookup remains unsupported.
@@ -639,7 +639,7 @@ the function's return value. Unresolved qualified names still produce E3004.
 
 ## M5 runtime contract
 
-### Process input (ADR 0014 Stage 1)
+### Process input (G13 implementation contract Stage 1)
 
 `svr run <source.svr|package-directory> -- <argument>...` passes only arguments
 after the delimiter to the running program. `std::arg_count() -> Int` reports the
@@ -660,7 +660,7 @@ called. Output produced before a later runtime error remains visible. The
 interpreter's Rust `run` API can still capture output for tests; process execution
 uses a streaming host. See [process input](course/process-input.md).
 
-### Process status (ADR 0019)
+### Process status (G13 implementation contract)
 
 `std::set_exit_code(code: Int) -> Unit` sets the eventual process status without
 ending execution. The initial code is 0; the last successful call wins. Valid
@@ -671,7 +671,7 @@ returns. A later uncaught runtime error still exits unsuccessfully regardless
 of the selected code. The public output-only interpreter APIs are unchanged;
 an additive status-returning API supports process execution.
 
-### Terminal-safe text (ADR 0022)
+### Terminal-safe text (G13 implementation contract)
 
 `std::escape_terminal(text: String) -> String` replaces C0 controls (U+0000 to
 U+001F), DEL and C1 controls (U+007F to U+009F) with printable ASCII
@@ -681,7 +681,7 @@ backslashes are unchanged. The result is intended for display and is not a
 reversible encoding. It does not change `print`, string equality or stored text.
 See [terminal output](course/terminal-output.md) for application use.
 
-### Bounded text files (ADR 0015)
+### Bounded text files (G13 implementation contract)
 
 `std::read_text(path: String) -> std::TextRead` reads at most 16 MiB of UTF-8.
 The public nominal result has `ok: Bool`, `text: String`, and `error: String`.
@@ -703,11 +703,11 @@ durability. Persistent handles, append, binary I/O and transactions remain
 outside this slice. The host-backed runtime provides file operations; the
 in-memory `run` test host returns `io` for them unless a caller supplies a host.
 On Unix, replacement creates its temporary file with owner read/write mode
-`0600`, subject to a more restrictive umask (ADR 0021). This intentionally
+`0600`, subject to a more restrictive umask (G13 implementation contract). This intentionally
 narrows previously shared files on replacement. On Windows, directory security
 controls access; custom file ACL preservation is not guaranteed.
 
-### Conditional text replacement (ADR 0034)
+### Conditional text replacement (G13 implementation contract)
 
 `std::write_text_if(path: String, expected_exists: Bool, expected_text: String,
 replacement: String) -> std::TextWrite` coordinates cooperating conditional
@@ -731,7 +731,7 @@ rollback, a multi-file transaction, a sandbox, or protection against uncondition
 `write_text`, old binaries, external editors, hard-link aliases or hostile path
 mutation. Runtime hosts without a conditional-write implementation return `io`.
 
-### Text decoding (ADR 0016)
+### Text decoding (G13 implementation contract)
 
 `std::split_once(text: String, delimiter: String) -> std::SplitOnce` splits at
 the first exact delimiter and returns the nominal record `found: Bool`,
@@ -743,7 +743,7 @@ Matching is Unicode-exact without normalization.
 lines are distinct. A final LF terminates the last line without adding an
 empty line; an empty string has zero lines. An unterminated final line counts
 as a line. CR and empty lines are ordinary content, and comparison is exact
-without normalization, case folding or trimming (ADR 0020).
+without normalization, case folding or trimming (G13 implementation contract).
 
 `std::parse_int(text: String) -> std::ParsedInt` accepts only ASCII signed
 decimal text matching `-?(0|[1-9][0-9]*)` within the signed 64-bit `Int` range.
@@ -777,13 +777,13 @@ reject stack underflow, non-array intermediate values and nonnumeric leaves;
 conversion uses an iterative traversal. The JavaScript backend
 uses BigInt for Int and Number for Float and requires a runtime supporting
 BigInt and TextEncoder. `std::len` counts UTF-8 bytes in both engines.
-Under ADR 0018, Float display uses Rust-style shortest decimal text without
+Under G13 implementation contract, Float display uses Rust-style shortest decimal text without
 exponent notation, preserves negative zero as `-0`, and spells arithmetic
 non-finite results `NaN`, `inf` or `-inf` in both engines. `print`,
 `std::to_string` and nested array/record display share this rule. The runtime
 matrix covers 131 finite literals plus signed-zero and non-finite cases; this
 does not establish complete parity for every binary64 value.
-See [ADR 0001](adr/0001-numeric-execution.md), the
+See [G08 implementation contract](design/G08_IMPLEMENTATION_CONTRACTS.md#0001-numeric-execution), the
 [numeric lesson](course/numbers.md), and [example](../examples/numbers/main.svr).
 
 ### Function execution
@@ -809,11 +809,11 @@ as an alias for `std::print` so early examples continue to run.
 `std::len` accepts a `String` and returns `Int`. `std::to_string` accepts any
 single value and returns `String`.
 
-Under approved [ADR 0003](adr/0003-builtin-name-collisions.md), user declarations
+Under approved [G08 implementation contract](design/G08_IMPLEMENTATION_CONTRACTS.md#0003-builtin-name-collisions), user declarations
 cannot collide with exact builtin callable names. E3016 rejects top-level
 `fn print` and exported functions matching registered `std` members. Other
 exports in `std`, top-level `len`, and `other::print` remain valid. Private module
-functions also receive this collision check under ADR 0005; previously accepted
+functions also receive this collision check under G12 implementation contract; previously accepted
 private builtin collisions must be renamed. The bare
 `print` call remains a compatibility alias. This rejects previously accepted
 colliding declarations; rename those functions to migrate.
@@ -897,7 +897,7 @@ including comments. This scanner fix does not provide full lexical validation.
 
 ### Application import records (partial)
 
-Under ADR 0006, top-level `use app.services` resolves to `app/services.svr`
+Under G11 implementation contract, top-level `use app.services` resolves to `app/services.svr`
 relative to the project root; a trailing semicolon and source comment are
 permitted. Path segments must be identifiers. E4090 reports malformed imports,
 E4091 inaccessible or missing source targets, and E4092 canonical targets outside
@@ -930,7 +930,7 @@ Binary expressions use the executable subset's precedence and left associativity
 inspection visits calls in both operands without evaluating them and retains
 primitive type evidence. Qualified names and calls (`module::function(...)`,
 including multi-segment paths) are recognized. Project inspection supplies
-direct exported interfaces under ADR 0013; body-only inspection has no import
+direct exported interfaces under G11 implementation contract; body-only inspection has no import
 context. `maps::send` is not a dotted service reference. Malformed paths reject inspection.
 Results retain operation names, argument counts,
 receiver classifications and member-expression ranges relative to the supplied
@@ -953,7 +953,7 @@ derives parameter bindings from structured signatures and returns per-declaratio
 call records with original file-relative spans, including across CRLF and UTF-8
 comments. Scalar annotations and file-local aliases resolve; functions have independent scopes.
 Callers still provide visible services. Service operation bodies use the same
-file/import visibility and independent lexical scopes as functions (ADR 0008).
+file/import visibility and independent lexical scopes as functions (G11 implementation contract).
 Calls to the enclosing service are explicit, such as `mail.send(message)`;
 parameters and locals shadow service receivers. No implicit `self` or sibling
 operation lookup is introduced. Body records use qualified names (`mail.relay`),
@@ -1063,11 +1063,11 @@ are excluded from bare ordinary function resolution. Named application types and
 remain unfinished. Unsupported parameter annotations retain Unknown; calls using
 such interfaces fail validation rather than supplying result types.
 E4134 also rejects each unresolved ordinary function or task parameter annotation
-at its owning declaration range, even when the declaration is unused. This implements ADR 0009's
+at its owning declaration range, even when the declaration is unused. This implements G11 implementation contract's
 annotation requirement rather than treating absence of calls as validation.
 Explicit task return annotations also resolve in the declaring module, including
 aliases and direct imported records; unresolved names produce E4131 at the task
-declaration. Under ADR 0017, omitted task results default to Unit. Explicit
+declaration. Under G11 implementation contract, omitted task results default to Unit. Explicit
 non-Unit results require a compatible return on every supported path, while
 Unit tasks may fall through or use bare `return`. E4131 reports mismatched or
 unresolved returned expressions at their ranges and possible fallthrough at the
@@ -1118,7 +1118,7 @@ primitive types and declaration/annotation/initializer ranges in source order.
 Invalid or unresolved bindings have no resolved type. Annotation location
 distinguishes an absent annotation from an unsupported one.
 
-Under accepted ADR 0013, `use app.helpers` exposes only that source's top-level
+Under accepted G11 implementation contract, `use app.helpers` exposes only that source's top-level
 `export fn` declarations as `app::helpers::name(...)`. Bare names remain local;
 unexported helpers remain private. Direct imports are not transitive and do not
 re-export imported symbols. Qualified module paths are separate from local value
@@ -1175,7 +1175,7 @@ delimiters produce E4027. Commas inside balanced angle brackets, parentheses,
 square brackets or quoted strings do not split parameters. Empty lists and a
 single trailing comma are accepted. Omitted annotations remain represented as
 absent in the structural parser, but project service validation now rejects them
-with E4097 under accepted ADR 0009. No parameter types are inferred. Annotation
+with E4097 under accepted G11 implementation contract. No parameter types are inferred. Annotation
 text and the trailing return/body text remain unresolved. Recognized top-level
 function, task, page and view signatures with parenthesized parameter lists also
 require annotations (E4097); malformed signatures report E4098. This scanner
@@ -1229,7 +1229,7 @@ contract.
 
 ## Language testing checkpoint (2026-10-14)
 
-Accepted ADR 0028 implements `svr test` through the Rust interpreter. Root
+Accepted G05 implementation contract implements `svr test` through the Rust interpreter. Root
 `test_` functions must be parameterless and resolve to Unit. The full input is
 checked before any test executes. Each test has fresh frames/status, captured
 output and empty arguments. Runtime errors/nonzero status fail the test and

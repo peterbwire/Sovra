@@ -188,7 +188,7 @@ pub struct LocalGraph {
 /// Resolve local dependencies in deterministic alias order without executing code.
 /// Traversal is iterative, deduplicates canonical roots and rejects cycles.
 /// At most 1024 packages may be loaded. Mutable paths are not content locks.
-/// Approved default manifest-byte and alias-edge ceilings also apply (ADR 0036).
+/// Approved default manifest-byte and alias-edge ceilings also apply (documented implementation contract).
 pub fn resolve(root: impl AsRef<Path>) -> Result<LocalGraph, Diagnostics> {
     resolve_with_limits(root, PackageGraphLimits::DEFAULT)
 }

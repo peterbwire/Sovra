@@ -46,7 +46,7 @@ For example, `[[], [1], ["text"]]` reports E3007. Empty arrays remain valid, and
 using the same empty binding in different array literals does not change its
 value or establish a shared mutable element type between those literals.
 
-Under approved [ADR 0012](../adr/0012-compound-value-semantics.md), arrays and
+Under approved [G08 implementation contract](../design/G08_IMPLEMENTATION_CONTRACTS.md#0012-compound-value-semantics), arrays and
 records are values. Reading or passing one creates an independent logical
 snapshot. Array equality compares corresponding elements recursively, while
 record equality also requires the same nominal record type. For example:

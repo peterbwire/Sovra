@@ -1,4 +1,12 @@
-# ADR 0042: Borrow unsaved package entry sources
+# G09 implementation contracts
+
+These contracts preserve implemented behavior and constraints. Historical status
+notes record their original checkpoint. Use the [G checklist](../18_TASK_COMPLETION_CHECKLIST.md)
+for current completion and remaining work.
+
+<a id="0042-unsaved-package-sources"></a>
+
+## Borrow unsaved package entry sources
 
 Status: **Partial: compiler overlays, CLI context/transport and LSP package
 diagnostics implemented, 2026-11-12.** Checked cross-file function navigation is implemented; package editor task

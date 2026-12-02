@@ -131,10 +131,10 @@ line-scanning checker, not full application parsing or type-checking.
 The repository calls M0-M11 complete and M12 project checking in progress.
 The assessment recommends existing-subset correctness hardening first. Module
 bodies, numeric widening/overflow, token ranges and straight-line returns now
-have regression coverage. ADR 0002 is approved and implemented: every function
+have regression coverage. G08 implementation contract is approved and implemented: every function
 parameter requires an explicit annotation (`E3014`); local `let` inference and
 the default Unit return type remain. Named-type resolution is still incomplete.
-Consult `docs/FULL_DEVELOPMENT_STATUS.md` and `docs/adr/` for active work and decisions.
+Consult `docs/FULL_DEVELOPMENT_STATUS.md` and `docs/design decision/` for active work and decisions.
 Do not renumber the established milestones.
 `run` executes one source file or local package directory; `build` emits IR or JS;
 `check` accepts a source
@@ -159,7 +159,7 @@ The additive `compiler::checked::CheckedUnit` API owns immutable standalone
 checked syntax/structural IDs and can opt into bounded parameter/local/value
 type facts recorded during semantic checking. Flow-enabled constructors also
 record scoped function/value uses and numeric coercion edges with explicit
-limits. See ADR 0041. Opt-in CLI `--symbols` and LSP/VS Code now project those
+limits. See G08 implementation contract. Opt-in CLI `--symbols` and LSP/VS Code now project those
 standalone identities/types, including inferred-local hover. Explicit lowering-ready
 constructors and `ir::lower_checked` now consume retained contexts/types/targets;
 Opt-in `compile_with_checked_evidence` also supports imports with canonical
@@ -168,10 +168,10 @@ Standalone CLI run/build/native emission and language tests now use
 `compiler::compile_program` with active bounded evidence and E3025 exhaustion.
 Ordinary package callers now use cumulative `PackageEvidenceLimits::DEFAULT`
 and checked lowering too; explicit legacy package lowering is a reference path,
-never an exhaustion fallback. G08 portable behavior/Linux qualification is complete (ADR 0041); next is G09
+never an exhaustion fallback. G08 portable behavior/Linux qualification is complete (G08 implementation contract); next is G09
 package-aware LSP/navigation. Its first compiler-only slice supports bounded
 borrowed existing-entry overlays and bounded `check --format json --overlays-stdin`
-transport plus compiler-owned package context (ADR 0042). LSP workspace
+transport plus compiler-owned package context (G09 implementation contract). LSP workspace
 diagnostics now invalidate all related document generations on edits/close/watch
 events. Checked imported function navigation now uses source-owned declarations
 and fingerprint-verified buffers. Package tasks now resolve compiler-owned roots,
@@ -296,7 +296,7 @@ standard result records cross registered signatures/aliases/fields. Next: comple
 context/overlay/navigation/editor integration, remaining type contexts and exact-host
 qualification under the approved plan. The user approved the first G13 contract in
 `docs/design/G13_COLLECTIONS_AND_DATA.md`: structural `[T]` annotations and
-`std::array_len`, preserving ADR 0012 value semantics. It is now implemented across
+`std::array_len`, preserving G08 implementation contract value semantics. It is now implemented across
 core parsing/checking/lowering, primitive and visible record package interfaces,
 formatter syntax and explicit local symbol display. Type/alias expansion is bounded
 at 128 structural levels; written/copied wrappers consume AST/interface budgets.
@@ -433,13 +433,13 @@ nested matches,
 complete programs, lowering/runtime and package/tooling remain open. These APIs execute enums in the opt-in Rust VM; default CLI/backend enum support remains open.
 G11 contextual/model/enum/policy/render checking remains open. G11 completion is
 not a prerequisite to beginning G12. Do not ask again for the approved contracts.
-Typed/context validation remains under ADR 0009; render-result/UI, qualified binding/HTTP and
+Typed/context validation remains under G11 implementation contract; render-result/UI, qualified binding/HTTP and
 policy-context designs, model/page bodies and platform gates stay open.
 Windows/MSRV/release qualification remains separate. Preserve existing public
 `TypedProgram`/stage behavior while continuing that migration.
 
 For library/package work, read `docs/LIBRARY_ECOSYSTEM_ASSESSMENT.md` and
-`docs/REAL_HTTP_APPLICATION_PLAN.md`. ADR 0010 proposes local dependencies and
+`docs/REAL_HTTP_APPLICATION_PLAN.md`. G12 implementation contract proposes local dependencies and
 executable imports and is accepted. `project::packages::resolve` implements the
 local graph only; `project::packages::compile` parses, checks and links package
 entry files. `use alias::module;` exposes exported members of direct dependencies;

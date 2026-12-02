@@ -1,7 +1,7 @@
 ## Change
 
 Describe the concrete problem and resulting behavior. Link an issue, maturity
-task or ADR when relevant. State the scope for experimental features.
+task or design decision when relevant. State the scope for experimental features.
 
 ## Validation
 

@@ -42,7 +42,7 @@ Its installation and conditional Task Manager checks pass locally with developer
 tools removed from PATH. The desktop candidate below is a separate artifact;
 neither local package is clean-VM or publication approval.
 
-Approved [ADR 0034](adr/0034-conditional-text-file-replacement.md) is implemented:
+Approved [G13 implementation contract](design/G13_IMPLEMENTATION_CONTRACTS.md#0034-conditional-text-file-replacement) is implemented:
 conditional text replacement coordinates current Task Manager saves in both
 engines and native execution. Eight same/mixed-engine snapshot schedules reject
 stale saves. Retained crash markers fail closed; recovery requires stopping all
@@ -57,7 +57,7 @@ behavior, bounded 1,000-task pagination, task editing/filtering, startup failure
 responsiveness, duplicate-profile rejection and restart persistence;
 the baseline adapter also passes its retained tests. This is a private Windows
 candidate requiring compatible .NET/WPF, not a clean-VM or release approval.
-See [ADR 0033](adr/0033-compiled-desktop-host.md) and the latest development log
+See [G04 implementation contract](design/G04_IMPLEMENTATION_CONTRACTS.md#0033-compiled-desktop-host) and the latest development log
 for artifact paths and actual validation. The historical hashes below remain
 historical.
 
@@ -90,7 +90,7 @@ work outside that scope remains on the existing roadmap.
 ## Completed local implementation
 
 - `svr new`, source/package checking and execution, IR/JavaScript output and
-  accepted ADR 0027 host-native `build --emit exe --output PATH`.
+  accepted G18 implementation contract host-native `build --emit exe --output PATH`.
 - Trusted Rust interpreter/stdlib embedded in standalone application binaries.
   All 14 current builtins have native conformance cases; existing value isolation,
   nominal identity and typed parameters retain their approved semantics.
@@ -175,9 +175,9 @@ remain future capabilities, not first-release promises.
 
 ## Subsequent tooling checkpoint
 
-ADR 0028 is implemented; current source passes 427 Rust tests and nine dogfood slices. The updated debug package at target/toolchain/language-tests/sovra-windows.zip passes installation verification. Earlier artifact hashes describe the preceding native baseline and do not include this command. Release rebuild and hosted/clean-VM evidence remain pending.
+G05 implementation contract is implemented; current source passes 427 Rust tests and nine dogfood slices. The updated debug package at target/toolchain/language-tests/sovra-windows.zip passes installation verification. Earlier artifact hashes describe the preceding native baseline and do not include this command. Release rebuild and hosted/clean-VM evidence remain pending.
 
-## 2026-10-14: Refresh optimized Windows toolchain after ADR 0028
+## 2026-10-14: Refresh optimized Windows toolchain after G05 implementation contract
 
 - Built `cargo build --release --locked`; the optimized compiler passes the
   complete language-test subprocess acceptance suite, including both reusable

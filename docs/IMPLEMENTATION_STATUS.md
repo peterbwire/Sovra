@@ -11,8 +11,8 @@ Reviewed the Rust CLI/compiler/stage exports, legacy and experimental v2 package
 paths, IR/runtime/native builder, standard-library and host registries, HTTP and
 signal implementations, Node LSP/editor/VS Code source, shared UI/Windows host,
 installer/release workflows, dependency inventory, examples, dogfood catalog,
-ADRs, specifications, roadmap and G-task completion contracts. The repository
-contains 277 test files and 42 ADR documents at this checkpoint; counts are not
+design decisions, specifications, roadmap and G-task completion contracts. The repository
+contains 277 test files and 42 design decision documents at this checkpoint; counts are not
 feature-completion or quality guarantees. Vendored source is assessed through
 its pinned inventory/integrity boundary, not claimed as independently audited.
 

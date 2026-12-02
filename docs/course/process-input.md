@@ -1,6 +1,6 @@
 # Process input and interactive output
 
-Implemented Stage 1 of [ADR 0014](../adr/0014-cli-input-and-io-foundation.md)
+Implemented Stage 1 of [G13 implementation contract](../design/G13_IMPLEMENTATION_CONTRACTS.md#0014-cli-input-and-io-foundation)
 adds general input to executable Sovra source programs.
 
 Run a program with arguments after `--`:
@@ -49,7 +49,7 @@ of each line. It contributes three bytes to the 1 MiB limit. A line containing
 only that character is distinct from an empty line and EOF. Only the documented
 LF/CR terminator handling removes characters; no Unicode normalization occurs.
 
-Under accepted [ADR 0019](../adr/0019-process-exit-status.md), programs can
+Under accepted [G13 implementation contract](../design/G13_IMPLEMENTATION_CONTRACTS.md#0019-process-exit-status), programs can
 set a portable process status without stopping immediately:
 
 ```svr

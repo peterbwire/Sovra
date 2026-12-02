@@ -1,6 +1,6 @@
 # Numbers
 
-Status: Implemented numeric subset with approved Float text output (ADR 0018).
+Status: Implemented numeric subset with approved Float text output (G13 implementation contract).
 Run `cargo run -- run examples/numbers/main.svr`.
 
 `Int` holds signed 64-bit integers. `Float` holds binary64 floating-point values.

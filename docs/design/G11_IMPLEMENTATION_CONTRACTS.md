@@ -1,4 +1,205 @@
-# ADR 0009: M12 checker completion contract
+# G11 implementation contracts
+
+These contracts preserve implemented behavior and constraints. Historical status
+notes record their original checkpoint. Use the [G checklist](../18_TASK_COMPLETION_CHECKLIST.md)
+for current completion and remaining work.
+
+<a id="0006-service-reference-resolution"></a>
+
+## Resolve service calls through application scopes
+
+Status: Accepted option A; implementation is partial. The user directed
+continuation after the proposal. Project-relative import records and target
+validation are implemented. A tested experimental scope-resolution API now
+handles explicit bindings and service identities. Experimental application
+inspection and opt-in service-call validation are implemented for a limited body
+subset. The Rust checker and CLI both report E4096 for unsupported files;
+service implementation scope, closure support and application type checking
+remain unfinished.
+
+## Evidence and boundary
+
+Fielddesk imports `app.services` and calls `maps.travel_minutes(...)` and
+`payments.draft_invoice(...)` in `app/jobs.svr`. The project checker retains
+service declarations and operations, but its callable index is not an import
+graph or lexical symbol table. The executable parser does not accept this
+application syntax. Project success is therefore not service-call validation.
+
+Matching `maps.` text is insufficient: it may appear in comments or strings,
+or `maps` may be a parameter, local variable or closure binding. Unknown dotted
+names also include model operations and ordinary objects; they cannot all be
+diagnosed as undeclared services.
+
+## Decision: Option A, scoped resolution before enforcement
+
+1. Introduce an application syntax layer that retains imports, source modules,
+   service declarations, function/task bodies, binding scopes and member calls.
+   Keep it separate from the executable subset until supported application forms
+   can be lowered and executed correctly. Preserve compiler stage entry points.
+2. For the initial import model, resolve `use app.services` relative to the
+   project root as `app/services.svr`. Resolve only explicit imports; do not
+   expose every discovered service globally. Reject paths escaping the project
+   root and diagnose missing or ambiguous modules. This is the initial local
+   package boundary, not a permanent ban on third-party dependencies. Future
+   package resolution authorizes declared dependency roots; imports stay within
+   the selected package root. Packages and re-exports require their own detailed
+   design; see [package requirements](PACKAGES_AND_LIBRARIES.md).
+3. An import makes that file's service declarations available by service name.
+   Repeated imports of the same source are idempotent. Distinct imported services
+   with the same name are ambiguous rather than resolved by file scan order.
+4. Parameters, locals and closure bindings take precedence in their lexical
+   scope. Resolve a dotted call as a service call only when its receiver actually
+   resolves to a service declaration. Ordinary member calls remain outside this
+   service rule; they are not silently validated as object operations either.
+5. For resolved service calls, check the manifest binding, operation existence
+   and positional argument count. Do not claim argument/return type checking
+   until application types are resolved. Preserve omitted annotations as absent.
+   Named arguments, overloads and service values need separate specified support.
+6. Unsupported syntax or unresolved scopes must remain explicitly partial;
+   do not infer a service receiver by scanning substrings. Existing project JSON
+   continues to describe wiring scope rather than executable validation.
+
+This proposal changes how proposed application names are resolved. It does not
+alter bare `print`, executable `module::function` calls or G12 implementation contract privacy.
+Global duplicate service declarations remain rejected by existing E4020 until
+a separately reviewed service-identity change permits scoped duplicate names.
+
+## Concrete examples after implementation
+
+With `use app.services`, `maps.travel_minutes(from, to)` resolves to the imported
+maps contract and checks its operation and two positional arguments.
+`maps.missing(from)` receives an operation-not-found diagnostic.
+
+Inside `fn example(maps: SomeObject) { maps.travel_minutes(from, to) }`, the
+parameter shadows the imported name. This is not validated as a service call.
+Similarly, quoted `"maps.missing()"` and source comments create no references.
+
+## Implementation sequence and verification
+
+First implement source-module/import records and lexical application nodes with
+valid/invalid parsing cases. Then build resolution on those records, finally
+enable service diagnostics and retained reference metadata. Cover missing
+imports/files, duplicate imports, cycles, same-file declarations, parameter/local/
+closure shadowing, nested scopes, comments/strings, unknown operations, argument
+counts, binding failures and file-accurate JSON locations. Same-file services
+are visible without an import; cycles must terminate without recursive rescanning.
+Do not equate signature metadata tests with execution of application programs.
+
+## Third-party library requirement
+
+Independent developers must be able to publish reusable libraries. Module and
+service identities must eventually incorporate resolved package identity;
+global service-name checks cannot become an accidental ecosystem-wide namespace.
+The current E4020 project rule remains unchanged until that migration is designed.
+This design decision's service visibility rules do not automatically export private library
+symbols. Local/Git/registry dependency selection and publication are planned,
+not implemented by the existing file-reference checks.
+
+## Alternative B: Defer call validation
+
+Keep exposing service declarations and operation metadata while concentrating on
+the executable language. This preserves current application checking semantics
+but leaves service references unchecked. Do not add heuristic call diagnostics.
+
+## Approval boundary
+
+AGENTS.md requires: "Document and pause before fundamental syntax, memory-model,
+type-semantics or compatibility decisions." Import visibility and shadowing are
+new application name-resolution rules. The user's subsequent continuation
+selects option A. Implementation proceeds incrementally; import validation
+does not imply that service receivers or application expressions are resolved.
+<a id="0008-service-implementation-scopes"></a>
+
+## Explicit service implementation scopes
+
+Status: Accepted (2026-09-28); user approved explicit service calls. This decision advances M12, not service
+execution or full application type checking.
+
+## Current blocker
+
+The contract scanner records operation signatures and whether bodies exist.
+Structured inspection rejects nonempty service implementation bodies with E4096
+because their scope rules have not been specified. Skipping them while reporting
+complete inspection previously hid invalid calls and was fixed. M12 needs a
+defined scope before safely inspecting those bodies.
+
+## Recommended option A: reuse explicit file and lexical scopes
+
+An operation body sees the same same-file/direct-import service declarations as
+an ordinary function in that file, under accepted G11 implementation contract. Its parameters and
+locals shadow service names in lexical order. Nested blocks do not leak bindings.
+Sibling operation parameters/locals are independent.
+
+Use explicit `mail.send(...)` for calls to the enclosing service, just as for
+other services. A parameter named `mail` shadows that receiver. This decision
+does not introduce implicit `self`, `this`, or bare operation-name lookup. Bare
+function calls remain outside the service member-call checker until ordinary
+application function resolution is implemented; they are not validated by this
+slice and must not be advertised as such.
+
+```sovra
+service mail {
+    fn send(message: String);
+    fn relay(message: String) {
+        mail.send(message)
+    }
+    fn example(mail: Client) {
+        mail.send("local receiver")
+    }
+}
+```
+
+Under option A, relay's call resolves to the service and checks operation/arity.
+The example parameter shadows the service, so its member call remains an ordinary
+object reference outside service validation. `Client` is unresolved application
+annotation text here, not an implemented source type.
+
+Operation bodies enter the same 128-depth structural guards. Unsupported syntax
+rejects the whole file; it cannot yield partial successful call records. Direct
+Rust callers still supply visible identities explicitly. Project checks must
+continue validating bindings/imports before invoking service inspection.
+
+## Metadata and compatibility
+
+Retain file-relative declaration/member spans and identify operation records by
+qualified enclosing name such as `mail.relay` in the existing function-record
+surface. Ordinary function identifiers cannot contain a dot. `is_task` is false;
+operation identity is metadata, not execution or exported package identity.
+Document the qualification in JSON so consumers do not interpret it as a new
+source identifier spelling. Public compiler-stage APIs remain intact.
+
+Previously unsupported bodies may now pass opt-in structural inspection or report
+E4093/E4094 for real service errors instead of E4096. Ordinary project wiring
+checks remain partial. No signature-type resolution, overloads, implicit service
+values, network adapters, automatic exports or invocation lifecycle is selected.
+
+## Alternative B: implicit enclosing-service receiver
+
+Introduce `self` or bare sibling-operation lookup within an operation body.
+This needs additional syntax/binding precedence, collision, escaping and value
+semantics. Those rules are not implied by G11 implementation contract and complicate the current
+partial checker. Defer this alternative unless explicitly desired.
+
+## Implementation and acceptance
+
+Parse service operation signatures/bodies into scoped records without substring
+matching. Test same-service and imported-service calls, shadowing before/after
+initializers, sibling isolation, missing operations and arity, nested arguments,
+comments/strings, mixed declaration-only/implemented operations, excessive depth,
+source locations and CLI JSON coverage. Preserve empty contracts and unsupported
+application constructs. Mark M12 incomplete until project typing and the remaining
+declaration/body grammar are implemented and verified.
+
+## Approval boundary
+
+AGENTS.md requires: “Document and pause before fundamental syntax, memory-model,
+type-semantics or compatibility decisions.” Enclosing-service visibility and
+qualified operation metadata require this explicit decision. The instruction to
+finish the roadmap authorizes implementation work but does not select new binding
+semantics implicitly. Option A is recommended for a small, predictable rule set.
+<a id="0009-m12-checker-contract"></a>
+
+## M12 checker completion contract
 
 Status: Accepted (2026-09-28). The user explicitly approved all six decisions.
 Implementation is incremental and incomplete; acceptance does not establish M12 completion.
@@ -11,7 +212,7 @@ project checking is a partial scanner. Fielddesk additionally uses unresolved
 types, query expressions, closures, UI declarations, concurrency and retries.
 Its successful wiring check cannot establish application correctness.
 
-ADR 0006 import visibility and ADR 0008 explicit service-body scope remain
+G11 implementation contract import visibility and G11 implementation contract explicit service-body scope remain
 accepted. This proposal does not reopen those decisions.
 
 ## Decisions requested
@@ -424,7 +625,7 @@ and full M12 acceptance remain open. Task Manager/runtime behavior is unchanged.
 
 ## 2026-11-12: proposed first typed model-field slice
 
-The [model-field proposal](../design/M12_MODEL_FIELDS.md) makes separator grammar,
+The [model-field proposal](M12_MODEL_FIELDS.md) makes separator grammar,
 primitive/file-local alias scope, diagnostics, limits and acceptance fixtures
 reviewable. It is proposed, not implemented or approved. Newline-or-comma fields
 are recommended to preserve existing proposed model examples; a comma-only
@@ -435,7 +636,7 @@ Implementation waits for the required syntax/type decision.
 
 ## 2026-11-12: first model-field slice approved and implemented
 
-The user approved option A of the [field design](../design/M12_MODEL_FIELDS.md),
+The user approved option A of the [field design](M12_MODEL_FIELDS.md),
 superseding the pending-approval checkpoint above. The additive source checker
 now retains separate model-owned fields, newline/comma separators and primitive/
 local primitive-alias facts. Core alias errors and exact E3008/E3017 field errors
@@ -503,3 +704,109 @@ diagnostic admission prevent partial retained reports on exhaustion. Diagnostic
 budgets include both combined and nested target copies. No implicit cross-file
 binding, global path analysis, HTTP typing, model/runtime or policy semantics is
 selected. Full contextual M12 and host/release qualification remain open.
+<a id="0013-application-function-imports"></a>
+
+## Cross-file application function imports
+
+Status: Option A accepted (2026-10-04). The user replied "okay next" to the
+explicit Option A approval request. Implemented for primitive application function
+checking and inspection; application execution remains unfinished.
+
+## Boundary
+
+G11 implementation contract defines imported service visibility, not ordinary function exports.
+G11 implementation contract requires module-scoped resolution but does not specify ordinary imported
+call spelling. Executable package imports (G12 implementation contract) remain a separate implemented
+boundary. Selecting application callable visibility is a language decision.
+
+## Accepted option A: explicit exported, module-qualified functions
+
+For `use app.helpers`, resolve `app/helpers.svr` through existing project import
+validation. Only top-level `export fn` declarations become callable from that
+direct importer. Call them as `app::helpers::format(value)`. Bare names continue
+to resolve in their declaring file; unexported helpers remain private. No bare
+imported names, transitive imports, implicit re-exports or package discovery.
+
+```svr
+// app/helpers.svr
+fn prefix() -> String { return "value: "; }
+export fn format(value: Int) -> String {
+    return prefix() + std::to_string(value);
+}
+```
+
+```svr
+// main.svr
+use app.helpers;
+fn main() { print(app::helpers::format(12)); }
+```
+
+Qualified module paths occupy a separate namespace from value bindings, as with
+existing executable module-qualified calls. Lexical bindings still shadow bare
+names. Canonical source identity plus declaration name identifies a callable;
+duplicate imports are idempotent. Cycles use a collected interface graph rather
+than recursive body loading. Only fully parsed interfaces may be consumed; errors
+retain the owning source. Unsupported application type interfaces remain errors.
+
+Keep existing service visibility and executable package privacy unchanged. This
+milestone supplies checking and inspection, not application execution or registry
+publication. Future package identities must extend rather than flatten ownership.
+
+## Alternative B
+
+Expose exported functions as bare names through direct imports, diagnosing
+ambiguity. This is shorter but adds imported value-name collisions and a separate
+precedence decision. It is not recommended for this milestone.
+
+## Acceptance evidence
+
+Positive/negative tests for exports/private helpers, qualified calls, forward and
+cyclic imports, duplicate imports, nontransitive visibility, same-name functions
+in different files, lexical/module namespace separation, owner-correct diagnostics,
+argument/return validation and JSON records. Existing same-file and service
+behavior must continue to pass. Do not implement either option before approval.
+<a id="0017-task-return-contracts"></a>
+
+## Task return contracts in application checking
+
+Status: Accepted and implemented (user continued with recommended rule on 2026-10-09).
+
+## Context
+
+M12's opt-in application checker parses `task` bodies and resolves explicit
+return annotations, but does not validate returned values or fallthrough.
+Consequently `task build() -> Int {}` and `task build() -> Int { return "bad"; }`
+can pass task return checking. The current specification explicitly leaves
+omitted task results undefined. Scheduled tasks are still declarations, not
+executable application jobs.
+
+## Proposed rule
+
+- A task without `-> Type` has a `Unit` return contract, matching ordinary
+  functions. Falling through and bare `return` are valid; returning a value is
+  invalid.
+- An explicit `-> Unit` has the same behavior. An explicit non-Unit result
+  requires a return on every supported control-flow path. Both arms of an
+  `if`/`else` must return; a `while` alone does not prove return completeness.
+- Every explicit returned expression must have a resolved type compatible with
+  the declared result. Preserve nominal record identity and the existing
+  Int-to-Float widening rule. An unknown expression type fails closed.
+- Reuse E4131: declaration range for possible fallthrough or unresolved
+  annotation; return expression/keyword range for mismatch or unresolved value.
+  Keep task parameter diagnostics E4134 and existing ordinary/service return
+  behavior unchanged.
+- This rule applies to opt-in M12 project checking only. It does not make tasks
+  callable, scheduled or executable; those runtime/lifecycle contracts remain
+  separate M14 work.
+
+## Consequences and verification
+
+This tightens compatibility: previously accepted task bodies with mismatched
+returns will fail `check --service-calls`. Valid and invalid tests must cover
+implicit/explicit Unit, scalar and nominal results, fallthrough, branches,
+loops, unknown expressions, and source/JSON diagnostic locations. Documentation
+must distinguish return validation from scheduler execution.
+
+Alternative: leave omitted task results unspecified and validate only explicit
+annotations. That avoids one compatibility change but leaves task bodies with
+unannotated return values without a coherent type contract.

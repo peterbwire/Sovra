@@ -19,7 +19,7 @@ node scripts/test-text-files.mjs
 The suite supplies input fixtures and verifies both interpreter and generated
 JavaScript output for all lines, dropped empty lines, and immediate EOF. Input
 is bounded by the existing one MiB line limit. Copy mode reads a UTF-8 source
-file and replaces a destination with the general ADR 0015 API. A separate
+file and replaces a destination with the general G13 implementation contract API. A separate
 cross-backend subprocess suite verifies Unicode, empty files, existing-file
 replacement, invalid paths and encodings, missing files and size limits.
 `select` extracts the text before the first exact delimiter on each line and

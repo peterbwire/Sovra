@@ -1,4 +1,4 @@
-// Differential subprocess tests for ADR 0015 bounded UTF-8 file operations.
+// Differential subprocess tests for documented implementation contract bounded UTF-8 file operations.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
