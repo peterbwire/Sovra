@@ -1,0 +1,61 @@
+//! Bounded response-head parsing and fragmented wire inputs.
+use sovra::compiler::v2::*;
+#[test]
+fn response_head_survives_every_split_and_preserves_binary_body() {
+    let head = b"HTTP/1.1 200 OK\r\ncOnTeNt-LeNgTh: 2\r\nX-Test: value\t\r\n\r\n";
+    for end in 0..head.len() {
+        assert!(
+            parse_http_client_head(&head[..end], false, HttpRequestLimits::DEFAULT)
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            parse_http_client_head(&head[..end], true, HttpRequestLimits::DEFAULT)
+                .unwrap_err()
+                .code,
+            "truncated"
+        );
+    }
+    let mut wire = head.to_vec();
+    wire.extend_from_slice(&[255, 0]);
+    let parsed = parse_http_client_head(&wire, true, HttpRequestLimits::DEFAULT)
+        .unwrap()
+        .unwrap();
+    assert_eq!(parsed.status, 200);
+    assert_eq!(parsed.body_length, 2);
+    assert_eq!(&wire[parsed.body_offset..], &[255, 0]);
+    assert_eq!(parsed.headers[1], ("X-Test", b"value".as_slice()));
+}
+#[test]
+fn ambiguous_and_unsupported_framing_is_rejected() {
+    for fields in [
+        "Content-Length: 1\r\nContent-Length: 1",
+        "Content-Length: -1",
+        "Content-Length: 99999999999999999999999999",
+        "Transfer-Encoding: chunked",
+        " folded: value",
+        "Content-Length: 0\r\nBad Header: x",
+    ] {
+        let wire = format!("HTTP/1.1 200 OK\r\n{fields}\r\n\r\n");
+        assert!(parse_http_client_head(wire.as_bytes(), true, HttpRequestLimits::DEFAULT).is_err());
+    }
+    let wire = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+    assert!(parse_http_client_head(
+        wire,
+        true,
+        HttpRequestLimits {
+            work: 0,
+            ..HttpRequestLimits::DEFAULT
+        }
+    )
+    .is_err());
+    assert!(parse_http_client_head(
+        wire,
+        true,
+        HttpRequestLimits {
+            headers: 0,
+            ..HttpRequestLimits::DEFAULT
+        }
+    )
+    .is_err());
+}

@@ -218,7 +218,7 @@ fn incomplete<'a>(
 pub(super) fn token(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b)
 }
-fn line<'a>(
+pub(super) fn line<'a>(
     input: &'a [u8],
     start: usize,
     limits: HttpRequestLimits,
