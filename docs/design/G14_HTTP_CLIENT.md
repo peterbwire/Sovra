@@ -73,3 +73,8 @@ truncation at EOF, and rejects extra bytes at the first trailing offset.
 An empty body completes at the end of its head. Neither completion path waits
 for EOF. Per-exchange socket deadlines and cumulative retry work remain the
 responsibility of the planned response owner.
+
+Boundary regressions verify exact head, line, header and body admission.
+Reducing each relevant limit below the valid frame refuses with a limit error.
+Unsupported informational/bodyless status profiles remain explicit refusals;
+malformed status syntax and invalid field names retain fixed wire offsets.

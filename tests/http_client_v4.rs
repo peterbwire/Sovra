@@ -97,3 +97,71 @@ fn complete_binary_response_needs_no_eof_and_rejects_truncation_or_trailing_byte
     .body()
     .is_empty());
 }
+
+#[test]
+fn response_status_and_exact_limits_remain_explicit() {
+    for status in [
+        "100 Continue",
+        "101 Switching Protocols",
+        "204 No Content",
+        "304 Not Modified",
+        "600 Invalid",
+    ] {
+        let wire = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\n\r\n");
+        assert_eq!(
+            parse_http_client_head(wire.as_bytes(), true, HttpRequestLimits::DEFAULT)
+                .unwrap_err()
+                .code,
+            "unsupported"
+        );
+    }
+    for status in ["20 OK", "2x0 OK", "200XOK", "200 OK\0"] {
+        let wire = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\n\r\n");
+        assert_eq!(
+            parse_http_client_head(wire.as_bytes(), true, HttpRequestLimits::DEFAULT)
+                .unwrap_err()
+                .code,
+            "syntax"
+        );
+    }
+    let wire = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nab";
+    let limits = HttpRequestLimits {
+        head_bytes: wire.len() - 2,
+        line_bytes: 17,
+        headers: 1,
+        body_bytes: 2,
+        ..HttpRequestLimits::DEFAULT
+    };
+    assert_eq!(
+        parse_http_client_response(wire, false, limits)
+            .unwrap()
+            .unwrap()
+            .body(),
+        b"ab"
+    );
+    for limited in [
+        HttpRequestLimits {
+            head_bytes: limits.head_bytes - 1,
+            ..limits
+        },
+        HttpRequestLimits {
+            line_bytes: 16,
+            ..limits
+        },
+        HttpRequestLimits {
+            body_bytes: 1,
+            ..limits
+        },
+    ] {
+        assert_eq!(
+            parse_http_client_response(wire, true, limited)
+                .unwrap_err()
+                .code,
+            "limit"
+        );
+    }
+    let malformed = b"HTTP/1.1 200 OK\r\nBad Header: x\r\nContent-Length: 0\r\n\r\n";
+    let error =
+        parse_http_client_response(malformed, true, HttpRequestLimits::DEFAULT).unwrap_err();
+    assert_eq!((error.code, error.offset), ("syntax", 17));
+}
