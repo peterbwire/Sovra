@@ -56,3 +56,20 @@ folded fields, invalid status syntax and bytes beyond the selected frame.
 The implementation uses the existing Rust runtime and checked data profile.
 Remote hosts, DNS, TLS, redirects and connection pooling require separate
 capability and lifecycle work under G14.
+
+## Implemented parser foundation
+
+The pure `parse_http_client_head` API now parses final GET response heads with
+one Content-Length. It borrows field bytes, returns the body offset and size,
+and uses the existing lowerable HTTP head/line/header/body/work limits.
+Incomplete heads return no metadata. EOF during a head is truncation.
+Informational, upgrade and bodyless response statuses currently refuse.
+Body assembly, exchange deadlines and Sovra exposure remain follow-up stages.
+The parser tests are included in the G14 qualification command.
+
+The complete-frame API now borrows the exact binary body after validating its
+declared length. It returns incomplete until all declared bytes arrive, reports
+truncation at EOF, and rejects extra bytes at the first trailing offset.
+An empty body completes at the end of its head. Neither completion path waits
+for EOF. Per-exchange socket deadlines and cumulative retry work remain the
+responsibility of the planned response owner.

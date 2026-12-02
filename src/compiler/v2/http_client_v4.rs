@@ -1,0 +1,173 @@
+//! Bounded HTTP/1.1 final-response head parsing for explicit GET clients.
+use super::http_request_v4::{line, token};
+use super::{HttpRequestError, HttpRequestLimits};
+
+/// Validated response metadata borrowing the caller's wire buffer.
+#[derive(Debug)]
+pub struct HttpClientHead<'a> {
+    /// Three-digit final response status.
+    pub status: u16,
+    /// Source-order fields with trimmed values.
+    pub headers: Vec<(&'a str, &'a [u8])>,
+    /// First body byte offset.
+    pub body_offset: usize,
+    /// Exact body length declared by Content-Length.
+    pub body_length: usize,
+}
+fn fail(code: &'static str, offset: usize) -> HttpRequestError {
+    HttpRequestError {
+        code,
+        offset,
+        message: "HTTP client response head refused",
+    }
+}
+/// Parse a final GET response head. None means incomplete input.
+/// This initial profile requires one Content-Length and rejects transfer encoding,
+/// informational responses, upgrades and bodyless statuses pending their own rules.
+pub fn parse_http_client_head(
+    input: &[u8],
+    eof: bool,
+    limits: HttpRequestLimits,
+) -> Result<Option<HttpClientHead<'_>>, HttpRequestError> {
+    limits.validate()?;
+    let mut work = limits.work;
+    let missing = || {
+        if eof {
+            Err(fail("truncated", input.len()))
+        } else {
+            Ok(None)
+        }
+    };
+    let Some((status_line, mut offset)) = line(input, 0, limits, &mut work)? else {
+        return missing();
+    };
+    if status_line.len() < 13
+        || &status_line[..9] != b"HTTP/1.1 "
+        || !status_line[9..12].iter().all(u8::is_ascii_digit)
+        || status_line[12] != b' '
+        || status_line[13..]
+            .iter()
+            .any(|b| *b < 32 && *b != b'\t' || *b == 127)
+    {
+        return Err(fail("syntax", 0));
+    }
+    let status = u16::from(status_line[9] - b'0') * 100
+        + u16::from(status_line[10] - b'0') * 10
+        + u16::from(status_line[11] - b'0');
+    if !(200..=599).contains(&status) || matches!(status, 204 | 304) {
+        return Err(fail("unsupported", 9));
+    }
+    let mut headers = Vec::new();
+    let mut length = None;
+    loop {
+        let start = offset;
+        let Some((field, next)) = line(input, offset, limits, &mut work)? else {
+            return missing();
+        };
+        offset = next;
+        if field.is_empty() {
+            break;
+        }
+        if headers.len() >= limits.headers {
+            return Err(fail("limit", start));
+        }
+        work = work
+            .checked_sub(field.len())
+            .ok_or_else(|| fail("limit", start))?;
+        let colon = field
+            .iter()
+            .position(|b| *b == b':')
+            .ok_or_else(|| fail("syntax", start))?;
+        if colon == 0 || !field[..colon].iter().all(|b| token(*b)) {
+            return Err(fail("syntax", start));
+        }
+        let name = std::str::from_utf8(&field[..colon]).map_err(|_| fail("syntax", start))?;
+        let raw = &field[colon + 1..];
+        if raw.iter().any(|b| *b < 32 && *b != b'\t' || *b == 127) {
+            return Err(fail("syntax", start + colon + 1));
+        }
+        let begin = raw
+            .iter()
+            .position(|b| !matches!(b, b' ' | b'\t'))
+            .unwrap_or(raw.len());
+        let end = raw
+            .iter()
+            .rposition(|b| !matches!(b, b' ' | b'\t'))
+            .map_or(begin, |i| i + 1);
+        let value = &raw[begin..end];
+        if name.eq_ignore_ascii_case("transfer-encoding") {
+            return Err(fail("unsupported", start));
+        }
+        if name.eq_ignore_ascii_case("content-length") {
+            if length.is_some() || value.is_empty() || !value.iter().all(u8::is_ascii_digit) {
+                return Err(fail("framing", start));
+            }
+            let mut n = 0usize;
+            for b in value {
+                n = n
+                    .checked_mul(10)
+                    .and_then(|n| n.checked_add(usize::from(*b - b'0')))
+                    .ok_or_else(|| fail("framing", start))?;
+            }
+            if n > limits.body_bytes {
+                return Err(fail("limit", start));
+            }
+            length = Some(n);
+        }
+        headers.try_reserve(1).map_err(|_| fail("limit", start))?;
+        headers.push((name, value));
+    }
+    let body_length = length.ok_or_else(|| fail("framing", offset))?;
+    Ok(Some(HttpClientHead {
+        status,
+        headers,
+        body_offset: offset,
+        body_length,
+    }))
+}
+
+/// One complete fixed-length response borrowing the original binary body.
+#[derive(Debug)]
+pub struct HttpClientResponse<'a> {
+    head: HttpClientHead<'a>,
+    body: &'a [u8],
+}
+impl<'a> HttpClientResponse<'a> {
+    /// Validated status and headers.
+    pub fn head(&self) -> &HttpClientHead<'a> {
+        &self.head
+    }
+    /// Exact binary body, including any NUL or non-UTF-8 bytes.
+    pub fn body(&self) -> &'a [u8] {
+        self.body
+    }
+}
+/// Validate exactly one fixed-length final GET response.
+/// Completion depends on Content-Length and does not require peer EOF.
+/// Extra bytes refuse. A socket caller must enforce its cumulative exchange
+/// deadline and work budget across repeated invocations.
+pub fn parse_http_client_response(
+    input: &[u8],
+    eof: bool,
+    limits: HttpRequestLimits,
+) -> Result<Option<HttpClientResponse<'_>>, HttpRequestError> {
+    let Some(head) = parse_http_client_head(input, eof, limits)? else {
+        return Ok(None);
+    };
+    let end = head
+        .body_offset
+        .checked_add(head.body_length)
+        .ok_or_else(|| fail("limit", head.body_offset))?;
+    if input.len() > end {
+        return Err(fail("framing", end));
+    }
+    if input.len() < end {
+        return if eof {
+            Err(fail("truncated", input.len()))
+        } else {
+            Ok(None)
+        };
+    }
+    let body = &input[head.body_offset..end];
+    Ok(Some(HttpClientResponse { head, body }))
+}
