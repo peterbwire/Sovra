@@ -66,3 +66,10 @@ must exit successfully after serving both requests. Run this case with:
 ```sh
 cargo test --locked --offline --test http_server_v4 sovra_health_client_runs_as_source_and_standalone
 ```
+
+The host regression also parses a connect-only policy, checks denial of listen
+authority, and verifies that a listen-only policy cannot connect. It observes
+the peer queue after grant, capacity and drain refusals. An existing outbound
+stream remains writable during drain, rejects server-side HTTP processing,
+and releases its reservation on close. The drained owner count reaches zero,
+and the closed handle is rejected on reuse.

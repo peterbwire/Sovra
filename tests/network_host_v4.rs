@@ -1167,3 +1167,87 @@ fn operator_source_drains_accepted_http_work_or_reports_forced_expiry() {
         drop(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
     }
 }
+
+#[test]
+fn outbound_policy_preserves_existing_streams_during_drain() {
+    let peer = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    peer.set_nonblocking(true).unwrap();
+    let port = peer.local_addr().unwrap().port();
+    let connect = format!(r#"{{"version":4,"op":"net.connect","port":{port}}}"#);
+    let mut denied = host();
+    denied.grant_port(port).unwrap();
+    assert_eq!(call(&mut denied, &connect).unwrap_err().code, "authority");
+    assert_eq!(
+        peer.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    let policy = format!(
+        r#"{{"version":4,"connect_ports":[{port}],"limits":{{"streams":1,"milliseconds":1000}}}}"#
+    );
+    let DataHostPolicy::Network(mut host) = DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+    else {
+        panic!("network policy required")
+    };
+    assert_eq!(
+        call(
+            &mut host,
+            &format!(r#"{{"version":4,"op":"net.listen","port":{port}}}"#)
+        )
+        .unwrap_err()
+        .code,
+        "authority"
+    );
+    let handle = integer(call(&mut host, &connect).unwrap());
+    let (mut remote, _) = peer.accept().unwrap();
+    remote
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    assert_eq!(host.usage(), (0, 1));
+    assert_eq!(call(&mut host, &connect).unwrap_err().code, "limit");
+    assert_eq!(
+        peer.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    assert_eq!(
+        call(
+            &mut host,
+            &format!(r#"{{"version":4,"op":"http.receive","handle":{handle}}}"#)
+        )
+        .unwrap_err()
+        .code,
+        "input"
+    );
+    host.begin_drain();
+    assert_eq!(host.drain_remaining(), Some(1));
+    assert_eq!(call(&mut host, &connect).unwrap_err().code, "draining");
+    assert_eq!(
+        peer.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    assert_eq!(
+        integer(
+            call(
+                &mut host,
+                &format!(r#"{{"version":4,"op":"net.write","handle":{handle},"data":"eA=="}}"#)
+            )
+            .unwrap()
+        ),
+        1
+    );
+    let mut byte = [0];
+    remote.read_exact(&mut byte).unwrap();
+    assert_eq!(byte, *b"x");
+    call(
+        &mut host,
+        &format!(r#"{{"version":4,"op":"net.close","handle":{handle}}}"#),
+    )
+    .unwrap();
+    assert_eq!(remote.read(&mut byte).unwrap(), 0);
+    assert_eq!(host.usage(), (0, 0));
+    assert_eq!(host.drain_remaining(), Some(0));
+    assert!(call(
+        &mut host,
+        &format!(r#"{{"version":4,"op":"net.close","handle":{handle}}}"#)
+    )
+    .is_err());
+}
