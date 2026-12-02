@@ -13,7 +13,7 @@ UI and deployment qualification.
 The compiler, runtime, and core tooling are implemented in Rust. The Rust crate
 exposes the compiler-stage boundaries under `src/compiler/`.
 Retained checked type/symbol evidence follows
-[ADR 0041](docs/adr/0041-retained-checked-evidence.md). Its additive immutable
+[G08 implementation contract](docs/design/G08_IMPLEMENTATION_CONTRACTS.md#0041-retained-checked-evidence). Its additive immutable
 `CheckedUnit` ownership/structural-index foundation and opt-in checked value/
 parameter/local type recording are implemented. An explicit flow-enabled API
 also retains scoped function/value use identities and numeric coercion edges.
@@ -41,7 +41,7 @@ documentation and installation/self-test scripts.
 The approved internal standalone proof serializes checked IR and embeds it
 with the Rust interpreter in a native executable. Its private image decoder
 validates declarations, instruction payloads, jumps and calls. The builder
-checks the entry point before linking. Accepted ADR 0027 exposes host-native
+checks the entry point before linking. Accepted G18 implementation contract exposes host-native
 linking through `svr build --emit exe --output PATH`, with validated installed
 runtime source and atomic no-overwrite publication. Deployment
 qualification remains outstanding; see

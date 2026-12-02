@@ -37,7 +37,7 @@ Function names must be unique within a module, including private/exported
 combinations. A repeated name produces E3008 at the repeated declaration.
 Exported names must also avoid exact builtin collisions: exporting `std::len`
 produces E3016, while `std::extra` or `other::len` are allowed. Private module
-functions also obey this collision check under ADR 0005.
+functions also obey this collision check under G12 implementation contract.
 
 Every function body is checked, including unused and non-exported module
 functions. For example, this is invalid:

@@ -58,7 +58,7 @@ impl Parser {
 
     /// Parse a token stream containing exactly one EOF token, at its end.
     /// Empty streams and misplaced or missing EOF markers produce E2006.
-    /// Default token and parser-diagnostic budgets also apply (ADR 0035).
+    /// Default token and parser-diagnostic budgets also apply (documented implementation contract).
     pub fn parse_tokens(&self, tokens: &[Token]) -> Result<Program, Diagnostics> {
         if tokens.len().saturating_sub(1) > FrontendLimits::DEFAULT.max_tokens {
             return Err(Diagnostics {

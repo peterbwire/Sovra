@@ -1,6 +1,6 @@
 # Toolchain doctor reports
 
-Accepted [ADR 0031](../adr/0031-toolchain-doctor.md) defines:
+Accepted [G05 implementation contract](../design/G05_IMPLEMENTATION_CONTRACTS.md#0031-toolchain-doctor) defines:
 
 ```text
 svr doctor [--format human|json] [--target interpreter|js|exe|desktop]

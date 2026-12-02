@@ -1,4 +1,4 @@
-//! Direct exported application function interfaces (ADR 0013).
+//! Direct exported application function interfaces (documented implementation contract).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;

@@ -64,7 +64,7 @@ diagnostics using the existing schema. Pre-tokenization size rejection has no
 token location; other limits retain the stopping position. Approved executable
 source defaults are 16 MiB, 1,000,000 tokens and 256 frontend diagnostics. Package
 errors retain the owning source file; scanner-only project validation has
-different coverage. See [ADR 0035](../adr/0035-frontend-resource-budgets.md).
+different coverage. See [G07 implementation contract](../design/G07_IMPLEMENTATION_CONTRACTS.md#0035-frontend-resource-budgets).
 Executable package compilation additionally enforces a 64 MiB aggregate source
 ceiling across canonical packages. Aggregate exhaustion reports E1003 at the
 owning entry file, including unused dependencies; aliases count once. Package
@@ -109,7 +109,7 @@ The caller-selected primary-project scan API can report E4150 for discovery/read
 allowance exhaustion. Its message identifies the resource/path; filesystem
 admission errors have a null location instead of invented source offsets. Limited
 scan read failures retain E4009 and stop further reads. Primary project checks
-now enforce the approved ADR 0040 defaults: 16 MiB/source, 64 MiB total, 4,096
+now enforce the approved G07 implementation contract defaults: 16 MiB/source, 64 MiB total, 4,096
 source paths, 4,096 directories and 100,000 yielded entries. Optional body/service
 inspection remains separate; schema version stays 1.
 
@@ -118,13 +118,13 @@ allowance), E3021 (emitted instructions) and E3022 (owned IR string payload byte
 These retain source context and use the existing diagnostic schema. Standalone
 source checking now rejects more than 250,000 AST nodes with E3020. Standalone
 run/build/test also limit retained IR to 1,000,000 instructions and 64 MiB of
-string payload (E3021/E3022); see accepted ADR 0037. Package linking remains separate.
+string payload (E3021/E3022); see accepted G12 implementation contract. Package linking remains separate.
 
 Caller-selected `packages::compile_with_compilation_limits` also uses E3020 for
 cumulative canonical-source AST admission and E3021/E3022 for final linked IR.
 E3023 reports cumulative interface metadata-node exhaustion, using source context
 from the declaration or consuming import statement. Schema version remains 1;
-package CLI compilation now enforces the approved ADR 0038 defaults: 1,000,000
+package CLI compilation now enforces the approved G12 implementation contract defaults: 1,000,000
 AST nodes, 250,000 interface nodes, 4,000,000 linked instructions and 256 MiB
 retained linked string payload. Partial application scanning remains separate.
 
@@ -133,7 +133,7 @@ interface string materialization exceeds a caller-selected byte allowance.
 Imported copies point to the consuming import; local metadata uses declaration
 context. Schema version remains 1. Ordinary executable package compilation and
 its check/run/build/test CLI paths now enforce the approved 128 MiB cumulative
-allowance; the explicit API remains caller-selected (accepted ADR 0039).
+allowance; the explicit API remains caller-selected (accepted G12 implementation contract).
 
 Parser declaration recovery reports one E2000 for a contiguous run of unexpected
 declaration tokens, then resumes at the next declaration (or module closing brace).
@@ -180,7 +180,7 @@ E4110–E4113 describe graph/path failures, E4114 malformed executable imports,
 and E4115 missing direct dependencies/modules.
 E4116 reports private or unsupported types exposed by an exported function
 signature or record field; its location identifies the library's annotation.
-Explicitly exported records retain nominal package identity (ADR 0011).
+Explicitly exported records retain nominal package identity (G12 implementation contract).
 Scalar aliases are resolved in the library before consumer checks. Errors retain
 E30xx codes, including E3004 for inaccessible private calls. `--service-calls`
 is rejected with exit 2 for executable dependency packages.
@@ -242,7 +242,7 @@ arguments, E4130 unresolved call signature/argument types, and E4131 ordinary
 return-contract errors. Arity uses the whole call range; argument errors use
 argument ranges. Return annotation/fallthrough errors use the declaration range;
 explicit returns use expression/keyword ranges. Direct exported application
-function imports resolve under ADR 0013. JSON schema 1 adds `ordinary_calls`, retaining the existing
+function imports resolve under G11 implementation contract. JSON schema 1 adds `ordinary_calls`, retaining the existing
 member-call metadata and diagnostics. Records include calls resolved through
 the Rust stdlib registry. Stdlib arity,
 argument mismatch and unresolved-argument failures use E4128/E4129/E4130. E4132
@@ -262,7 +262,7 @@ E4134 identifies unresolved ordinary function or task parameter annotations at t
 owning declaration range, including unused declarations. It emits one diagnostic
 per parameter.
 E4131 also reports unresolved explicit task return annotations at the owning
-declaration range. Under ADR 0017, it also reports task return mismatch or
+declaration range. Under G11 implementation contract, it also reports task return mismatch or
 unresolved value at the return expression/keyword, and non-Unit fallthrough at
 the task declaration. Omitted task results default to Unit in M12 checking.
 
@@ -433,7 +433,7 @@ successful scan.
 
 Missing service parameter annotations and missing annotations in recognized
 top-level function/task/page/view signatures fail project checking with E4097 at
-the signature line (ADR 0009). Malformed parameterized function/task/page/view
+the signature line (G11 implementation contract). Malformed parameterized function/task/page/view
 signatures report E4098. The structural metadata schema retains nullable
 annotations for compatibility; successful project checks require them present.
 Annotation names are still unresolved, not verified types.
@@ -453,7 +453,7 @@ services have no entries. General statistics and resolved symbols remain planned
 Opt-in `check --service-calls --format json <project>` reports also expose
 `member_calls`, an additive version-one array from fully inspected files only.
 Service operation bodies use qualified enclosing names such as `mail.relay`
-and `is_task: false` (ADR 0008). Declaration-only operations emit no body records.
+and `is_task: false` (G11 implementation contract). Declaration-only operations emit no body records.
 These names are metadata, not new executable identifiers.
 
 Each record contains `function` (enclosing declaration name), `is_task`,
@@ -507,7 +507,7 @@ null locations. Parse/semantic diagnostics retain canonical entry identity and
 byte offsets into the supplied unsaved buffer. The CLI now supports `--overlays-stdin` with JSON-only package checking;
 [the versioned wire contract](source-overlay-wire.md) defines request IDs, E4119
 framing/admission and E4120 report-size failures. LSP package integration remains
-pending; see [ADR 0042](../adr/0042-unsaved-package-sources.md).
+pending; see [G09 implementation contract](../design/G09_IMPLEMENTATION_CONTRACTS.md#0042-unsaved-package-sources).
 
 ## Package task qualification update
 

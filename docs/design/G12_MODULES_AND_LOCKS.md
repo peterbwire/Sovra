@@ -16,7 +16,7 @@ contributor task or the established M12 milestone.
 
 ## Current source and approved boundaries
 
-[ADR 0010](../adr/0010-local-library-foundation.md) already approves local path
+[G12 implementation contract](G12_IMPLEMENTATION_CONTRACTS.md#0010-local-library-foundation) already approves local path
 dependencies, canonical-root graph identity, deterministic alias traversal,
 `use dependency::module;`, exports and package-cycle rejection. Current
 `project::packages::resolve` implements that graph; `packages::compile` loads one
@@ -248,7 +248,7 @@ Package formatter, compiler-owned context, overlays, LSP navigation and editor
 tasks currently assume entry-only sources. They must either understand the new
 inventory or explicitly refuse multi-file mode before claiming complete graph
 coverage, saving, formatting or navigation. Do not silently use an entry-only
-fallback. Manifests remain disk-owned under ADR 0042; unsaved module overlays are
+fallback. Manifests remain disk-owned under G09 implementation contract; unsaved module overlays are
 a later explicit integration, not an automatic extension of that contract.
 
 ## Approved implementation sequence
@@ -305,8 +305,7 @@ Existing G11 remains partial and Task Manager feature work remains on hold.
   compiler-owned schema; existing entry-only consumers must continue to refuse
   unsupported graphs, without silently accepting a partial source list.
 - Unsaved module buffers need an explicit overlay contract, cumulative admission,
-  owning-file parse/diagnostics and complete failure invalidation. Existing ADR
-  0042 entry-only framing is not implicitly widened.
+  owning-file parse/diagnostics and complete failure invalidation. Existing G09 implementation contract entry-only framing is not implicitly widened.
 - Checked navigation must retain original source declarations, identities and
   fingerprints for registered functions/records and refuse stale metadata. Attached
   synthetic checking aliases/shapes are not original source declarations.

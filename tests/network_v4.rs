@@ -301,3 +301,103 @@ fn cooperative_write_yields_at_backpressure_and_other_stream_still_progresses() 
     drop(listener);
     assert_eq!(domain.usage(), (0, 0));
 }
+
+#[test]
+fn outbound_grant_is_separate_and_unpublished_streams_release_capacity() {
+    let peer = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let port = peer.local_addr().unwrap().port();
+    let mut net = LoopbackNetwork::new(NetworkLimits {
+        streams: 1,
+        ..NetworkLimits::DEFAULT
+    })
+    .unwrap();
+    net.grant_port(port).unwrap();
+    assert_eq!(
+        net.connect(port, ok).unwrap().unwrap_err().code,
+        "authority"
+    );
+    peer.set_nonblocking(true).unwrap();
+    assert_eq!(
+        peer.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    net.grant_connect_port(port).unwrap();
+    assert!(net.grant_connect_port(0).is_err());
+    assert!(net.grant_connect_port(port).is_err());
+    let stream = net.connect(port, ok).unwrap().unwrap();
+    let _first = peer.accept().unwrap();
+    assert_eq!(net.connect(port, ok).unwrap().unwrap_err().code, "limit");
+    drop(stream);
+    let mut checks = 0;
+    assert!(net
+        .connect(port, || {
+            checks += 1;
+            if checks == 2 {
+                Err("cancel")
+            } else {
+                Ok(())
+            }
+        })
+        .is_err());
+    let (mut cancelled, _) = peer.accept().unwrap();
+    cancelled
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    assert_eq!(cancelled.read(&mut [0]).unwrap(), 0);
+    assert_eq!(net.usage(), (0, 0));
+    drop(peer);
+    assert!(net.connect(port, ok).unwrap().is_err());
+    assert_eq!(net.usage(), (0, 0));
+}
+
+#[test]
+fn outbound_preflight_refuses_without_opening_a_socket() {
+    let peer = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    peer.set_nonblocking(true).unwrap();
+    let port = peer.local_addr().unwrap().port();
+    for (limits, code) in [
+        (
+            NetworkLimits {
+                milliseconds: 0,
+                ..NetworkLimits::DEFAULT
+            },
+            "timeout",
+        ),
+        (
+            NetworkLimits {
+                streams: 0,
+                ..NetworkLimits::DEFAULT
+            },
+            "limit",
+        ),
+    ] {
+        let mut net = LoopbackNetwork::new(limits).unwrap();
+        net.grant_connect_port(port).unwrap();
+        assert_eq!(net.connect(port, ok).unwrap().unwrap_err().code, code);
+        assert_eq!(net.usage(), (0, 0));
+        assert_eq!(
+            peer.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+    }
+    let mut net = LoopbackNetwork::default();
+    net.grant_connect_port(port).unwrap();
+    assert_eq!(
+        net.connect(port, || Err("cancelled")).unwrap_err(),
+        "cancelled"
+    );
+    assert_eq!(net.usage(), (0, 0));
+    assert_eq!(
+        peer.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    let mut grants = LoopbackNetwork::default();
+    for port in 1..=16 {
+        grants.grant_connect_port(port).unwrap();
+    }
+    assert_eq!(grants.grant_connect_port(17).unwrap_err().code, "limit");
+    assert_eq!(
+        grants.connect(17, ok).unwrap().unwrap_err().code,
+        "authority"
+    );
+}

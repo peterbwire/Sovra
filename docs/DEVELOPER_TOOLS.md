@@ -49,7 +49,7 @@ tooling, not a new `svr` command or a test discovery convention.
 
 ## Implemented language test runner
 
-[ADR 0028](adr/0028-language-test-command.md) implements `svr test`, with ordinary
+[G05 implementation contract](design/G05_IMPLEMENTATION_CONTRACTS.md#0028-language-test-command) implements `svr test`, with ordinary
 root `test_` functions, Unit signatures, sequential isolated frames, explicit
 failure status and human/JSON reporting. See the [testing guide](course/testing.md) and [JSON reference](reference/test-json.md) for invocation, effects and report contracts.
 
@@ -64,7 +64,7 @@ G09 initial foundation checkpoint (2026-11-12; superseded by later checkpoints b
 package entry-source overlays without disk writes. This is an API foundation,
 not activated package-aware LSP/editor behavior. CLI `check --format json --overlays-stdin` now carries bounded framed requests
 and correlated JSON reports. Manifest/new-file overlays, LSP dependency generations
-and cross-file navigation remain pending; see [ADR 0042](adr/0042-unsaved-package-sources.md).
+and cross-file navigation remain pending; see [G09 implementation contract](design/G09_IMPLEMENTATION_CONTRACTS.md#0042-unsaved-package-sources).
 
 Workspace diagnostics checkpoint (2026-11-12): initialized workspace folders now
 use compiler-owned package context and unsaved-buffer checks. Dependency edits,
@@ -72,7 +72,7 @@ close/rejection and source/manifest notifications conservatively invalidate all
 workspace generations. Diagnostics preserve open-file URI/version and UTF-16
 ownership; closed dependencies produce explicit summaries. Single-entry local hover remains available. Imported function hover/definition/
 outlines now use checked targets and fingerprint-verified source; package editor
-tasks and package-specific host acceptance remain pending. See the [IDE limits](../toolchain/ide/README.md) and ADR 0042.
+tasks and package-specific host acceptance remain pending. See the [IDE limits](../toolchain/ide/README.md) and G09 implementation contract.
 
 ## Package task qualification (2026-11-12)
 

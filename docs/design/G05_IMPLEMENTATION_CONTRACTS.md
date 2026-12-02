@@ -1,4 +1,159 @@
-# ADR 0031: Toolchain environment diagnostics
+# G05 implementation contracts
+
+These contracts preserve implemented behavior and constraints. Historical status
+notes record their original checkpoint. Use the [G checklist](../18_TASK_COMPLETION_CHECKLIST.md)
+for current completion and remaining work.
+
+<a id="0026-project-creation-cli"></a>
+
+## Public console project creation command
+
+Status: **Accepted and implemented (first slice).**
+
+## Context
+
+The first Windows toolchain ZIP installs `svr.exe` and a `svr-new.ps1` script.
+That script creates a one-file console project, while `svr new` and `svr init`
+are reserved and still report “not implemented.” The package-contained
+self-test proves that the generated source checks and runs, including through
+`svr run <directory>`. An installed compiler should eventually create projects
+without a separate script or template path. This is a public CLI compatibility
+decision; it does not change `.svr` syntax or runtime semantics.
+
+## Proposed first contract
+
+Implement only `svr new <path>` in the Rust CLI. Keep `svr init` reserved until
+its separate in-place behavior is designed. Require exactly one path argument;
+no default path, force flag, overwrite or interactive prompt in this slice.
+Resolve relative paths against the process working directory. Reject an
+existing destination, including an empty directory, before writing anything.
+The basename becomes the manifest project name and must match
+`[A-Za-z][A-Za-z0-9_-]*`, preserving the installed script's current naming
+rule. Parent directories may be created; a creation failure must not leave a
+partially generated project. Do not follow an existing destination symlink.
+
+Generate exactly the existing console template:
+
+```text
+<path>/sovra.toml  [project] name = basename, version = "0.1.0", entry = "main.svr"
+<path>/main.svr    fn main() { print("Hello, Sovra!"); }
+```
+
+The Rust binary should embed the template so `svr new` works from a standalone
+compiler or Cargo source installation. Keep the packaged PowerShell script as
+a compatibility wrapper that delegates to `svr new`; it should not maintain a
+second generator. Successful creation exits 0; invocation errors exit 2;
+I/O and project-creation errors exit 1. Errors go to stderr and name the path
+without claiming that a partial project is valid. `svr --help` and
+`svr new --help` must describe the implemented form. No change is proposed to
+`svr check`, `svr run` or `svr build` behavior.
+
+## Required tests and documentation
+
+- Rust unit tests for project-name/path validation and no-partial-output on
+  failures; CLI subprocess tests for help, missing/extra arguments, invalid
+  names, existing destinations and successful creation.
+- Check and run the generated source using the new binary; run the generated
+  directory as a package; repeat through the installed Windows ZIP and the
+  external-checkout test.
+- Keep template bytes synchronized, or use one embedded source; update the
+  spec only if any language-visible source changes (none proposed).
+- Update `README.md`, toolchain guide, command help, roadmap, status and
+  release qualification notes only after implementation passes.
+
+## Decision
+
+Approved: `svr new <path>` uses the existing ASCII name rule, refuses to
+overwrite, embeds the template, and leaves `svr init` for a later decision.
+The implementation lives in `src/project_new.rs` and is called by `src/cli.rs`.
+
+## Failure cleanup hardening (2026-10-21)
+
+Rollback records files whose exclusive `create_new` succeeded. It must not remove
+a main/manifest file for which creation failed because another writer created it
+after directory reservation. It removes only its recorded files and attempts a
+nonrecursive directory removal; unrelated entries are preserved. This is failure
+cleanup, not a filesystem transaction or lock against concurrent path replacement.
+No naming, template, CLI or language contract changes.
+<a id="0028-language-test-command"></a>
+
+## First Sovra language test command
+
+Status: **Accepted (2026-10-14).** The user approved the first-slice contract.
+Implementation and validation are recorded in the development log.
+
+## Context and implemented foundation
+
+Before this milestone, `svr test` was reserved. The compiler already parses/checks ordinary functions,
+and the trusted interpreter can execute their lowered bodies. The new Rust
+`run_function_with_host_status` tooling API invokes a chosen zero-argument
+lowered function without rewriting IR or replacing `main`. It preserves
+existing helpers, function calls, host services and run semantics. An internal
+`function_probe` example exercises source/package compilation and this API.
+
+The public command needs explicit discovery, failure, effect and reporting
+rules. It does not require new language syntax or a new memory model.
+
+## Accepted first-slice contract
+
+```text
+svr test [--format human|json] SOURCE_OR_PACKAGE
+```
+
+- Parse and semantically check the entire source/local package before tests
+  execute. Use existing package linking and privacy/type rules. This is executable
+  compilation, never the partial application scanner.
+- Discover only root-entry-file, top-level functions whose names start with
+  `test_`. No implicit discovery in dependency packages or inline modules.
+  Helpers retain ordinary functions and module calls.
+- Discovered functions must have no parameters and return the existing Unit
+  type (default Unit or annotations/aliases that resolve to Unit). Invalid test
+  signatures fail the run before any test executes. This is a test convention,
+  not a change to ordinary function typing. `main` is not required and is not
+  automatically run; tests may explicitly call it with its existing semantics.
+- Run tests sequentially in source order. Every test starts fresh call frames,
+  local state and exit status. An ordinary successful return with status 0 passes;
+  a runtime error or nonzero `std::set_exit_code` status fails. Continue with the
+  next test after failures. Returned values are not interpreted as assertions.
+- First slice uses the Rust interpreter. Native/JavaScript test targets and
+  subprocess/process-isolation contracts require later work.
+- Capture print output per test so JSON stdout remains one report. Arguments
+  are empty and stdin is unavailable: attempts to read a line produce a clear
+  runtime error. Tests retain existing bounded text-file APIs and execute relative
+  to the caller's working directory. No filesystem rollback or sandbox is promised;
+  tests must use their own temporary/private paths for destructive operations.
+- No new builtin assertion API. Tests can use ordinary comparisons/branches,
+  print failure details and select a nonzero exit status. Reusable assertion
+  helpers can be ordinary Sovra library functions.
+- Exit 0 when at least one test exists and all pass; exit 1 for source/package
+  errors, invalid signatures, no discovered tests or any test failure; exit 2
+  for malformed invocation/options. A testless input must not look like evidence.
+- Human output shows per-test PASS/FAIL and totals, with safe display of captured
+  text. JSON uses a new test-report schema 1 with input identity, tests, captured
+  output, exit status, runtime error or null, aggregate counts and success.
+  Source compilation failures retain existing diagnostic codes and spans.
+
+## Implementation milestones after approval
+
+1. Shared discovery/Unit resolution behind compiler/tooling APIs, with valid and
+   invalid signatures, alias/import coverage and no-execution-on-error tests.
+2. Capture host and sequential runner preserving errors, status resets and
+   file behavior; ordinary helper calls and explicit `main` calls remain correct.
+3. CLI invocation, human/JSON output and subprocess regressions. Add a verified
+   course lesson and template tests, then installed/out-of-repository acceptance.
+4. Test existing reusable dogfood packages through real Sovra execution. Keep
+   compiler Rust tests and application behavior independent and passing.
+
+## Approval
+
+The user approved this first command's invocation, discovery/signature convention,
+execution/effect rules, status categories and reporting boundary together.
+AGENTS.md requires pausing before compatibility decisions. The Rust execution
+foundation and public command are implemented. Later test targets/process-isolation
+contracts require their own reviewed extensions.
+<a id="0031-toolchain-doctor"></a>
+
+## Toolchain environment diagnostics
 
 Status: **Accepted (2026-10-20).** The user approved the proposed command,
 targets, exit statuses, schema and bounded read-only probe contract.

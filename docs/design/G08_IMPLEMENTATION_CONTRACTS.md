@@ -1,4 +1,277 @@
-# ADR 0041: Retain checked type and symbol evidence
+# G08 implementation contracts
+
+These contracts preserve implemented behavior and constraints. Historical status
+notes record their original checkpoint. Use the [G checklist](../18_TASK_COMPLETION_CHECKLIST.md)
+for current completion and remaining work.
+
+<a id="0001-numeric-execution"></a>
+
+## Preserve numeric kinds through execution
+
+Status: Accepted for implementation of existing numeric contracts, 2026-09-12.
+
+## Context
+
+Semantic analysis already accepts Int-to-Float widening in annotated locals,
+parameters, returns and mixed arithmetic/comparisons. The interpreter uses i64
+and f64 but lowering discards annotations. JavaScript emission uses Number for
+both kinds, misclassifying `5.0 / 2.0` as integer division and rounding large Ints.
+
+## Decision
+
+Keep existing syntax and the interpreter's signed 64-bit Int / binary64 Float
+representation. Add an explicit IR `WidenFloat` instruction at annotated Float
+locals, parameters and return boundaries. It preserves Float and converts Int;
+it rejects other runtime kinds rather than silently coercing them. Function
+parameter prologues perform conversion so direct IR callers use the same rules.
+
+Mixed numeric binary operations widen the Int operand to binary64 before
+arithmetic or comparison, matching the already accepted semantic rule. This can
+round large integers; Int-only arithmetic/comparison remains exact. Integer
+division truncates toward zero; Float division remains floating-point division.
+
+Use JavaScript BigInt for Sovra Int and Number for Float. Decimal strings are
+passed to BigInt rather than emitted as raw BigInt literal syntax, preserving
+leading-zero decimal input. Normalize only mixed numeric operands and explicit
+widening sites. Require a JS runtime supporting BigInt. This is a backend
+representation change, not a new source numeric type or public JavaScript ABI.
+
+Check out-of-range Int literals during semantic validation. Arithmetic overflow
+must return an error consistently instead of host debug panics/release wrapping;
+both engines check i64 bounds. Float remains host binary64 for now; a complete
+non-finite/formatting policy is not established by this design decision and must be designed
+separately. Do not claim complete cross-backend equivalence for all Float output.
+
+## Consequences and validation
+
+IR gains one operation; no parser/AST syntax change is needed. No general typed
+HIR rewrite is necessary for this fix. Both engines retain checked-value kinds.
+Stdlib-generated Int values must also use BigInt in JS. Node execution tests
+compare numeric outputs and failures rather than merely matching emitted text.
+This establishes a focused numeric contract while leaving memory model, new
+numeric types, coercive string conversions and private module semantics open.
+<a id="0002-function-typing"></a>
+
+## Function parameter typing
+
+Status: Accepted and implemented. The user approved Option A on 2026-09-12.
+
+## Problem
+
+Before this decision, the parser and specification allowed untyped function
+parameters. Semantic analysis represented them as `Unknown`, which was accepted
+by type compatibility checks without sound inference. For example, an untyped
+parameter passed to `std::len` could pass checking while a caller supplied an
+Int; execution then failed. Arbitrary names in type annotations are also not
+declaration-resolved; that separate limitation remains.
+
+Numeric conversion preserves already accepted Int/Float behavior, but it cannot
+repair an unsound function signature. Enforcing a new signature policy required
+an explicit compatibility decision.
+
+## Decision: Option A, explicit function parameter types
+
+Every function parameter requires an explicit type annotation. This applies to
+top-level, exported module and non-exported module functions, including unused
+functions and parameters. Local `let` bindings retain inference from their
+initializers. An omitted return annotation still means `Unit`; function return
+types are not inferred from their bodies or callers.
+
+The parser retains a missing parameter annotation as `None` in the AST so the
+semantic analyzer can report `E3014` at the parameter name with an actionable
+message:
+
+```text
+parameter `value` requires an explicit type annotation; write `value: Type`
+```
+
+`Type` in that suggestion is a placeholder for the intended type, such as
+`String` or `Int`. Parsing an untyped declaration remains possible, but it
+cannot pass semantic checking or proceed through source `run` or `build`.
+No public compiler-stage API or parser syntax redesign is needed.
+
+This offers predictable function interfaces and a simpler basis for future
+separate compilation and agent tooling. It is a source compatibility change
+even though Sovra remains pre-stable. To migrate `fn length(value) -> Int`, write
+`fn length(value: String) -> Int` when the body expects a string. Existing typed
+declarations and inferred local bindings keep their behavior. Specification,
+diagnostics, regression coverage, [example](../../examples/functions/main.svr)
+and [course lesson](../course/functions.md) accompany the implementation.
+
+The project directory checker remains a line-based manifest and wiring scanner;
+it does not enforce this semantic rule. Check individual executable source files
+with `svr check <source.svr>`. Named-type resolution and a general typed HIR are
+not implemented by this decision.
+
+## Alternative considered: Option B, sound parameter inference
+
+Retain untyped declarations and implement constraint-based inference from
+bodies/calls with explicit handling for recursion, exported signatures and
+ambiguous types. Reject unresolved constraints rather than using Unknown as
+a wildcard. Preserve concise syntax at the cost of a larger typed-HIR and
+solver milestone before further feature expansion.
+
+## Scope of approval
+
+The full-development directive requires a pause before fundamental type-semantics
+or compatibility changes. This design decision recorded both options before implementation,
+and the user approved Option A. That approval covers required function parameter
+annotations while preserving local inference and the Unit return default.
+
+Memory management, traits, generics, closure inference and concurrency remain
+separate decisions; this design decision does not select their eventual designs.
+<a id="0003-builtin-name-collisions"></a>
+
+## Reject exact builtin callable-name collisions
+
+Status: Accepted and implemented. User approved Option 1 on 2026-09-21.
+
+## Context
+
+Semantic call lookup and both runtimes prioritize builtin functions over user
+declarations. Previously, top-level `fn print` and exported `std::len` could pass
+declaration checking while calls always reached the builtin. Their user bodies
+were unreachable through those names. The bare print compatibility alias must
+remain supported.
+
+## Decision
+
+Reject exact callable-name collisions with the builtin registry using E3016 at
+the conflicting function declaration. Check every top-level function name and
+every qualified module function name, even when unused. G12 implementation contract extends
+this rule to callable private helpers. This includes
+bare `print`, `std::print`, `std::println`, `std::len` and `std::to_string` today.
+The registry is authoritative rather than a second hard-coded reservation list.
+
+Noncolliding user functions in `std` remain permitted. G12 implementation contract supersedes
+the original private-function exemption: private builtin collisions now fail. Unrelated names such as top-level `len` and
+`other::print` remain valid. Existing builtin calls and bare print calls retain
+their behavior.
+
+## Compatibility and alternatives
+
+This rejects previously accepted declarations. Rename a conflicting user
+function or place it under a noncolliding module. Reserving the entire `std`
+module was considered and declined in favor of the narrower change. Keeping
+silent builtin precedence for colliding declarations was also declined.
+Future additions to the builtin registry can introduce new exact collisions;
+review that compatibility impact with any stdlib expansion.
+
+Function values, private-function execution and module-local lookup are not
+introduced by this decision. Duplicate declarations within one inline module
+independently produce E3008 regardless of export visibility.
+<a id="0004-unresolved-type-annotations"></a>
+
+## Unresolved type annotations
+
+Status: Accepted and implemented. User directed continuation of recommended
+Option A on 2026-09-21.
+
+## Verified problem
+
+Before this decision, `fn identity(value: Strng) -> Strng { return value } fn main() {}` passed source
+checking with success and no JSON diagnostics. Unknown names become Type::Named
+without declaration resolution. The executable parser has no type/model/struct/
+enum/alias declarations yet, so none of those names can be resolved today.
+
+## Decision: Option A, reject unresolved annotations now
+
+Accept only Unit, Bool, Int, Float and String in executable source annotations
+until user-defined types are implemented. Report E3017 at every unknown
+parameter, return or local annotation, including unused/private/exported bodies.
+Validate declarations once rather than repeating errors at each call site; use
+Unknown only for recovery after reporting the error. Do not silently alias Text,
+Money or the builtin registry's internal Any marker to an implemented type.
+
+Preserve local inference, required parameter annotations, default Unit returns,
+numeric widening, parser syntax and compiler stage signatures. This is a temporary
+resolution boundary, not a permanent primitive-only language. Future declaration
+resolution can accept declared user types while retaining E3017 for unknown names.
+
+This rejects previously accepted named annotations. Correct typos to the intended
+implemented type. Project-directory checking remains a separate manifest/wiring
+scan; Fielddesk's proposed application types remain outside executable validation.
+
+Tests cover positive/negative annotations in all declaration contexts, source
+check/run/IR/JS rejection, JSON locations and existing execution behavior.
+E3017 diagnostics identify the exact type token for parsed source. AST values
+constructed without annotation spans fall back to parameter-name, function
+(return annotation), or let-statement spans.
+
+## Alternative: Keep placeholders until type declarations exist
+
+Keep accepting arbitrary annotation names as opaque Named types, with spelling
+and resolution explicitly unchecked. This avoids an immediate compatibility
+change but preserves misleading successful checks. A later declaration milestone
+must choose resolution and migration rules.
+
+## Approval boundary
+
+AGENTS.md says to document and pause before fundamental type-semantics or
+compatibility decisions. G08 implementation contract approved explicit parameters; G08 implementation contract approved
+builtin collisions. The user's subsequent continuation selects Option A for this
+separate policy.
+<a id="0012-compound-value-semantics"></a>
+
+## Array and record value semantics
+
+Status: Accepted and implemented (2026-10-09). The user approved Option A.
+
+## Release blocker
+
+Before this decision, the interpreter cloned compound values when loading a
+binding while generated JavaScript loaded an object reference. Consequently
+this accepted program printed `1` in the interpreter and `2` in JavaScript:
+
+```svr
+fn main() {
+    let original = [1]
+    let mut copy = original
+    copy[0] = 2
+    print(original[0])
+}
+```
+
+This mismatch motivated the decision. Both execution engines now copy compound
+values at binding and nested value reads; regressions cover function boundaries
+and compound equality.
+
+## Decision: Option A, compound values
+
+Arrays and records have value semantics. Binding, assignment, argument passing
+and return transfer a logical value snapshot. Mutating a mutable array binding
+does not change another binding or the caller's argument. `let mut` permits
+replacement and supported indexed writes, not shared mutable ownership.
+Implementations may optimize copies only when observable behavior is preserved.
+No references, borrowing, field mutation or resource-handle semantics are added.
+
+Array equality compares lengths and corresponding elements recursively. Record
+equality requires the same nominal declaration and equal corresponding fields;
+constructor field order does not affect equality. Equal layouts from different
+packages do not make records compatible. Primitive equality retains the existing
+numeric/Boolean/String/Unit rules, including existing Float behavior.
+
+The interpreter already supplies independent compound snapshots. Adjust both
+engines where required for equality and bring JavaScript copying into parity.
+Document behavior and test copies, nested values, function boundaries, mutation
+isolation, record constructor order and nominal identity in both engines.
+
+## Alternative B: shared compound references
+
+Choose shared identity and mutation for arrays/records and change the interpreter
+to match. This changes existing interpreted behavior and needs additional rules
+for aliasing, equality, immutable bindings and future concurrency before coding.
+
+## Approval and limits
+
+AGENTS.md requires: "Document and pause before fundamental syntax, memory-model,
+type-semantics or compatibility decisions." The user approved Option A before
+implementation. This does not select a general ownership model for sockets,
+files, asynchronous tasks or other future resources. Allocation/output limits
+remain a separate design and release gate.
+<a id="0041-retained-checked-evidence"></a>
+
+## Retain checked type and symbol evidence
 
 Status: **Implemented; G08 portable behavior and Linux qualification complete
 (2026-11-12).** Immutable checked ownership, types/uses/contexts, bounded IDE
@@ -518,7 +791,7 @@ and long qualified names. Release the snapshot on replacement/close.
 
 First implement an explicit `EvidenceLimits` API and a distinct evidence-collection
 failure, without selecting new ordinary CLI defaults or diagnostic codes in this
-ADR. Profile exact-limit/overflow/zero cases before proposing defaults. Existing
+design decision. Profile exact-limit/overflow/zero cases before proposing defaults. Existing
 frontend, AST, graph/interface and IR budgets remain in force independently.
 Do not describe any of these counters as total process-memory or CPU quotas.
 

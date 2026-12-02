@@ -1,7 +1,7 @@
 # Standalone executable capability and readiness matrix
 
 Updated 2026-10-23. This matrix concerns the accepted internal N1 executable
-proof and ADR 0027 public host-native builds, which embed checked Sovra IR and the Rust interpreter. `svr.exe` is
+proof and G18 implementation contract public host-native builds, which embed checked Sovra IR and the Rust interpreter. `svr.exe` is
 the developer toolchain; a produced application executable is a separate
 artifact. The application runs without launching Node, Rust or `svr`. Building
 it currently requires Cargo, a compatible host linker and either the repository
@@ -39,7 +39,7 @@ every possible input or every combination of language features.
 
 | Area | Status and next gate |
 | --- | --- |
-| Installed native build command | Implemented first slice: accepted ADR 0027 `build --emit exe --output PATH`, with installed acceptance tests and host-only output |
+| Installed native build command | Implemented first slice: accepted G18 implementation contract `build --emit exe --output PATH`, with installed acceptance tests and host-only output |
 | Compiler/runtime distribution | Partial: `svr.exe` installs with a version-matched runtime source snapshot; hashes, complete file list and version checked before offline linking |
 | Runtime isolation | Planned: separate build/runtime payload while preserving trusted Rust ownership and existing contracts |
 | Language tests | Implemented: `svr test` uses the Rust interpreter; native/JS test targets remain planned |
@@ -67,4 +67,4 @@ on these verified contracts; the future Nova system is not an executable feature
 The next release work is exact-artifact qualification, followed by the
 [clean Windows application test](NATIVE_TASK_MANAGER_VM_TEST.md)
 and [toolchain installation test](TOOLCHAIN_CLEAN_WINDOWS_TEST.md). Approval of
-ADR 0027 approves this first public CLI slice; later target/ABI policy needs review.
+G18 implementation contract approves this first public CLI slice; later target/ABI policy needs review.

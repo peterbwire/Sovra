@@ -1,6 +1,6 @@
 # `svr test --format json`
 
-Accepted ADR 0028 introduces a separate test report schema, without changing
+Accepted G05 implementation contract introduces a separate test report schema, without changing
 `svr check --format json`. Valid invocations emit one JSON object and a newline
 on stdout. Test print output is captured inside the report; runtime failures
 do not add a second stdout document. Usage errors return 2 on stderr.

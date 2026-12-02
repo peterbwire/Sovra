@@ -1,7 +1,7 @@
 # Reading and replacing text files
 
 Sovra programs can read bounded UTF-8 files and replace them with the approved
-ADR 0015 standard-library functions. Both return records so a missing file or
+G13 implementation contract standard-library functions. Both return records so a missing file or
 failed write can be handled in the program.
 
 ```svr
@@ -50,7 +50,7 @@ The interpreter and generated JavaScript receive the same source API. Run
 
 ## Rejecting stale updates
 
-Approved ADR 0034 adds conditional replacement for cooperating writers:
+Approved G13 implementation contract adds conditional replacement for cooperating writers:
 
 ```svr
 fn main() {

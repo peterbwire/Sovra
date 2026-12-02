@@ -55,7 +55,7 @@ the source harness ceiling.
 The source target also exercises checked AST admission (256 nodes) and IR
 emission (512 instructions/4 KiB string payload), checking fail-closed behavior
 and source ranges without executing any resulting program. These are harness
-choices; approved default source-unit quotas are defined in ADR 0037.
+choices; approved default source-unit quotas are defined in G12 implementation contract.
 
 On a crash or timeout, retain the exact toolchain, command, seed and artifact.
 Minimize it locally, for example:

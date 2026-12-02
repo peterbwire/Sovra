@@ -1486,7 +1486,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 - This is the standalone API part of slice 4, not full G08 completion or default
   caller promotion. Normal CLI/test/native/package lowering still uses legacy
   entry points. Next add import-aware checked snapshots and package shared-budget
-  integration, preserving imported alias/record provenance and ADR 0038 limits;
+  integration, preserving imported alias/record provenance and G12 implementation contract limits;
   production evidence defaults and overhead qualification remain pending.
   No Task Manager features, Windows qualification or external push changed.
 
@@ -1642,7 +1642,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   zero failures/ignored; one compile-fail doctest passes. Strict locked Clippy
   across all targets/features, formatting, documentation targets (148 files/311
   links) and diff checks pass. Full-suite log: /tmp/sovra-g08-snapshot-tests.log.
-- ADR 0041/architecture/task board now mark slice 1 implemented, G08 partial.
+- G08 implementation contract/architecture/task board now mark slice 1 implemented, G08 partial.
   Inferred type/use/coercion records and IDE/lowering/package consumer migration
   remain pending. Next slice records semantic facts during existing checking;
   no new language semantics, Task Manager behavior or external push introduced.
@@ -1653,7 +1653,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   standalone CLI symbol rendering and lexical IDE collection. Current
   TypedProgram publicly owns a mutable AST; adding authoritative cached facts
   directly to that wrapper would permit stale evidence after caller mutation.
-- Added proposed ADR 0041 recommending an additive private immutable CheckedUnit,
+- Added proposed G08 implementation contract recommending an additive private immutable CheckedUnit,
   snapshot-local structural node/declaration identities, interned checked types,
   resolved uses and explicit coercion edges. Preserve public legacy APIs and
   existing semantic outcomes; do not declare a full typed AST/HIR implemented.
@@ -1847,7 +1847,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   type/symbol facts and structured project/multi-file compilation; useful data/
   error/resource APIs and reproducible packages; real server/browser/mobile and
   other desktop hosts; measured performance, sustained quality and stable releases.
-  Existing milestones/semantics/ADRs and release approval rules are unchanged.
+  Existing milestones/semantics/design decisions and release approval rules are unchanged.
 - Improved CONTRIBUTING with a reproducible checkout/smoke path, targeted test
   guidance and task-board links; added a concise local PR template. Corrected
   stale reserved-command/CI guidance, editor/native-UI status and package roadmap
@@ -2164,7 +2164,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 
 ## 2026-11-11: Enable approved primary project scanner defaults
 
-- User approved ADR 0040 defaults. Ordinary check_project now enforces
+- User approved G07 implementation contract defaults. Ordinary check_project now enforces
   16 MiB/source, 64 MiB cumulative source bytes, 4,096 source paths, 4,096
   scheduled directories (including root) and 100,000 yielded directory entries.
   Explicit check_project_with_scan_limits callers retain their own allowances.
@@ -2178,7 +2178,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   two mutation, seven frontend-limit, eight lowering-limit, twelve package-limit,
   nine primary-scan-limit and one example). Cargo check/build, root/fuzz formatting,
   strict root/fuzz all-target Clippy and diff checks passed.
-- Updated accepted ADR, specification, JSON/security references and changelog.
+- Updated accepted design decision, specification, JSON/security references and changelog.
   Work remains local on compiler/interface-string-budgets; PR #2 and Task
   Manager/UI are unchanged. These are primary-scan input allowances, not optional
   service/body-read quotas or complete diagnostic/metadata/CPU/memory bounds.
@@ -2206,7 +2206,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   two mutation, seven frontend-limit, eight lowering-limit, twelve package-limit,
   six primary-scan-limit and one example). Cargo check/build, root/fuzz formatting,
   strict root/fuzz all-target Clippy and diff checks passed.
-- ADR 0040 proposes primary-scan defaults of 16 MiB/source, 64 MiB total source,
+- G07 implementation contract proposes primary-scan defaults of 16 MiB/source, 64 MiB total source,
   4,096 source paths, 4,096 scheduled directories and 100,000 yielded entries.
   Default activation awaits the compatibility decision required by AGENTS.md.
   Updated specification, JSON/security notes and changelog. Work remains local
@@ -2474,7 +2474,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 
 ## 2026-11-10: Enable approved interface string materialization default
 
-- User approved ADR 0039's 128 MiB cumulative graph allowance. Ordinary package
+- User approved G12 implementation contract's 128 MiB cumulative graph allowance. Ordinary package
   compilation, source-limit, graph-limit and compilation-limit APIs now retain
   this default; executable package check/run/build/test share it. The explicit
   interface byte API continues honoring the caller's selected allowance.
@@ -2488,7 +2488,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   mutation, seven frontend-limit, five lowering-limit, ten package-limit and
   one example). Cargo check/build, root/fuzz formatting, strict root/fuzz
   all-target Clippy and diff checks passed.
-- Updated accepted ADR, specification, JSON/security references, local-package
+- Updated accepted design decision, specification, JSON/security references, local-package
   course and changelog. Task Manager/UI unchanged. This work remains local on
   compiler/interface-string-budgets; PR #2 is unchanged. Component exclusions
   remain documented. Next compiler hardening: repeated type-resolution work and
@@ -2517,7 +2517,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   Cargo check/build, root formatting, strict root/fuzz all-target Clippy and
   diff checks passed. Profiles without execution measured 464 interface bytes
   for the local-package app and 117 for its utilities package.
-- ADR 0039 proposes a 128 MiB graph default, pending the compatibility decision
+- G12 implementation contract proposes a 128 MiB graph default, pending the compatibility decision
   required by AGENTS.md. Ordinary package byte acceptance remains unchanged.
   Specification, JSON/security references and changelog describe the opt-in API
   and exclusions: semantic AST copies, lookup/target maps, type-resolution and
@@ -2528,7 +2528,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 
 ## 2026-11-10: Enable approved cumulative package compilation defaults
 
-- User approved ADR 0038 graph ceilings: 1,000,000 source AST nodes, 250,000
+- User approved G12 implementation contract graph ceilings: 1,000,000 source AST nodes, 250,000
   interface metadata nodes, 4,000,000 linked IR instructions and 256 MiB retained
   linked IR strings. Ordinary package compile, source-limit and graph-limit APIs
   now apply these quotas; package check/run/build/test inherit the same compiler.
@@ -2542,7 +2542,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   mutation, seven frontend-limit, five lowering-limit, seven package-limit and
   one example). Cargo check/build, root/fuzz formatting, strict root/fuzz
   all-target Clippy and diff checks passed.
-- Updated accepted ADR, specification, diagnostic/security references and
+- Updated accepted design decision, specification, diagnostic/security references and
   changelog. Task Manager/UI unchanged; changes remain local. Component quotas
   still exclude interface string bytes, initial parsing allocations, repeated
   semantic work, helper/temporary storage and backend output. Next compiler work:
@@ -2569,7 +2569,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   on the shared emitter completed 41,802 runs in 16 seconds without a reported
   failure; retained log/hash: target/fuzz-evidence/package-emitter-source.*.
 - Profiled the two reviewed local-package examples without executing source;
-  exact counts and limits are documented in ADR 0038. Proposed graph defaults:
+  exact counts and limits are documented in G12 implementation contract. Proposed graph defaults:
   1,000,000 AST nodes, 250,000 interface nodes, 4,000,000 IR instructions and
   256 MiB linked IR strings. Existing package default acceptance is unchanged
   pending the compatibility decision required by AGENTS.md.
@@ -2580,7 +2580,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 
 ## 2026-11-10: Enable approved standalone AST and IR defaults
 
-- User approved ADR 0037 defaults: 250,000 AST nodes, 1,000,000 retained IR
+- User approved G12 implementation contract defaults: 250,000 AST nodes, 1,000,000 retained IR
   instructions and 64 MiB retained IR string payload per standalone source unit.
   SemanticAnalyzer::analyze now admits syntax before semantic cloning; checked
   ir::lower_program, standalone run/build and source test compilation additionally
@@ -2595,7 +2595,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   two mutation, seven frontend-limit, five lowering-limit and one example).
   Cargo check/build, root/fuzz formatting, strict root/fuzz all-target Clippy
   and diff checks passed. No Task Manager/UI changes.
-- Updated accepted ADR, specification, JSON/security references, fuzz guide and
+- Updated accepted design decision, specification, JSON/security references, fuzz guide and
   changelog. Limits remain component quotas rather than complete memory/CPU
   bounds. Next compiler work: cumulative package admission/linking accounting.
 
@@ -2615,7 +2615,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   passed. Source fuzzing exercised bounded admission/lowering for 51,143 runs in
   16 seconds without a reported failure; log and binary hash are retained in
   target/fuzz-evidence/admission-ir-source.*.
-- ADR 0037 proposes per-source-unit defaults of 250,000 AST nodes, 1,000,000 IR
+- G12 implementation contract proposes per-source-unit defaults of 250,000 AST nodes, 1,000,000 IR
   instructions and 64 MiB retained IR string bytes. Default adoption awaits the
   compatibility decision required by AGENTS.md. Package cumulative/linker quotas,
   parser allocation, temporary/helper storage and repeated semantic work remain
@@ -2649,7 +2649,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   long-name seed and 16 KiB maximum input completed 89,420 runs in 16 seconds
   without a reported failure. Log and binary SHA-256 are retained in
   target/fuzz-evidence/bounded-message-source.*.
-- Updated specification, JSON/security references, ADR notes, fuzz guide and
+- Updated specification, JSON/security references, design decision notes, fuzz guide and
   changelog. This hardens presentation/storage for invalid-input diagnostics,
   not valid-source acceptance. It excludes transient format allocations, owning
   file strings, JSON escaping, runtime output and unrelated raw emitters; it is
@@ -2685,7 +2685,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   strict all-target/all-feature Clippy and diff checks pass. AddressSanitizer
   source fuzzing with seed 4 completed 119,703 runs in 16 seconds without a
   reported failure; log and binary SHA-256 are retained under target/fuzz-evidence/.
-- Updated specification, JSON/security guidance, ADR status notes and changelog.
+- Updated specification, JSON/security guidance, design decision status notes and changelog.
   Message bytes, valid-input semantic/IR expansion and complete CPU/memory quotas
   remain open; this is not an execution sandbox or security certification.
 - Next: bound retained diagnostic message bytes, then design measured semantic/IR
@@ -2693,7 +2693,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 
 ## 2026-11-10: Enable approved manifest and dependency-edge defaults
 
-- User explicitly approved ADR 0036 defaults: 1 MiB per manifest, 8 MiB total
+- User explicitly approved G12 implementation contract defaults: 1 MiB per manifest, 8 MiB total
   canonical manifest bytes and 8,192 dependency alias edges. Added public
   PackageGraphLimits::DEFAULT and applied it through normal resolve/compile
   paths, including source-limit compilation and package language tests.
@@ -2715,7 +2715,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   Cargo check/build, formatting, strict all-target/all-feature Clippy and diff
   whitespace checks pass. Other-host/MSRV and broad performance qualification
   were not performed in this slice.
-- Updated ADRs 0035/0036, spec, JSON/security references, package course and
+- Updated design decisions 0035/0036, spec, JSON/security references, package course and
   changelog. These newly enforced compatibility ceilings are approved and
   implemented; no further gate applies to their scope. Graph totals count
   canonical input bytes, not every repeated OS read across a CLI invocation.
@@ -2744,7 +2744,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   two mutation, seven frontend-limit and one example tests), none ignored.
   Formatting, cargo check, strict all-target/all-feature Clippy and diff checks
   pass. The existing actual 64 MiB package command regression remains green.
-- ADR 0036 proposes 1 MiB per manifest, 8 MiB aggregate canonical manifest bytes
+- G12 implementation contract proposes 1 MiB per manifest, 8 MiB aggregate canonical manifest bytes
   and 8,192 alias edges. Default adoption must include the initial classifier's
   root read; its per-file cap would also cover scanner-only project manifests.
   Advisory example measurement found 121/69-byte manifests, 190 total, one edge;
@@ -2775,7 +2775,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   Formatting, cargo build, strict all-target/all-feature Clippy and diff checks
   pass. The aggregate command fixture completes in about 30 seconds in this debug
   environment; it is boundary evidence, not a general performance guarantee.
-- Updated ADR 0035, language specification, JSON/security references, package
+- Updated G07 implementation contract, language specification, JSON/security references, package
   course and changelog. Both per-file and aggregate policy decisions are now
   approved and implemented; no further gate applies to those scopes.
 - Remaining resource work: bound manifests/graph edges and semantic/IR expansion,
@@ -2805,7 +2805,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 - Validation on Linux/Rust 1.99.1: all 499 tests pass (427 library, 62 CLI,
   two mutation, seven frontend-limit and one example tests), none ignored.
   Formatting, cargo check, strict all-target/all-feature Clippy and diff checks
-  pass. Updated spec/security guidance, ADR 0035 and changelog. No application,
+  pass. Updated spec/security guidance, G07 implementation contract and changelog. No application,
   UI, native runtime behavior or deployment changed.
 - Default-policy approval for the proposed 64 MiB aggregate ceiling is pending,
   as required by the repository's compatibility-decision rule. The opt-in
@@ -2817,7 +2817,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 ## 2026-11-10: Enable approved frontend defaults and bounded executable-source reads
 
 - User explicitly approved the proposed 16 MiB/source, 1,000,000 non-EOF token
-  and 256 lexer/parser diagnostic ceilings. Marked ADR 0035 accepted for that
+  and 256 lexer/parser diagnostic ceilings. Marked G07 implementation contract accepted for that
   per-file scope; the separate 64 MiB aggregate proposal remains unimplemented.
 - Normal lexer/parser APIs now use FrontendLimits::DEFAULT. Caller-selected APIs
   remain available for trusted Rust consumers. Public token parsing enforces
@@ -2840,7 +2840,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   checks pass; all 185 depth probes and 24 isolated security checks pass.
   A seed-3 AddressSanitizer source campaign completed 124,440 runs in 16 seconds
   without a reported failure; log retained under target/fuzz-evidence/.
-- Updated specification, JSON/security guidance, ADR, fuzz guide and changelog.
+- Updated specification, JSON/security guidance, design decision, fuzz guide and changelog.
   This changes acceptance for oversized inputs, as approved. Aggregate package
   sources, manifest/edge counts, semantic/IR quotas, scanner-only project reads
   and full CPU/memory isolation remain outside this slice. No other-host/MSRV
@@ -2869,7 +2869,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   pass. All 185 depth probes and 24 isolated security checks pass. A seed-2
   AddressSanitizer campaign completed 138,884 source runs in 16 seconds without
   a reported failure; log retained at target/fuzz-evidence/frontend-limits-source.log.
-- ADR 0035 documents the implemented opt-in mechanism and a concrete proposed
+- G07 implementation contract documents the implemented opt-in mechanism and a concrete proposed
   default policy: 16 MiB/source, 1,000,000 non-EOF tokens and 256 frontend
   diagnostics, followed by bounded reads and 64 MiB aggregate package source.
   These are proposed ceilings, not a complete process-memory/CPU guarantee.
@@ -2965,7 +2965,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   Node subprocess probes initially hit sandbox EPERM; the same probes passed
   through approved execution outside the sandbox. No Windows/MSRV result claimed.
 - Added compiler security threat model and review requirements, linked from the
-  existing security policy, and synchronized specification/course/ADR/changelog.
+  existing security policy, and synchronized specification/course/design decision/changelog.
   Recorded open total-work budgets, sustained fuzzing, native-build trust and
   runtime isolation work. Current run/test are not sandboxes, payload hashes are
   not signatures, and this fix does not establish "most secure" status.
@@ -3169,7 +3169,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   Compiler SHA-256:
   `d1fed32f067c317958065f4fb41da3eed28ac005a49486fb3c99d47513581b6d`.
   Local evidence: `target/toolchain/stdin-unicode-release-v1.qualification.json`.
-- Updated spec, ADR 0014 clarification, course/status/handoff and changelog.
+- Updated spec, G13 implementation contract clarification, course/status/handoff and changelog.
   The prior conditional-write archive is historical and lacks this JS fix.
   Desktop v11 is unchanged: its native Rust stdin decoder was already correct;
   no new GUI interaction run is claimed. Exact-commit hosted/MSVC and clean-VM
@@ -3251,7 +3251,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 
 ## 2026-10-23: Implement approved cooperative conditional text replacement
 
-- The user approved ADR 0034's additive API and fail-closed recovery policy.
+- The user approved G13 implementation contract's additive API and fail-closed recovery policy.
   Added `std::write_text_if(path, expected_exists, expected_text, replacement)`
   returning the existing nominal `std::TextWrite`. Registry, semantic checks,
   IR call handling, process/test hosts and generated JavaScript agree. Existing
@@ -3301,7 +3301,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   This is a local debug-compiler verification package with matching runtime
   source, not optimized release or clean-machine qualification.
 - Added conditional tests to the existing host-platform CI matrix and synchronized
-  spec/course/ADR, capability/status/handoff docs, samples and changelog. Local
+  spec/course/design decision, capability/status/handoff docs, samples and changelog. Local
   Windows runs do not claim hosted Linux/macOS/MSVC or clean-VM qualification.
 - Remaining: older apps, external editors, unconditional writes, hostile path
   mutation and multi-file transactions remain outside coordination. Cancellation
@@ -3312,7 +3312,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 ## 2026-10-23: Reproduce cross-engine stale writes and prepare coordination decision
 
 - Inspected Task Manager interactive/direct/UI save paths, Node execution host,
-  Rust bounded replacement and existing file-I/O ADRs. Whole-file replacement
+  Rust bounded replacement and existing file-I/O design decisions. Whole-file replacement
   does not serialize read/modify/write operations. The interactive pre-save
   recheck also leaves a check/write window. Existing single-writer guarantees
   are preserved; this is a missing capability, not a violated API promise.
@@ -3325,7 +3325,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   and writes labelled observation evidence with compiler/source hashes at
   `target/text-write-conflict/observation.json`. It is not a green concurrency
   test or a new application and has not been added as a release gate in CI.
-- Added proposed ADR 0034 for additive `std::write_text_if`, retaining existing
+- Added proposed G13 implementation contract for additive `std::write_text_if`, retaining existing
   unconditional replacement behavior. It specifies cooperative cross-engine
   serialization, conflict/busy results, path/size limits, Task Manager migration
   and deterministic future acceptance gates. The proposed create-new marker
@@ -3581,7 +3581,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
   `SVR-UI-1`/`SVR-UI-2` streams and directly invokes actual Sovra execution.
   The host contains no Task Manager storage rules or task commands. Existing
   IDs, state paths, node/stream limits, timeout and serial event behavior remain.
-  ADR 0033 records this private implementation direction without publishing a UI
+  G04 implementation contract records this private implementation direction without publishing a UI
   ABI or changing language semantics, runtime contracts or compiler targets.
 - Added opt-in `-CompiledHost` packaging and validation. These packages contain
   no PowerShell runtime scripts; `Sovra UI.exe` owns the window itself. The
@@ -3768,7 +3768,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 - Next: collect MSVC execution on a host with its C++ linker available, hosted
   artifact evidence and clean-VM qualification. GNU success does not clear those gates.
 
-## 2026-10-21: Implement approved ADR 0032 source formatter
+## 2026-10-21: Implement approved G10 implementation contract source formatter
 
 - User approved stdout/check/write command, style, first-slice scope, resource
   limits and write contract. Added a private Rust formatter without changing
@@ -3824,7 +3824,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 - Inspected reserved fmt handling, lexer comment/whitespace removal, executable
   grammar and separate package-import path. AST-only regeneration cannot preserve
   comments or all original token spelling; no compiler API replacement is proposed.
-- Added ADR 0032 with exact stdout/check/write modes, fixed style, limited standalone
+- Added G10 implementation contract with exact stdout/check/write modes, fixed style, limited standalone
   scope, resource limits, comment/token/AST/idempotence gates and reviewed write
   behavior. Imports/application syntax remain explicitly unsupported in this first
   proposal. Concurrent replacement is a best-effort guard, not a locking promise.
@@ -3835,7 +3835,7 @@ No current full-suite qualification is claimed. Changes remain local/unpushed.
 
 ## 2026-10-20: Implement approved toolchain doctor
 
-- User approved ADR 0031. Added doctor command/options, target-specific required
+- User approved G05 implementation contract. Added doctor command/options, target-specific required
   checks, human and schema-1 JSON reports, fixed check ordering and exit codes
   0/1/2. Captured in-memory parse/check/lower/interpreter self-test exercises
   ordinary language features; no application-specific behavior was introduced.
@@ -3894,7 +3894,7 @@ outstanding; current checks establish local Windows behavior only.
 - Inspected CLI command registration/help, native runtime discovery/validation,
   installer integrity checks and installed/restricted-PATH acceptance scripts.
   Existing mechanisms remain implemented; doctor is not registered or implemented.
-- Added ADR 0031 with a concrete read-only command, interpreter/js/exe/desktop
+- Added G05 implementation contract with a concrete read-only command, interpreter/js/exe/desktop
   requirements, explicit unknown-linker evidence, bounded probes, JSON schema,
   exit codes and validation milestones. Missing optional tools must not break
   interpreter use. Finding prerequisites does not certify linking or deployment.
@@ -4039,7 +4039,7 @@ outstanding; current checks establish local Windows behavior only.
 ## 2026-10-20: Add opt-in Sovra-owned grouped desktop layouts
 
 - Preserved ui-view/SVR-UI-1 output and added private ui-layout-view/SVR-UI-2
-  under ADR 0030. Desktop profiles explicitly opt in. No compiler syntax,
+  under G04 implementation contract. Desktop profiles explicitly opt in. No compiler syntax,
   type semantics, public UI ABI or old browser command behavior changed.
 - Sovra now emits Task Manager's input/task-list cards and one horizontal row
   per task. The generic host maps bounded groups to native stacks, wrapping
@@ -4116,7 +4116,7 @@ outstanding; current checks establish local Windows behavior only.
 - Next: component grouping/layout and nonblocking host operations, with explicit
   review before expanding the private protocol into a public UI contract.
 
-## 2026-10-14: Implement approved language testing (ADR 0028)
+## 2026-10-14: Implement approved language testing (G05 implementation contract)
 
 - Implemented `svr test [--format human|json] SOURCE_OR_PACKAGE`: full preflight,
   root parameterless Unit discovery, sequential fresh frames/status, captured
@@ -4146,7 +4146,7 @@ outstanding; current checks establish local Windows behavior only.
 - Added source-driven regressions for original main/helper preservation, qualified
   function calls, exit-status isolation, unknown functions and parameter rejection.
 - Validation: 370 unit tests, 48 CLI tests, one example test and strict Clippy
-  passed. Prepared ADR 0028 for the public language test command; discovery,
+  passed. Prepared G05 implementation contract for the public language test command; discovery,
   signatures, effects, exit categories and human/JSON output await user approval.
   `svr test` remains reserved until that decision is accepted and implemented.
 
@@ -4207,7 +4207,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-14: Implement approved public native executable builds
 
-- Recorded user approval of ADR 0027 and implemented
+- Recorded user approval of G18 implementation contract and implemented
   `svr build --emit exe --output PATH SOURCE_OR_PACKAGE`. Native builds require
   explicit output and preserve existing IR/JS stdout behavior. Windows output
   requires `.exe`; usage errors return 2 and compilation/linking failures 1.
@@ -4249,11 +4249,11 @@ outstanding; current checks establish local Windows behavior only.
   toolchain ZIP containing the debug compiler installed and passed its existing
   restricted-PATH template/local-package/Task Manager checks. This does not
   qualify an optimized release artifact or a clean Windows VM.
-- Prepared proposed ADR 0027 for public native-build syntax, required output,
+- Prepared proposed G18 implementation contract for public native-build syntax, required output,
   no-overwrite publication, payload discovery and host-only target scope.
   Public implementation awaits the AGENTS.md compatibility approval; internal
-  payload work uses accepted ADR 0025 and changes no language semantics.
-- Next: approve ADR 0027, implement the installed native command with failure
+  payload work uses accepted G18 implementation contract and changes no language semantics.
+- Next: approve G18 implementation contract, implement the installed native command with failure
   isolation tests, then qualify exact release artifacts on supported hosts.
 
 ## 2026-10-14: Cover the complete current builtin registry in native execution
@@ -4443,7 +4443,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-13: Implement project creation in the compiler toolchain
 
-- Implemented the approved ADR 0026 contract in Rust: `svr new <path>` embeds
+- Implemented the approved G05 implementation contract contract in Rust: `svr new <path>` embeds
   the console template, validates the project name, and refuses existing paths.
   The packaged PowerShell creator now delegates to this command.
 - Added CLI and unit coverage and updated the package-contained self-test to
@@ -4457,7 +4457,7 @@ outstanding; current checks establish local Windows behavior only.
   inspection requires elevation. Added a clean-image artifact procedure with
   checksum, install, fresh-shell self-test and evidence requirements, without
   claiming the test has run.
-- Drafted ADR 0026 with a concrete public `svr new <path>` contract based on
+- Drafted G05 implementation contract with a concrete public `svr new <path>` contract based on
   the working PowerShell creator. Implementation is intentionally paused under
   AGENTS.md's public compatibility-decision rule; `svr init` remains planned.
 
@@ -4503,10 +4503,10 @@ outstanding; current checks establish local Windows behavior only.
   checks/runs the bundled local dependency example and owns the template's
   manifest/overwrite checks; the CI-only child keeps the independent Task
   Manager check without duplicating template behavior.
-- Updated roadmap and version-one gates to reflect approved ADR 0025 and the
+- Updated roadmap and version-one gates to reflect approved G18 implementation contract and the
   current installer proof. Four development-doc links still point to source or
   dogfood files outside the binary toolchain; the package README says so.
-  No tracked application or historical ADR was safely obsolete, so none was
+  No tracked application or historical design decision was safely obsolete, so none was
   deleted. Rebuilt ZIP and reran installer acceptance locally.
 
 ## 2026-10-13: Package-contained Windows installation self-test
@@ -4571,7 +4571,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-12: First standalone Task Manager executable proof
 
-- User approved ADR 0025's N1 direction. Added a private, versioned and
+- User approved G18 implementation contract's N1 direction. Added a private, versioned and
   bounded IR image codec, plus an internal Cargo example that compiles checked
   source or local packages and links an executable with the existing Rust
   `ProcessHost`. No public CLI or language semantics changed.
@@ -4591,7 +4591,7 @@ outstanding; current checks establish local Windows behavior only.
   The current `svr` executable is native, but an installed Task Manager still
   needs `svr`; its browser GUI also needs Node. No standalone application
   emitter or native UI host exists.
-- Added `docs/architecture/NODE_FREE_APPLICATIONS.md` and proposed ADR 0025.
+- Added `docs/architecture/NODE_FREE_APPLICATIONS.md` and proposed G18 implementation contract.
   The recommended first proof compiles checked IR into a standalone Windows
   executable linked with the existing Rust runtime. This is a native artifact
   containing an interpreter, not direct native code generation. Cranelift,
@@ -4658,7 +4658,7 @@ outstanding; current checks establish local Windows behavior only.
   whitespace checks passed. CI is configured to run this runner on Linux,
   Windows and macOS; hosted results for this revision remain unobserved.
 - Remaining scope: trusted-workspace races and host-owned directory listing
-  remain documented. ADR 0024 still gates general directory/move/delete APIs.
+  remain documented. G13 implementation contract still gates general directory/move/delete APIs.
 
 ## 2026-10-12: Clarify file dogfood applications and Package Consumer status
 
@@ -4681,7 +4681,7 @@ outstanding; current checks establish local Windows behavior only.
   writers, so the trusted-workspace limitation remains explicit.
 - Validation: source checking and debug/optimized browser tests passed in both
   engines; private UI prototype, Node syntax and whitespace checks passed. No public
-  filesystem API, syntax or semantics changed; ADR 0024 remains proposed.
+  filesystem API, syntax or semantics changed; G13 implementation contract remains proposed.
 
 ## 2026-10-12: Show empty File Manager previews
 
@@ -4704,7 +4704,7 @@ outstanding; current checks establish local Windows behavior only.
   generated JavaScript modes, including the old snapshot mapping behavior.
 - Validation: File Manager browser test passed in both engines, and the source
   passed `svr check`. The host still materializes and sorts the full directory;
-  directory enumeration and move/delete remain outside Sovra pending ADR 0024.
+  directory enumeration and move/delete remain outside Sovra pending G13 implementation contract.
 
 ## 2026-10-12: Move File Manager controls into Sovra
 
@@ -4718,7 +4718,7 @@ outstanding; current checks establish local Windows behavior only.
   this alongside cross-engine Preview/Copy behavior and malformed requests.
 - Local browser tests, Sovra source checking and Node syntax checks pass.
   The private protocol still lacks navigation and a public lifecycle contract;
-  ADRs 0023 and 0024 remain proposed.
+  design decisions 0023 and 0024 remain proposed.
 
 ## 2026-10-12: Local File Manager browser foundation
 
@@ -4738,7 +4738,7 @@ outstanding; current checks establish local Windows behavior only.
   escaping, invalid UTF-8, oversized previews, path checks and CSRF token.
   CI runs the test. No compiler syntax or semantics changed.
 - Directory enumeration and file lifecycle operations remain host-side or
-  unavailable. ADR 0024 proposes the general Sovra API decisions needed for
+  unavailable. G13 implementation contract proposes the general Sovra API decisions needed for
   full browsing, move and delete. Next: review those contracts, then extend
   the File Manager through the same cross-engine dogfood process.
 
@@ -4756,7 +4756,7 @@ outstanding; current checks establish local Windows behavior only.
   unchanged.
 - No compiler semantics or public UI contract changed. The `/ui` prototype is
   still bounded to 64 KiB and 256 nodes; exact candidate qualification and
-  ADR 0023 public API review remain next.
+  G04 implementation contract public API review remain next.
 
 ## 2026-10-12: First Sovra-owned UI component and Task Manager route
 
@@ -4773,7 +4773,7 @@ outstanding; current checks establish local Windows behavior only.
   exercise their view/event output. Source-package checks require the fixture
   and renderer. The existing `/` interface and CLI remain available. The private
   UI route is bounded to 64 KiB and 256 nodes and has no add/delete controls.
-  Public component/protocol decisions remain proposed in ADR 0023.
+  Public component/protocol decisions remain proposed in G04 implementation contract.
 - Next: qualify the candidate archive on hosted platforms, then expand generic
   nodes and move Task Manager add/delete and notices into Sovra views/events.
 
@@ -4781,7 +4781,7 @@ outstanding; current checks establish local Windows behavior only.
 
 - Inspected the compiler's typed subset, Node-oriented JavaScript backend,
   executable package imports, interpreter and Task Manager browser bridge.
-- Added `docs/architecture/SOVRA_UI.md` and proposed ADR 0023. The plan keeps
+- Added `docs/architecture/SOVRA_UI.md` and proposed G04 implementation contract. The plan keeps
   Sovra responsible for component views, events and domain rules, with renderer
   and platform capabilities behind a versioned host boundary. It names a
   private Task Manager web prototype and conformance tests before a public API.
@@ -4906,7 +4906,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-11: Implement approved terminal-safe Task Manager output
 
-- Implemented approved ADR 0022's general `std::escape_terminal` function in
+- Implemented approved G13 implementation contract's general `std::escape_terminal` function in
   semantic checking, interpreter execution, and generated JavaScript. It renders
   C0, DEL and C1 controls as printable `\u{XXXX}` text and preserves other text.
 - Reproduced raw ESC output with a persistence regression before the fix. The
@@ -4924,7 +4924,7 @@ outstanding; current checks establish local Windows behavior only.
 - Audited untrusted application output: a persisted title containing ESC is
   emitted verbatim by `list`, and user-supplied missing titles and unknown
   commands also reach output. The current interpreter reproduced the ESC case.
-- Drafted ADR 0022 for a general `std::escape_terminal` display function and a
+- Drafted G13 implementation contract for a general `std::escape_terminal` display function and a
   Task Manager policy that rejects new control-bearing titles while rendering
   older stored titles safely. This changes observable input/output behavior, so
   implementation is paused pending the AGENTS.md compatibility decision.
@@ -4963,7 +4963,7 @@ outstanding; current checks establish local Windows behavior only.
 - The shared persistence runner now checks Unix `0600` creation and narrowing
   after replacement under a `022` umask. Candidate archives and downloaded
   source packages both use this runner, so hosted Linux/macOS jobs can verify
-  ADR 0021 against the actual distribution artifacts.
+  G13 implementation contract against the actual distribution artifacts.
 - Local Windows validation passed with the poisoned ambient Cargo home: the
   existing `.crate` installed offline into the fresh home, and the installed
   binary passed the full interpreter/JavaScript persistence suite. The Unix
@@ -4973,7 +4973,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-09: Implement Unix owner-only text-file replacement
 
-- Accepted ADR 0021 after the user directed the next implementation step. The
+- Accepted G13 implementation contract after the user directed the next implementation step. The
   Rust interpreter now requests Unix `0600` mode for each exclusive temporary
   file; generated JavaScript requests the same mode from Node. Existing shared
   files narrow to owner-only mode on a successful replacement.
@@ -4994,10 +4994,10 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-09: Proposed private text-file creation policy
 
-- Audited ADR 0015's Rust and Node file replacements. Both currently create
+- Audited G13 implementation contract's Rust and Node file replacements. Both currently create
   their temporary file with the host-default mode, so a Unix `0600` task file
   can become `0644` under a `022` umask after a successful edit.
-- Drafted ADR 0021 with an explicit choice: make `std::write_text` create
+- Drafted G13 implementation contract with an explicit choice: make `std::write_text` create
   owner-only (`0600`) temporary files on Unix in both engines, including
   replacement of previously shared files, or retain the current behavior.
   Windows ACLs, symlink handling and multi-writer safety remain separate limits.
@@ -5074,14 +5074,14 @@ outstanding; current checks establish local Windows behavior only.
   the path and rejects any intervening creation, removal or byte change with
   status 1, leaving the external file intact. Regressions cover changes to an
   existing file and a fresh `list` after another process adds a task.
-- This is stale-session detection, not atomic multi-writer safety. ADR 0015 has
+- This is stale-session detection, not atomic multi-writer safety. G13 implementation contract has
   no lock or conditional replacement; two simultaneous processes can still
   pass the comparison and race at rename. Document a single-writer contract
   for v1; a stronger general file transaction API needs separate approval.
 - Audit also found that replacement uses new-file permissions and may replace a
   symlink path rather than its target. Task Manager guidance now asks for a
   regular path in a private directory. A cross-engine permission-preservation
-  contract needs a separate ADR before claiming stronger privacy behavior.
+  contract needs a separate design decision before claiming stronger privacy behavior.
 - Next: verify updated dogfood and persistence suites, then continue exact
   release-artifact and supported-host qualification.
 
@@ -5116,7 +5116,7 @@ outstanding; current checks establish local Windows behavior only.
 - Next: exercise the exact candidate archive from the final committed revision,
   then collect supported-host workflow evidence before publication.
 
-## 2026-10-09: Implemented ADR 0020 and restored Task Manager capacity
+## 2026-10-09: Implemented G13 implementation contract and restored Task Manager capacity
 
 - Following user approval, added pure `std::lines_unique(String) -> Bool` to
   the registered standard library, interpreter and JavaScript backend. Exact
@@ -5134,7 +5134,7 @@ outstanding; current checks establish local Windows behavior only.
 - Next: complete exact-artifact and supported-host release qualification,
   remaining compiler/runtime correctness gates and release documentation.
 
-## 2026-10-09: Task Manager capacity benchmark and ADR 0020 proposal
+## 2026-10-09: Task Manager capacity benchmark and G13 implementation contract proposal
 
 - Made the Task Manager's default no-argument behavior show usage and moved the
   deterministic rejected-operation transcript behind explicit `-- demo`.
@@ -5145,13 +5145,13 @@ outstanding; current checks establish local Windows behavior only.
   removed completed 1,000-task lists in under one second and 5,000-task lists
   in roughly 1.4–2.9 seconds. That copy is intentionally not shipped because
   it accepts duplicate IDs and titles.
-- ADR 0020 proposes general `std::lines_unique` for one-pass exact duplicate
+- G13 implementation contract proposes general `std::lines_unique` for one-pass exact duplicate
   detection, retaining the Task Manager's malformed-file contract. Approval
   is pending; no semantics or compiler code changed for this proposal.
 
 ## 2026-10-09: Approved process status and Task Manager input hardening
 
-- User approved ADR 0019. `std::set_exit_code(Int)` now selects a portable
+- User approved G13 implementation contract. `std::set_exit_code(Int)` now selects a portable
   eventual status in the range 0–125. The interpreter exposes an additive
   status-returning API, `svr run` returns it, and generated JavaScript uses
   Node's eventual process status. Output-only interpreter APIs are preserved.
@@ -5258,7 +5258,7 @@ outstanding; current checks establish local Windows behavior only.
   workflows now run this matrix against their built compiler.
 - A separate probe confirmed a Float text mismatch:
   `0.0 / (0.0 - 1.0)` prints `-0` in Rust and `0` in generated JavaScript.
-  User approved ADR 0018. Generated JavaScript now uses a shared formatter for
+  User approved G13 implementation contract. Generated JavaScript now uses a shared formatter for
   print, `std::to_string` and nested array/record output: signed zero,
   non-finite spellings and expanded shortest decimal notation match Rust.
 - Validation: 20 hand-reviewed cases and a deterministic 131-value finite
@@ -5273,7 +5273,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-09: Approved task return contracts
 
-- User continued after the concrete ADR 0017 approval request; the recommended
+- User continued after the concrete G11 implementation contract approval request; the recommended
   rule is accepted. Unannotated M12 tasks now return Unit. Explicit non-Unit
   tasks require compatible returns on all supported paths; ordinary functions
   and service operations retain their existing contracts.
@@ -5289,7 +5289,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-09: Bounded integer text parsing
 
-- Audited ADR 0016 integer parsing with a 1 MiB decimal input. Both engines
+- Audited G13 implementation contract integer parsing with a 1 MiB decimal input. Both engines
   returned the correct failure result before the change, but generated
   JavaScript constructed an unnecessary large `BigInt` before discovering that
   the value could not fit in signed 64-bit `Int`.
@@ -5358,7 +5358,7 @@ outstanding; current checks establish local Windows behavior only.
 ## 2026-10-09: File Processor text transformation
 
 - Added a `select SOURCE DESTINATION DELIMITER` command to the dogfood File
-  Processor using approved ADR 0015/0016 operations. It extracts each line's
+  Processor using approved G13 implementation contract/0016 operations. It extracts each line's
   first column, validates all lines before replacement, and preserves the final
   newline. Empty delimiters, malformed rows, input above 1 MiB and more than
   10,000 lines return explicit errors without changing the destination.
@@ -5372,7 +5372,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-09: Text decoding and durable Task Manager slice
 
-- User approved ADR 0016. Added general, pure `std::split_once` and fallible
+- User approved G13 implementation contract. Added general, pure `std::split_once` and fallible
   `std::parse_int` with nominal result records, strict decimal grammar, signed
   bounds and interpreter/JavaScript parity. Semantic analysis and the M12
   application checker now recognize their types and fields.
@@ -5414,7 +5414,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-09: Approved compound value semantics
 
-- User approved ADR 0012 Option A. Arrays and records now transfer logical value
+- User approved G08 implementation contract Option A. Arrays and records now transfer logical value
   snapshots. Generated JavaScript copies nested arrays/records at binding,
   parameter and element/field reads, matching Rust interpreter values.
 - Both engines compare arrays recursively and records by nominal type and fields
@@ -5430,7 +5430,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-09: Approved bounded text-file I/O
 
-- User approved ADR 0015 Option A. Added `std::read_text` and
+- User approved G13 implementation contract Option A. Added `std::read_text` and
   `std::write_text`, public nominal `std::TextRead`/`std::TextWrite` results,
   recoverable error categories and a 16 MiB UTF-8 limit. The process host and
   generated Node.js use the same source API; file writes use a unique same-
@@ -5460,7 +5460,7 @@ outstanding; current checks establish local Windows behavior only.
   counted Unicode characters; the established `std::len` contract counts UTF-8
   bytes, so the application and transcript explicitly report bytes. No compiler
   behavior changed.
-- The later ADR 0015 implementation adds path-based copying; this entry records
+- The later G13 implementation contract implementation adds path-based copying; this entry records
   the preceding stream-only slice.
 
 ## 2026-10-09: Local-package consumer dogfood
@@ -5480,7 +5480,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-08: General CLI input and interactive dogfood
 
-- User approved ADR 0014 Stage 1. Added `svr run <source|package> -- args`,
+- User approved G13 implementation contract Stage 1. Added `svr run <source|package> -- args`,
   `std::arg_count`, `std::arg`, and `std::read_line() -> std::InputLine` with
   distinct EOF and empty-line states. The public nominal record has Bool `eof`
   and String `text` fields; source and application checkers validate field use.
@@ -5507,7 +5507,7 @@ outstanding; current checks establish local Windows behavior only.
 - A semantic test rejects invalid input-builtin arity and argument type. The CLI
   delimiter treats `--help` after `--` as program data.
 - Stage 2 file persistence is still proposed; dynamic storage and release gates
-  remain open. ADR 0015 now proposes a concrete file I/O and atomic-write
+  remain open. G13 implementation contract now proposes a concrete file I/O and atomic-write
   contract. Parsing helpers are also needed before durable task state can be
   claimed; expand dogfood into package and file workloads as capabilities land.
 
@@ -5580,7 +5580,7 @@ outstanding; current checks establish local Windows behavior only.
   and whitespace checks passed.
 - Unknown receiver types remain a partial validation boundary. Next: audit
   unresolved member receivers and their diagnostic/inspection coverage under
-  ADR 0009; runtime and library publication remain unfinished.
+  G11 implementation contract; runtime and library publication remain unfinished.
 
 ## 2026-10-08: Resolve explicit task return annotations
 
@@ -5868,7 +5868,7 @@ outstanding; current checks establish local Windows behavior only.
 - Remaining: named application interfaces and broader structured application
   syntax/type validation, runtime execution and publication infrastructure.
 
-## 2026-10-04: Exported cross-file application functions (ADR 0013)
+## 2026-10-04: Exported cross-file application functions (G11 implementation contract)
 
 - Validation: **275 library + 42 CLI = 317 passed**, no failures/skips, with
   required Windows CLI execution (`target/v1-function-imports-tests.log`). Strict
@@ -5902,14 +5902,14 @@ outstanding; current checks establish local Windows behavior only.
   and whitespace checks passed; strict all-target/all-feature Clippy passed.
 
 - Added E4134 for unresolved ordinary parameter annotations even when no call
-  reaches the function, applying accepted ADR 0009. Diagnostics retain the owning
+  reaches the function, applying accepted G11 implementation contract. Diagnostics retain the owning
   declaration range and are emitted once per unresolved parameter.
 - Added regression and CLI coverage for Text/Any annotations; scope-only project
   fixtures now use canonical String annotations so their original receiver and
   shadowing assertions continue to isolate those rules.
-- Reviewed ADR 0006/0009 before cross-file ordinary work. Their existing service
+- Reviewed G11 implementation contract/0009 before cross-file ordinary work. Their existing service
   and type import rules do not specify ordinary callable visibility/spelling.
-  Prepared ADR 0013 with exported module-qualified calls and requested approval
+  Prepared G11 implementation contract with exported module-qualified calls and requested approval
   under AGENTS.md; no imported-call syntax or visibility was silently selected.
 - Next: implement approved cross-file function import semantics after a decision;
   named application types and full execution remain unfinished.
@@ -6175,8 +6175,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-03: Module-scoped named types and iterative alias resolution
 
-- **Upgrade:** Added a dedicated type-scope resolution pass under accepted ADR
-  0009's declaring-module rule. It rewrites module-local type references in
+- **Upgrade:** Added a dedicated type-scope resolution pass under accepted G11 implementation contract's declaring-module rule. It rewrites module-local type references in
   signatures, record fields, aliases, local annotations and constructors before
   validation. The caller's parsed AST and source spans are preserved; the typed
   program retains qualified identities and resolved scalar alias targets.
@@ -6206,7 +6205,7 @@ outstanding; current checks establish local Windows behavior only.
   this does not add a new same-file visibility policy or exported alias syntax.
   Package consumers still require explicit record exports/direct imports.
   Full retained expression typing, application checking/runtime, native tests,
-  registry publication and ADR 0012 compound-value semantics remain unfinished.
+  registry publication and G08 implementation contract compound-value semantics remain unfinished.
 - **Next:** Build retained typed application/service declarations on the scoped
   type foundation and continue production correctness work. Version-one scope
   remains the full platform and third-party publishing, not this compiler slice.
@@ -6217,7 +6216,7 @@ outstanding; current checks establish local Windows behavior only.
   a public-AST regression accepted an over-depth expression in an else body.
   Inspection also found unchecked field/index chains, source block recursion
   and assignment targets in the semantic preflight.
-- **Fixed:** Applied accepted ADR 0007's existing limit to square brackets and
+- **Fixed:** Applied accepted G07 implementation contract's existing limit to square brackets and
   braces before recursive source parsing, and checked array/record/field/index
   node depth before wrapping children. Semantic preflight now uses a borrowed
   statement worklist for both branches and loops, checks targets and values,
@@ -6233,7 +6232,7 @@ outstanding; current checks establish local Windows behavior only.
 - **Limits/next:** This enforces the existing structural bound, not a total
   runtime/allocation budget or unrestricted public-AST destruction guarantee.
   Hosted platform/MSRV evidence and full application/library-publishing gates
-  remain open. Compound-copy/equality semantics still await ADR 0012 approval;
+  remain open. Compound-copy/equality semantics still await G08 implementation contract approval;
   further independent compiler correctness work can proceed meanwhile.
 
 ## 2026-10-03: Whole-array numeric conversion correctness
@@ -6254,7 +6253,7 @@ outstanding; current checks establish local Windows behavior only.
 - **Validation:** Strict CLI execution full suite: **233 library + 40 CLI = 273
   passed**, zero failures/skips (`target/v1-array-widening-tests.log`). Formatting,
   strict all-target/all-feature Clippy, doc stage (0 tests) and diff checks passed.
-- **Pending:** Requested explicit clarification whether “NEXT” approves ADR 0012
+- **Pending:** Requested explicit clarification whether “NEXT” approves G08 implementation contract
   option A. Its compound copy/equality decision remains unimplemented pending
   that answer; numeric widening implements existing compatibility rules only.
   Full application/platform publication gates remain open.
@@ -6276,7 +6275,7 @@ outstanding; current checks establish local Windows behavior only.
   Strict all-target/all-feature Clippy passed. Package regression was extended
   after that run and verified separately; formatting and doc checks also passed.
 - **New blocking decision:** An isolated copy/mutation probe printed `1` in the
-  interpreter and `2` in JavaScript. ADR 0012 proposes independent compound
+  interpreter and `2` in JavaScript. G08 implementation contract proposes independent compound
   values and nominal record/content equality; explicit approval requested under
   AGENTS.md's memory/type-semantics rule. This was not silently resolved by
   choosing either engine. Ordinary whole-array numeric conversions and broader
@@ -6288,7 +6287,7 @@ outstanding; current checks establish local Windows behavior only.
 
 ## 2026-10-03: Implemented approved exported-record package interfaces
 
-- **Decision:** User approved ADR 0011 option A: explicit `export struct`, qualified
+- **Decision:** User approved G12 implementation contract option A: explicit `export struct`, qualified
   consumer types/construction, private unexported records and nominal identity.
   Public fields are readable/constructible now; future explicit field visibility
   and encapsulation remain possible under a compatibility design.
@@ -6319,9 +6318,9 @@ outstanding; current checks establish local Windows behavior only.
 ## 2026-10-03: Proposed exported-record interface decision
 
 Before extending E4116 into usable package record interfaces, inspected accepted
-ADR 0009/0010 and the struct parser/AST. Nominal identity is approved, but record
+G11 implementation contract/0010 and the struct parser/AST. Nominal identity is approved, but record
 export syntax, qualified type spellings and consumer field visibility are not.
-Created ADR 0011 with a concrete recommended `export struct` rule, qualified
+Created G12 implementation contract with a concrete recommended `export struct` rule, qualified
 constructor/annotation examples, private-type leakage checks and acceptance tests.
 Alternative B permits opaque values accessed only through exported functions.
 No syntax or runtime changes were made, and no tests were rerun for this
@@ -6506,7 +6505,7 @@ semantic analysis and lowering before expanding collection behavior.
 
 ## 2026-09-28: Accepted local package graph foundation
 
-User approved continuation after the ADR 0010 A–C approval request. Recorded the
+User approved continuation after the G12 implementation contract A–C approval request. Recorded the
 decision and implemented `project::packages::resolve`: reuses strict manifest
 parsing with explicit dependency sections, canonical package/entry identities,
 manifest-relative dependency paths, ordered aliases, iterative traversal,
@@ -6541,13 +6540,13 @@ Added examples/library-foundations/main.svr and a course lesson using only curre
 mod/export syntax, private helpers, arithmetic and string composition. Its new
 CLI regression validates check, run, IR build, JS emission and actual Node output.
 No language feature, builtin, package manager command or dependency capability
-was added. Proposed ADR 0010 defines local manifest sections, explicit executable
+was added. Proposed G12 implementation contract defines local manifest sections, explicit executable
 imports, isolation, graph-cycle policy and end-to-end acceptance for approval.
 
 Final validation: 188 library + 37 CLI tests passed (225 total), no skips, with
 mandatory CLI execution. Formatting, strict Clippy and doc-test stage passed.
 Logs: target/library-audit-baseline.log and target/library-foundations-tests.log.
-Next: obtain the explicitly required approval of ADR 0010 before implementing
+Next: obtain the explicitly required approval of G12 implementation contract before implementing
 compatibility-affecting executable package imports. Package consumption and M12
 are not complete; creating these files does not satisfy either milestone.
 
@@ -6569,7 +6568,7 @@ type resolution remain unfinished. M12 remains partial.
 ## 2026-09-28: Extend application parameter annotation enforcement
 
 Recognized top-level function/task/page/view parameter lists now require explicit
-annotations under ADR 0009, reporting E4097. Malformed signatures report E4098.
+annotations under G11 implementation contract, reporting E4097. Malformed signatures report E4098.
 Scheduled task bindings and page routes are excluded from signature recognition.
 Structured function/task/service inspection independently rejects untyped
 parameters, so direct Rust API callers cannot bypass that rule.
@@ -6581,7 +6580,7 @@ does not establish named-type resolution or complete nested-declaration checking
 Next: structured application declaration parsing and accepted nominal type
 resolution. M12 is not complete.
 
-## 2026-09-28: ADR 0009 accepted; service parameter annotations required
+## 2026-09-28: G11 implementation contract accepted; service parameter annotations required
 
 The user explicitly approved all six M12 checker-contract decisions. Recorded
 acceptance without claiming completion. First implementation slice: project
@@ -6595,7 +6594,7 @@ The Rust regression failed before the fix. Full Windows suite: 184 library and
 (220 distinct passing tests). Mandatory CLI execution was enabled. Formatting
 and strict Clippy passed. Next: extend annotation enforcement to remaining
 application declarations and implement accepted nominal type/name resolution.
-Default project checking is still partial until the broader ADR 0009 work lands.
+Default project checking is still partial until the broader G11 implementation contract work lands.
 
 ## 2026-09-28: Reject hidden declarations after inline operation bodies
 
@@ -6644,7 +6643,7 @@ documented language decisions.
 
 ## 2026-09-28: Explicit service implementation scopes and iterative AST ownership
 
-Implemented user-approved ADR 0008. Structured project inspection parses service
+Implemented user-approved G11 implementation contract. Structured project inspection parses service
 operation bodies with file/import service visibility, independent parameter/local
 scopes and explicit receivers. Records use qualified operation names. Unsupported
 syntax discards the whole file; declaration-only operations emit no body record.
@@ -6704,7 +6703,7 @@ structured application parser and named-type resolution under documented decisio
 
 ## 2026-09-28 — Approved structural-depth limit implemented
 
-- **Decision:** User explicitly approved the 128-depth policy in ADR 0007.
+- **Decision:** User explicitly approved the 128-depth policy in G07 implementation contract.
   Source and application parsers now enforce it; no unrestricted override added.
 - **Implementation:** Shared iterative token preflight guards parentheses and
   application block nesting. Iterative child-depth inspection rejects binary,
@@ -6735,13 +6734,13 @@ structured application parser and named-type resolution under documented decisio
   chains at depths 32/128/256/512/2048. Windows GNU debug builds passed 24 and
   crashed with stack overflow on all six depth-2048 cases. Optimized builds
   passed all 30. rustc 1.98.1; no platform-independent crash threshold inferred.
-- **Proposal:** ADR 0007 recommends a fixed structural-depth bound of 128 with
+- **Proposal:** G07 implementation contract recommends a fixed structural-depth bound of 128 with
   diagnostics before recursive parsing or construction of over-deep expression
   trees, including application inspection. Public AST/resource budgets remain
   separate work. No cap is implemented pending compatibility-policy approval.
 - **Validation:** Debug/release builds and probe JavaScript syntax checks passed.
   No compiler source changed; the existing 203-test baseline was not rerun.
-- **Next:** Obtain the ADR decision required by AGENTS.md, then implement guards
+- **Next:** Obtain the design decision decision required by AGENTS.md, then implement guards
   with boundary, subprocess crash-regression and platform validation.
 
 ## 2026-09-27 — Resource audit and iterative source discovery
@@ -7121,7 +7120,7 @@ structured application parser and named-type resolution under documented decisio
   module and symbol resolution; package-qualified identities; declared dependency
   roots; public exports; local/Git/registry sources; lockfiles; offline builds;
   author/consumer workflows and publish/consume acceptance criteria.
-- **Integration:** Updated architecture, roadmap, status and ADR 0006 so current
+- **Integration:** Updated architecture, roadmap, status and G11 implementation contract so current
   root containment is explicitly local-package scope, not a permanent ban on
   third-party libraries. No manifest grammar, version policy, registry endpoint
   or publishing command was silently selected.
@@ -7161,13 +7160,13 @@ structured application parser and named-type resolution under documented decisio
 - **Status:** Experimental foundation, not completed application parsing. No
   source scanner feeds this API yet, so project acceptance and service-call
   diagnostics are unchanged. Parser-produced binding/member-call nodes remain
-  necessary before enforcing ADR 0006 on application source.
+  necessary before enforcing G11 implementation contract on application source.
 - **Next:** Connect structured application nodes to the resolver with explicit
   partial-syntax handling, then validate resolved service operations.
 
-## ADR 0006 import-validation foundation
+## G11 implementation contract import-validation foundation
 
-- **Decision:** User directed continuation after recommended ADR 0006 Option A.
+- **Decision:** User directed continuation after recommended G11 implementation contract Option A.
   Recorded acceptance with partial implementation status.
 - **Changed:** Structured top-level use declarations map identifier-separated
   module paths to project-relative .svr files. E4090/E4091/E4092 distinguish
@@ -7188,13 +7187,13 @@ structured application parser and named-type resolution under documented decisio
 - **Inspected:** Fielddesk imports app.services and calls maps.travel_minutes and
   payments.draft_invoice. Current project indexes contain no import or lexical
   binding resolution, so dotted-text matching would misclassify shadowed names.
-- **Prepared:** ADR 0006 recommends explicit project-relative imports, lexical
+- **Prepared:** G11 implementation contract recommends explicit project-relative imports, lexical
   shadowing and service checks only for resolved receivers. Includes examples,
   parser/resolver implementation order, verification cases and a defer alternative.
 - **Boundary:** No new call enforcement or application execution was added.
   AGENTS.md requires a decision before introducing these name-resolution rules.
 - **Validation:** Documentation/source review only; prior 167-test baseline stands.
-- **Next:** Obtain the ADR 0006 decision, then implement the application syntax
+- **Next:** Obtain the G11 implementation contract decision, then implement the application syntax
   and import/scope foundations before service-call diagnostics.
 
 ## Service contract metadata in project JSON reports
@@ -7407,12 +7406,12 @@ structured application parser and named-type resolution under documented decisio
 
 ## 2026-09-26 — Implement qualified private module helpers
 
-- **Decision:** User directed roadmap implementation after the ADR 0005 Option A
+- **Decision:** User directed roadmap implementation after the G12 implementation contract Option A
   proposal. Added same-module private calls using existing qualified syntax.
 - **Code:** Module checking extends the public callable map with only that
   module's private declarations. IR emits all module functions. Bare lookup
   remains top-level/builtin; outside access retains E3004. E3016 now includes
-  private builtin collisions, superseding ADR 0003's exemption.
+  private builtin collisions, superseding G08 implementation contract's exemption.
 - **Coverage added:** Visibility boundaries, arity/type errors, function values,
   private builtin collisions, bare-name stability, helper chains, numeric widening,
   self/mutual recursion, interpreter/Node parity, CLI acceptance/rejection and
@@ -7420,7 +7419,7 @@ structured application parser and named-type resolution under documented decisio
 - **Validation:** Initial regression and subsequent check/test attempts were
   blocked by Application Control at rustc startup (4551). Strict all-target
   Clippy passed after implementation. Tests are added but execution is pending;
-  no policy bypass used. Updated ADRs, specification and module lesson.
+  no policy bypass used. Updated design decisions, specification and module lesson.
 - **Next:** Execute regression suites in an allowed environment before expanding
   module loading. Cross-file imports and implicit local lookup remain planned.
 
@@ -7431,9 +7430,9 @@ structured application parser and named-type resolution under documented decisio
 - **Inspection:** Private module declarations are absent from both the semantic
   callable map and IR output. Builtin-first call resolution makes private std
   collisions an explicit compatibility issue when private calls are introduced.
-- **Proposal:** ADR 0005 specifies qualified same-module private calls, continued
+- **Proposal:** G12 implementation contract specifies qualified same-module private calls, continued
   external rejection and unchanged bare-name resolution. It recommends extending
-  E3016 to private builtin collisions and records the necessary ADR 0003 revision.
+  E3016 to private builtin collisions and records the necessary G08 implementation contract revision.
   Includes a concrete example and compiler/backend/CLI verification plan.
 - **Next:** Obtain the compatibility decision required by AGENTS.md before
   implementation. Existing compiler and website changes remain preserved.
@@ -7442,7 +7441,7 @@ structured application parser and named-type resolution under documented decisio
 
 - **Resumed:** The type-span implementation and CLI JSON assertions were already
   present from the interrupted compiler slice. Reviewed parser-to-AST-to-semantic
-  propagation and synchronized the specification, ADR, course and status.
+  propagation and synchronized the specification, design decision, course and status.
 - **Coverage:** Exact-token regression covers parameter, return and local types
   across comments, CRLF and preceding UTF-8 text. Added assertions for absent
   parameter/return spans and a regression for declaration-location fallback in
@@ -7478,7 +7477,7 @@ structured application parser and named-type resolution under documented decisio
 
 ## 2026-09-21 — Reject unresolved source annotations
 
-- **Decision:** User directed continuation of ADR 0004's recommended Option A.
+- **Decision:** User directed continuation of G08 implementation contract's recommended Option A.
   Executable annotations now accept only the five implemented primitive types;
   unknown names report E3017. User-defined type declarations remain planned.
 - **Regression evidence:** A focused test reproduced acceptance of Strng before
@@ -7493,7 +7492,7 @@ structured application parser and named-type resolution under documented decisio
   The all-target command stopped when Windows Application Control blocked the
   binary test harness (4551); the CLI suite passed separately. Formatting,
   cargo check, test compilation and strict Clippy passed. No policy bypass used.
-- **Docs/limitations:** Updated specification, function course, status and ADR.
+- **Docs/limitations:** Updated specification, function course, status and design decision.
   Locations use parameter-name, function or let-statement spans; precise type
   token ranges and general named-type resolution remain incomplete.
 - **Next:** Improve annotation diagnostic spans without changing language policy;
@@ -7504,7 +7503,7 @@ structured application parser and named-type resolution under documented decisio
 - **Evidence:** The CLI accepted `fn identity(value: Strng) -> Strng { return
   value } fn main() {}` with exit 0 and an empty JSON diagnostic array despite
   Strng having no declaration. Unknown names become unresolved Named types.
-- **Proposal:** ADR 0004 recommends rejecting unknown source annotations with
+- **Proposal:** G08 implementation contract recommends rejecting unknown source annotations with
   planned E3017 until type declarations exist. Primitive types/local inference
   and the separate Fielddesk project scanner remain unchanged. The alternative
   retains nominal placeholders and their unchecked spelling.
@@ -7515,7 +7514,7 @@ structured application parser and named-type resolution under documented decisio
 
 ## 2026-09-21 — Builtin collisions and module declaration uniqueness
 
-- **Decision:** User approved Option 1, recorded as accepted ADR 0003: reject
+- **Decision:** User approved Option 1, recorded as accepted G08 implementation contract: reject
   exact callable-name collisions while permitting other names in `std`.
 - **Changed:** E3016 checks top-level names and qualified exported names against
   the builtin registry, including bare print. Noncolliding std exports, unrelated
@@ -7530,7 +7529,7 @@ structured application parser and named-type resolution under documented decisio
   compilation, test compilation, strict Clippy and diff checks passed.
 - **Compatibility/docs:** Previously accepted colliding declarations must be
   renamed. Public stage signatures and runtime dispatch remain unchanged. Updated
-  spec, function/module lessons, development status and the accepted ADR.
+  spec, function/module lessons, development status and the accepted design decision.
 - **Next:** Assess remaining named-type validation gaps and document any required
   type-semantics decision before enforcement; private execution remains separate.
 
@@ -7786,7 +7785,7 @@ structured application parser and named-type resolution under documented decisio
   locations, then close remaining type-resolution gaps. Final subprocess
   assertions need an environment that permits executing the built CLI.
 
-## 2026-09-12 — Required function parameter annotations (ADR 0002)
+## 2026-09-12 — Required function parameter annotations (G08 implementation contract)
 
 - **Decision:** User approved Option A. Every function parameter now requires
   an explicit type; inferred local `let` types and default Unit returns remain.
@@ -7799,7 +7798,7 @@ structured application parser and named-type resolution under documented decisio
   with no failures or skipped assertions. Coverage includes mixed signatures,
   exact spans, the original std::len type hole, local inference, a typed-call
   mismatch, parser recovery and check/run/IR/JS-build rejection.
-- **Docs/example:** Accepted ADR, spec, status/handoff/agent context, changelog,
+- **Docs/example:** Accepted design decision, spec, status/handoff/agent context, changelog,
   functions course lesson and executable `examples/functions/main.svr` updated.
 - **Compatibility:** Previously accepted untyped declarations now fail source
   validation. Project-directory wiring scans do not enforce source semantics.
@@ -7826,7 +7825,7 @@ structured application parser and named-type resolution under documented decisio
 - **Limits:** Return analysis is for the existing straight-line AST, not future
   branch/loop control flow. Expressions still lack individual source spans;
   file identities and rich/JSON diagnostics remain to be implemented.
-- **Next decision:** ADR 0002 proposes explicit function parameter types versus
+- **Next decision:** G08 implementation contract proposes explicit function parameter types versus
   sound inference. This affects source compatibility/type semantics and needs
   the user's decision under the full-development directive before enforcement.
   `docs/design/MEMORY_MODEL.md` records current behavior and evaluation criteria;
@@ -7835,7 +7834,7 @@ structured application parser and named-type resolution under documented decisio
 ## 2026-09-12 — Full development audit and numeric correctness
 
 - **Milestone:** Foundational correctness before ecosystem expansion.
-- **Changes/reason:** Added `FULL_DEVELOPMENT_STATUS.md` and ADR 0001. Preserved
+- **Changes/reason:** Added `FULL_DEVELOPMENT_STATUS.md` and G08 implementation contract. Preserved
   existing Int/Float rules with explicit `WidenFloat` IR conversions at Float
   local/parameter/return boundaries. Mixed numeric runtime operators widen Ints.
   Semantic checking diagnoses oversized integers with E3012; interpreter
@@ -7920,7 +7919,7 @@ structured application parser and named-type resolution under documented decisio
   bounded regression-tested change, then address numeric/runtime/backend contract
   gaps before returning to the documented M12 service-contract expansion.
 
-## 2026-10-14: Refresh optimized Windows toolchain after ADR 0028
+## 2026-10-14: Refresh optimized Windows toolchain after G05 implementation contract
 
 - Built `cargo build --release --locked`; the optimized compiler passes the
   complete language-test subprocess acceptance suite, including both reusable
@@ -8165,7 +8164,7 @@ A deterministic Linux test replaces the already-statted source with a no-writer
 FIFO, a link to the original and a different regular file. All are rejected and
 original/external bytes remain intact. Existing best-effort parent/final-rename
 race limitations remain. Windows execution and macOS write gates stay open.
-Next: G11 structured application work under accepted ADR 0009. Task Manager
+Next: G11 structured application work under accepted G11 implementation contract. Task Manager
 features remain unchanged.
 
 Open-race validation: 631 all-target Rust tests, strict Clippy, rustfmt and
@@ -8766,7 +8765,7 @@ Task Manager behavior remain outside this proposal.
 
 - User agreed to start G12 rather than require every remaining G11 application
   semantic feature first. G11 remains explicitly partial; Task Manager is on hold.
-- Reviewed ADR 0010, package requirements, current canonical local graph,
+- Reviewed G12 implementation contract, package requirements, current canonical local graph,
   executable entry loader, checked budgets, overlays/navigation and CLI modes.
   Current packages compile one entry per canonical root; general module files
   and Sovra source locks are absent.
@@ -9007,7 +9006,7 @@ Task Manager behavior remain outside this proposal.
   contexts and exact-host qualification remain. G11 remains partial; Task Manager
   feature work stays on hold.
 - Began G13 design in `docs/design/G13_COLLECTIONS_AND_DATA.md`: proposed structural
-  array annotations and array length while preserving ADR 0012 value semantics.
+  array annotations and array length while preserving G08 implementation contract value semantics.
   Its new type/syntax contract awaits the requested decision under AGENTS.md;
   general collections/errors/binary/JSON implementation is not claimed.
 - Final validation: **805 all-target Rust tests passed**, zero failures/ignored;

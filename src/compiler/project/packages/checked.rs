@@ -29,7 +29,7 @@ pub struct PackageEvidenceLimits {
 }
 
 impl PackageEvidenceLimits {
-    /// Active cumulative package metadata ceilings (ADR 0041). These do not
+    /// Active cumulative package metadata ceilings (documented implementation contract). These do not
     /// replace source/interface/IR admission or bound total process memory.
     pub const DEFAULT: Self = Self {
         max_nodes: 1_250_000,

@@ -1,0 +1,167 @@
+//! Bounded response-head parsing and fragmented wire inputs.
+use sovra::compiler::v2::*;
+#[test]
+fn response_head_survives_every_split_and_preserves_binary_body() {
+    let head = b"HTTP/1.1 200 OK\r\ncOnTeNt-LeNgTh: 2\r\nX-Test: value\t\r\n\r\n";
+    for end in 0..head.len() {
+        assert!(
+            parse_http_client_head(&head[..end], false, HttpRequestLimits::DEFAULT)
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            parse_http_client_head(&head[..end], true, HttpRequestLimits::DEFAULT)
+                .unwrap_err()
+                .code,
+            "truncated"
+        );
+    }
+    let mut wire = head.to_vec();
+    wire.extend_from_slice(&[255, 0]);
+    let parsed = parse_http_client_head(&wire, true, HttpRequestLimits::DEFAULT)
+        .unwrap()
+        .unwrap();
+    assert_eq!(parsed.status, 200);
+    assert_eq!(parsed.body_length, 2);
+    assert_eq!(&wire[parsed.body_offset..], &[255, 0]);
+    assert_eq!(parsed.headers[1], ("X-Test", b"value".as_slice()));
+}
+#[test]
+fn ambiguous_and_unsupported_framing_is_rejected() {
+    for fields in [
+        "Content-Length: 1\r\nContent-Length: 1",
+        "Content-Length: -1",
+        "Content-Length: 99999999999999999999999999",
+        "Transfer-Encoding: chunked",
+        " folded: value",
+        "Content-Length: 0\r\nBad Header: x",
+    ] {
+        let wire = format!("HTTP/1.1 200 OK\r\n{fields}\r\n\r\n");
+        assert!(parse_http_client_head(wire.as_bytes(), true, HttpRequestLimits::DEFAULT).is_err());
+    }
+    let wire = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+    assert!(parse_http_client_head(
+        wire,
+        true,
+        HttpRequestLimits {
+            work: 0,
+            ..HttpRequestLimits::DEFAULT
+        }
+    )
+    .is_err());
+    assert!(parse_http_client_head(
+        wire,
+        true,
+        HttpRequestLimits {
+            headers: 0,
+            ..HttpRequestLimits::DEFAULT
+        }
+    )
+    .is_err());
+}
+
+#[test]
+fn complete_binary_response_needs_no_eof_and_rejects_truncation_or_trailing_bytes() {
+    let head = b"HTTP/1.1 404 Missing\r\nContent-Length: 4\r\n\r\n";
+    let mut wire = head.to_vec();
+    wire.extend_from_slice(&[0, 255, 195, 169]);
+    for end in 0..wire.len() {
+        assert!(
+            parse_http_client_response(&wire[..end], false, HttpRequestLimits::DEFAULT)
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            parse_http_client_response(&wire[..end], true, HttpRequestLimits::DEFAULT)
+                .unwrap_err()
+                .code,
+            "truncated"
+        );
+    }
+    let response = parse_http_client_response(&wire, false, HttpRequestLimits::DEFAULT)
+        .unwrap()
+        .unwrap();
+    assert_eq!(response.head().status, 404);
+    assert_eq!(response.body(), &[0, 255, 195, 169]);
+    assert_eq!(response.body().as_ptr(), wire[head.len()..].as_ptr());
+    wire.push(0);
+    let error = parse_http_client_response(&wire, false, HttpRequestLimits::DEFAULT).unwrap_err();
+    assert_eq!((error.code, error.offset), ("framing", wire.len() - 1));
+    assert!(parse_http_client_response(
+        b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n",
+        false,
+        HttpRequestLimits::DEFAULT
+    )
+    .unwrap()
+    .unwrap()
+    .body()
+    .is_empty());
+}
+
+#[test]
+fn response_status_and_exact_limits_remain_explicit() {
+    for status in [
+        "100 Continue",
+        "101 Switching Protocols",
+        "204 No Content",
+        "304 Not Modified",
+        "600 Invalid",
+    ] {
+        let wire = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\n\r\n");
+        assert_eq!(
+            parse_http_client_head(wire.as_bytes(), true, HttpRequestLimits::DEFAULT)
+                .unwrap_err()
+                .code,
+            "unsupported"
+        );
+    }
+    for status in ["20 OK", "2x0 OK", "200XOK", "200 OK\0"] {
+        let wire = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\n\r\n");
+        assert_eq!(
+            parse_http_client_head(wire.as_bytes(), true, HttpRequestLimits::DEFAULT)
+                .unwrap_err()
+                .code,
+            "syntax"
+        );
+    }
+    let wire = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nab";
+    let limits = HttpRequestLimits {
+        head_bytes: wire.len() - 2,
+        line_bytes: 17,
+        headers: 1,
+        body_bytes: 2,
+        ..HttpRequestLimits::DEFAULT
+    };
+    assert_eq!(
+        parse_http_client_response(wire, false, limits)
+            .unwrap()
+            .unwrap()
+            .body(),
+        b"ab"
+    );
+    for limited in [
+        HttpRequestLimits {
+            head_bytes: limits.head_bytes - 1,
+            ..limits
+        },
+        HttpRequestLimits {
+            line_bytes: 16,
+            ..limits
+        },
+        HttpRequestLimits {
+            body_bytes: 1,
+            ..limits
+        },
+    ] {
+        assert_eq!(
+            parse_http_client_response(wire, true, limited)
+                .unwrap_err()
+                .code,
+            "limit"
+        );
+    }
+    let malformed = b"HTTP/1.1 200 OK\r\nBad Header: x\r\nContent-Length: 0\r\n\r\n";
+    let error =
+        parse_http_client_response(malformed, true, HttpRequestLimits::DEFAULT).unwrap_err();
+    assert_eq!((error.code, error.offset), ("syntax", 17));
+}

@@ -33,7 +33,7 @@ between listing and an operation. Do not serve a directory another process can
 modify maliciously. Existing destinations are replaced by the approved
 `std::write_text` behavior. No delete, move, binary files, recursive navigation,
 or registry package is claimed. A proposed general filesystem API is tracked
-in ADR 0024 before expanding beyond this slice.
+in G13 implementation contract before expanding beyond this slice.
 
 The numbered `02-file-processor` application remains intact. This new app does
 not renumber the established dogfood roadmap.

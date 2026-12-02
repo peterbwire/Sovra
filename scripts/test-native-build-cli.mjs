@@ -1,4 +1,4 @@
-// ADR 0027 acceptance through an installed toolchain outside the checkout.
+// documented implementation contract acceptance through an installed toolchain outside the checkout.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';

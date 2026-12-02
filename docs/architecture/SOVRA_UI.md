@@ -31,7 +31,7 @@ terminates descendants when the compiled host exits, including forced shutdown.
 Each invocation now runs through a private re-entry worker with its own nested
 job, so timeout/transport failure cleans up that tree while leaving the GUI alive.
 These guards do not impose storage rules on applications. Current Task Manager
-programs additionally use approved conditional text replacement (ADR 0034) across
+programs additionally use approved conditional text replacement (G13 implementation contract) across
 CLI/browser/desktop execution; old binaries and unconditional writes do not
 cooperate. Crash markers fail closed and need deliberate recovery. Atomic writer
 handoff and multi-file rollback remain outside these guards.
@@ -67,7 +67,7 @@ background event execution and generic controls; it launches no PowerShell host.
 The internal packager selects it with `-CompiledHost`. The older adapter stays
 available during parity qualification. This is a Windows adapter migration, not
 a public UI ABI, mobile runtime or compiler target. See
-[ADR 0033](../adr/0033-compiled-desktop-host.md).
+[G04 implementation contract](../design/G04_IMPLEMENTATION_CONTRACTS.md#0033-compiled-desktop-host).
 
 Search/filter checkpoint (2026-10-20): ordinary Sovra input/button nodes apply
 case-sensitive title substring search together with All/Open/Completed selection.
@@ -103,7 +103,7 @@ stateful controls when they move between groups. Task Manager and the unrelated
 message component pass native-control, event and cross-group draft tests.
 Interpreter/JavaScript view parity, existing browser tests, nine dogfood slices,
 18 native Task Manager cases and visible grouped-window interaction tests pass.
-See [ADR 0030](../adr/0030-private-grouped-ui-views.md) for bounded nesting and
+See [G04 implementation contract](../design/G04_IMPLEMENTATION_CONTRACTS.md#0030-private-grouped-ui-views) for bounded nesting and
 validation. This is not a public tree/ABI or a change to Sovra syntax/semantics.
 
 Responsive desktop checkpoint (2026-10-20): application event work now runs in
@@ -133,9 +133,9 @@ Status: **Partial private prototype** (updated 2026-10-15). No public UI package
 renderer contract, language feature, or browser target is implemented. The
 Task Manager's Node-hosted GUI, `gui-list` stream and new `/ui` route are
 internal starting points, not this framework's public API. See
-[ADR 0023](../adr/0023-unified-ui-boundary.md). A private Windows WPF desktop
+[G04 implementation contract](../design/G04_IMPLEMENTATION_CONTRACTS.md#0023-unified-ui-boundary). A private Windows WPF desktop
 prototype is now the active implementation direction under
-[ADR 0029](../adr/0029-desktop-ui-prototype.md); implementation and desktop
+[G04 implementation contract](../design/G04_IMPLEMENTATION_CONTRACTS.md#0029-desktop-ui-prototype); implementation and desktop
 qualification must be established by its acceptance tests.
 
 Implemented private desktop slice (2026-10-15): `renderer.ps1` validates the
@@ -310,7 +310,7 @@ Implementation order:
 4. Move add/delete, notices and empty states. **Implemented in the private
    `/ui` route** with interpreter/JavaScript browser parity tests; continue
    hardening before replacing the existing `/` route.
-5. Review the public UI package and protocol decisions in ADR 0023, then add
+5. Review the public UI package and protocol decisions in G04 implementation contract, then add
    local-package consumption and cross-app conformance tests. Do not advertise
    desktop or mobile support before an adapter passes those tests.
 
@@ -323,7 +323,7 @@ JavaScript execution. Tests must run in CI and from an extracted candidate.
 ## Private Windows desktop prototype
 
 The next concrete UI slice opens a desktop window rather than a browser or
-terminal. [ADR 0029](../adr/0029-desktop-ui-prototype.md) records the authorized
+terminal. [G04 implementation contract](../design/G04_IMPLEMENTATION_CONTRACTS.md#0029-desktop-ui-prototype) records the authorized
 private direction and its acceptance gates. Reusable WPF rendering functions
 live in `toolchain/ui/windows/renderer.ps1`; the adjacent `host.ps1` owns
 startup and application execution. This is an internal Windows adapter,
@@ -392,12 +392,12 @@ no such targets, so no command names or target triples are reserved here.
 
 ## Decisions requiring approval
 
-ADR 0023 records the proposed public UI tree and event/lifecycle boundary.
+G04 implementation contract records the proposed public UI tree and event/lifecycle boundary.
 Publishing it would establish protocol versioning, component identity,
 accessibility obligations, state ownership and error behavior. Any new Sovra
 syntax, callback/closure semantics, async model, memory/resource lifetime,
 browser runtime, native ABI, direct platform APIs or compatibility change also
-requires a separate approved ADR under `AGENTS.md`. The private prototype may
+requires a separate approved design decision under `AGENTS.md`. The private prototype may
 use existing syntax and commands without making those decisions public.
-ADR 0029 records the user-authorized private Windows prototype; it does not
+G04 implementation contract records the user-authorized private Windows prototype; it does not
 approve the public protocol or a desktop build/distribution contract.

@@ -23,7 +23,7 @@ An executable module example and the first course lesson have also been added.
 Follow-up full-development work also fixed numeric widening, Int literal bounds,
 arithmetic overflow, JS numeric representation, token byte ranges and
 straight-line return completeness. See `FULL_DEVELOPMENT_STATUS.md` for current
-status; baseline findings below remain a historical audit. ADR 0002 was then
+status; baseline findings below remain a historical audit. G08 implementation contract was then
 approved and implemented: every function parameter now requires an explicit
 annotation (`E3014`), while local inference and default Unit returns remain.
 The function example and course lesson explain the compatibility change.

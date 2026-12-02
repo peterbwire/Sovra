@@ -1,4 +1,4 @@
-//! Immutable, standalone checked ownership and structural indexing (ADR 0041).
+//! Immutable, standalone checked ownership and structural indexing (documented implementation contract).
 //! Optional checked value/binding types are retained during existing analysis.
 //! Scoped function/value uses and numeric coercion edges are separately opt-in.
 //! CLI/IDE projection and an explicit standalone IR path consume these facts;

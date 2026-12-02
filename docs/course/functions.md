@@ -1,7 +1,7 @@
 # Functions and local inference
 
 Status: Implemented for the current executable subset, following approved
-[ADR 0002](../adr/0002-function-typing.md). Run
+[G08 implementation contract](../design/G08_IMPLEMENTATION_CONTRACTS.md#0002-function-typing). Run
 `cargo run -- run examples/functions/main.svr` to print `5`.
 
 Every function parameter needs an explicit type. A local `let` binding can
@@ -107,7 +107,7 @@ The same restriction applies to exported module functions used without a call.
 Declaring a top-level `fn print` produces E3016 because `print` is the builtin
 compatibility alias. Rename the user function; calling `print(value)` remains
 supported. Exact exported builtin collisions follow the same rule under
-[ADR 0003](../adr/0003-builtin-name-collisions.md).
+[G08 implementation contract](../design/G08_IMPLEMENTATION_CONTRACTS.md#0003-builtin-name-collisions).
 
 When a source contains unexpected tokens between declarations, the parser skips
 that invalid run and resumes at the next declaration. Fix the first reported

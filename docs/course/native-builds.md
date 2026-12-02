@@ -1,6 +1,6 @@
 # Build a standalone CLI application
 
-Under accepted ADR 0027, `svr build --emit exe` links checked Sovra source or a
+Under accepted G18 implementation contract, `svr build --emit exe` links checked Sovra source or a
 local dependency package with the Rust interpreter into a host-native executable.
 The developer needs compatible Rust/Cargo and a host linker. End users do not
 need Node, Rust, the source files or the Sovra compiler installed.

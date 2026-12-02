@@ -42,7 +42,7 @@ payload and matching manifest.
   CLI source compilation, language tests and package entries use bounded reads
   of at most the byte ceiling plus one detection byte. The formatter retains
   its stricter 1 MiB read limit. Rust callers may select explicit FrontendLimits;
-  see [ADR 0035](adr/0035-frontend-resource-budgets.md) for coverage and limitations.
+  see [G07 implementation contract](design/G07_IMPLEMENTATION_CONTRACTS.md#0035-frontend-resource-budgets) for coverage and limitations.
 - Executable package compilation defaults to 64 MiB total entry sources across
   canonical packages, including the root. Reads honor the remaining allowance
   before allocation; aliases/shared dependencies count once. Trusted Rust hosts
@@ -51,7 +51,7 @@ payload and matching manifest.
   manifests and 8,192 alias edges. Initial project classification and ordinary
   project manifest reads also use the per-file cap. Trusted Rust hosts may
   select explicit PackageGraphLimits. See accepted
-  [ADR 0036](adr/0036-package-graph-resource-budgets.md) for accounting and scope.
+  [G12 implementation contract](design/G12_IMPLEMENTATION_CONTRACTS.md#0036-package-graph-resource-budgets) for accounting and scope.
 - Malformed-manifest parsing and executable semantic analysis retain at most
   256 errors, including a stopping notice (E4018/E3019). Production is bounded
   as errors are emitted, rather than trimming an already oversized report.
@@ -90,14 +90,14 @@ payload and matching manifest.
   `check_project_with_scan_limits`. Counts bound scheduled directories, yielded
   entries and retained source paths; reads honor per-file/aggregate byte budgets
   and stop on failure. E4150 rejects exhaustion with no partial ProjectCheck.
-  [ADR 0040](adr/0040-primary-project-scan-input-limits.md) defines approved
+  [G07 implementation contract](design/G07_IMPLEMENTATION_CONTRACTS.md#0040-primary-project-scan-input-limits) defines approved
   defaults: 16 MiB/source, 64 MiB total, 4,096 source paths, 4,096 directories and
   100,000 yielded entries, enforced by ordinary primary checking and its CLI
   callers. Optional body/service inspection and
   aggregate errors/metadata are outside these input quotas.
 - Rust hosts can opt into borrowed AST admission and retained IR instruction/
   string budgets. Emission is charged before retention and partial failures return
-  no successful IR; [ADR 0037](adr/0037-source-unit-admission-and-ir-budgets.md)
+  no successful IR; [G12 implementation contract](design/G12_IMPLEMENTATION_CONTRACTS.md#0037-source-unit-admission-and-ir-budgets)
   defines approved standalone defaults: 250,000 AST nodes, 1,000,000 retained IR
   instructions and 64 MiB retained IR string payload. Check enforces AST admission;
   standalone run/build/test additionally enforce emission quotas. Explicit callers
@@ -106,7 +106,7 @@ payload and matching manifest.
 - Package hosts can select cumulative source AST, interface metadata and final
   linked IR quotas through `compile_with_compilation_limits`. The emitter charges
   qualified names before retention; interface imports copy signature metadata
-  without cloning bodies. [ADR 0038](adr/0038-package-compilation-budgets.md)
+  without cloning bodies. [G12 implementation contract](design/G12_IMPLEMENTATION_CONTRACTS.md#0038-package-compilation-budgets)
   defines approved graph defaults: 1,000,000 AST nodes, 250,000 interface nodes,
   4,000,000 linked instructions and 256 MiB retained linked string payload.
   Package compiler APIs and executable check/run/build/test enforce them;
@@ -116,7 +116,7 @@ payload and matching manifest.
   `compile_with_interface_string_limit`. Names, normalized annotations, record
   attachments, generated aliases and qualified signature labels are charged
   before their interface copies are retained. E3024 rejects exhaustion.
-  [ADR 0039](adr/0039-interface-string-materialization.md) defines the approved
+  [G12 implementation contract](design/G12_IMPLEMENTATION_CONTRACTS.md#0039-interface-string-materialization) defines the approved
   128 MiB graph default, enforced by ordinary compiler APIs and executable
   package check/run/build/test. Explicit callers can select allowances.
   Semantic-stage AST copies, helper maps and type-resolution temporaries remain

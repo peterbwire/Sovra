@@ -12,13 +12,13 @@ use std::{
 };
 
 /// Approved default aggregate UTF-8 entry-source bytes per executable package graph.
-/// Canonical packages are counted once, including the root (ADR 0035).
+/// Canonical packages are counted once, including the root (documented implementation contract).
 pub const DEFAULT_PACKAGE_SOURCE_BYTES: usize = 64 * 1024 * 1024;
 
-/// Approved AST admission ceiling for one checked source unit (ADR 0037).
+/// Approved AST admission ceiling for one checked source unit (documented implementation contract).
 pub const DEFAULT_AST_NODES: usize = 250_000;
 
-/// Approved cumulative interface UTF-8 materialization ceiling per graph (ADR 0039).
+/// Approved cumulative interface UTF-8 materialization ceiling per graph (documented implementation contract).
 pub const DEFAULT_INTERFACE_STRING_BYTES: usize = 128 * 1024 * 1024;
 
 /// Caller-selected input quotas for primary application-project scanning.
@@ -38,7 +38,7 @@ pub struct ProjectScanLimits {
 }
 
 impl ProjectScanLimits {
-    /// Approved primary application-project discovery/read defaults (ADR 0040).
+    /// Approved primary application-project discovery/read defaults (documented implementation contract).
     pub const DEFAULT: Self = Self {
         max_source_bytes: 16 * 1024 * 1024,
         max_total_source_bytes: 64 * 1024 * 1024,
@@ -59,7 +59,7 @@ pub struct LoweringLimits {
 }
 
 impl LoweringLimits {
-    /// Approved retained IR ceilings for one source-unit lowering (ADR 0037).
+    /// Approved retained IR ceilings for one source-unit lowering (documented implementation contract).
     pub const DEFAULT: Self = Self {
         max_instructions: 1_000_000,
         max_string_bytes: 64 * 1024 * 1024,
@@ -80,7 +80,7 @@ pub struct PackageCompilationLimits {
 }
 
 impl PackageCompilationLimits {
-    /// Approved cumulative executable package graph ceilings (ADR 0038).
+    /// Approved cumulative executable package graph ceilings (documented implementation contract).
     pub const DEFAULT: Self = Self {
         max_ast_nodes: 1_000_000,
         max_interface_nodes: 250_000,
@@ -105,7 +105,7 @@ pub struct PackageGraphLimits {
 }
 
 impl PackageGraphLimits {
-    /// Approved package graph input defaults (ADR 0036).
+    /// Approved package graph input defaults (documented implementation contract).
     pub const DEFAULT: Self = Self {
         max_manifest_bytes: 1024 * 1024,
         max_total_manifest_bytes: 8 * 1024 * 1024,
@@ -126,7 +126,7 @@ pub struct FrontendLimits {
 }
 
 impl FrontendLimits {
-    /// Approved defaults for normal executable source compilation (ADR 0035).
+    /// Approved defaults for normal executable source compilation (documented implementation contract).
     pub const DEFAULT: Self = Self {
         max_source_bytes: 16 * 1024 * 1024,
         max_tokens: 1_000_000,

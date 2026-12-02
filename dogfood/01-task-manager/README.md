@@ -8,7 +8,7 @@ storage syntax. Private per-invocation workers also clean up descendants on
 timeout or transport failure without closing the GUI. Transaction rollback
 remains separate work.
 
-Approved [ADR 0034](../../docs/adr/0034-conditional-text-file-replacement.md) is
+Approved [G13 implementation contract](../../docs/design/G13_IMPLEMENTATION_CONTRACTS.md#0034-conditional-text-file-replacement) is
 implemented. Current task, filter and page saves use `std::write_text_if` with
 the original snapshot, rejecting stale or busy saves without automatic replay.
 `node scripts/test-conditional-text-files.mjs` tests both engines, mixed pairs

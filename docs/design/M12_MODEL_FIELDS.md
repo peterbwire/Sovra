@@ -7,7 +7,7 @@ Default project/CLI checking and aggregate header coverage remain unchanged.
 
 This proposal makes the next G11 step concrete after integrated partial header
 coverage. Current model bodies remain explicit gaps. Accepted
-[ADR 0009](../adr/0009-m12-checker-contract.md) already selects nominal model
+[G11 implementation contract](G11_IMPLEMENTATION_CONTRACTS.md#0009-m12-checker-contract) already selects nominal model
 identity, explicit annotations, canonical primitive names and library-owned domain
 capabilities. It does not settle a complete model-field grammar.
 

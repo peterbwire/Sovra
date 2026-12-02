@@ -1,4 +1,4 @@
-//! Checked language test discovery and sequential execution under ADR 0028.
+//! Checked language test discovery and sequential execution under documented implementation contract.
 
 use super::diagnostics::diagnostic_message;
 

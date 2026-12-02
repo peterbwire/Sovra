@@ -471,7 +471,7 @@
 
 - Add primary project scan discovery/read quotas with E4150 on exhaustion and
   fail-fast bounded reads. Enable approved defaults of 16 MiB/source, 64 MiB total,
-  4,096 source paths, 4,096 directories and 100,000 yielded entries (ADR 0040).
+  4,096 source paths, 4,096 directories and 100,000 yielded entries (G07 implementation contract).
   Optional body inspection remains separate.
 
 - Stream delegated formatter/doctor diagnostic escaping without temporary escaped
@@ -511,18 +511,18 @@
 - Add caller-selected cumulative interface string materialization limits (E3024),
   charging canonical metadata and qualified label copies before retention.
   Normalize record fields directly without synthetic signature copies; enable
-  the approved 128 MiB package default (ADR 0039).
+  the approved 128 MiB package default (G12 implementation contract).
 
 - Add caller-selected cumulative package AST/interface and linked IR quotas,
   counting final qualified names before retention. Import signatures without
   cloning their bodies. Enable approved graph defaults of 1,000,000 AST nodes,
   250,000 interface nodes, 4,000,000 instructions and 256 MiB linked strings
-  (ADR 0038).
+  (G12 implementation contract).
 
 - Add caller-selected AST admission and retained IR instruction/string budgets,
   with incremental emission accounting and safe numeric jump backpatching.
   Enable approved standalone defaults of 250,000 AST nodes, 1,000,000 IR
-  instructions and 64 MiB retained IR string payload (ADR 0037).
+  instructions and 64 MiB retained IR string payload (G12 implementation contract).
 
 - Bound guarded diagnostic messages to 4 KiB with UTF-8-safe truncation notices
   and released oversized backing buffers. Preserve codes, severity, owning files,
@@ -536,7 +536,7 @@
 - Enable approved graph defaults: 1 MiB per manifest, 8 MiB total canonical
   manifests and 8,192 alias edges. Bound initial classification/project manifest
   reads and stop excess edges before target resolution; retain explicit graph
-  budgets for trusted Rust hosts (ADR 0036).
+  budgets for trusted Rust hosts (G12 implementation contract).
 
 - Enable approved 64 MiB aggregate entry-source defaults for package compilation
   and package command/test paths. Count canonical packages once and bound each
@@ -550,7 +550,7 @@
   and semantic/IR quotas remain follow-up work.
 
 - Add caller-selected Rust frontend source-byte, non-EOF token and diagnostic
-  budgets. Reject exhausted inputs without partial success; accepted ADR 0035
+  budgets. Reject exhausted inputs without partial success; accepted G07 implementation contract
   defines their approved default policy and remaining resource work.
 
 - Add isolated coverage-guided source and native IR fuzz targets using libFuzzer
@@ -600,7 +600,7 @@
   checks. Run same/mixed-engine conflict tests against an explicitly selected
   installed compiler before standalone native-build acceptance.
 
-- Implement approved ADR 0034 `std::write_text_if` for cooperative conditional
+- Implement approved G13 implementation contract `std::write_text_if` for cooperative conditional
   text replacement in the interpreter and JavaScript backend. Migrate Task
   Manager saves to reject stale/busy writes. Retained crash markers require
   deliberate recovery; unconditional writes remain unchanged.
@@ -615,11 +615,11 @@
   staging pathname cannot cause deletion of another writer's file. Retain cleanup
   on failed publication and add Windows attribute-change and comment-placement tests.
 
-- Implement approved ADR 0032 `svr fmt`: comment/token/AST preservation, fixed-point
+- Implement approved G10 implementation contract `svr fmt`: comment/token/AST preservation, fixed-point
   checks, bounded output and guarded atomic Windows writes. Package imports and
   non-Windows write qualification remain open.
 
-- Implement approved ADR 0031 `svr doctor`: target-specific environment checks,
+- Implement approved G05 implementation contract `svr doctor`: target-specific environment checks,
   bounded probes, installed inventory/hash validation and human/JSON reports.
 - Preserve install.ps1 during installation so the installed file inventory
   matches its integrity manifest; add an installation regression check.
@@ -637,15 +637,15 @@
   existing view/event functions; native Task Manager and unrelated component
   controls execute real Sovra behavior. Public UI compatibility remains planned.
 
-- Implement approved ADR 0028 language tests, human/JSON reports, template and reusable-library tests, and installation/CI verification.
+- Implement approved G05 implementation contract language tests, human/JSON reports, template and reusable-library tests, and installation/CI verification.
 
-- Implement accepted ADR 0027 host-native `svr build --emit exe --output PATH`,
+- Implement accepted G18 implementation contract host-native `svr build --emit exe --output PATH`,
   installed runtime payload validation, offline linking, staged cleanup and
   atomic no-overwrite publication. Preserve IR/JS stdout behavior. Rust/Cargo
   and a compatible linker are required on the developer machine; clean-machine
   release qualification remains pending.
 - Add `svr new <path>` with an embedded console template and refusal to
-  overwrite existing destinations under approved ADR 0026.
+  overwrite existing destinations under approved G05 implementation contract.
 - Add Windows toolchain packaging, integrity checks, user installation/PATH
   setup and a package-contained create/check/run self-test. Clean-machine
   qualification remains outstanding.
@@ -666,7 +666,7 @@
 - Add versioned JSON reports with `svr check --format json` for source/project
   validation and input I/O errors, preserving default human output.
 - Require explicit type annotations on every function parameter, including
-  unused and module functions, under approved ADR 0002. Untyped declarations
+  unused and module functions, under approved G08 implementation contract. Untyped declarations
   now report semantic error `E3014` at the parameter name. This is a source
   compatibility change; local `let` inference and default Unit returns remain.
 - Add an executable function example and a course lesson on typed signatures,

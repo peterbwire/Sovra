@@ -44,7 +44,7 @@ failure without closing the GUI. CLI/browser/legacy-host coordination and atomic
 writer handoff remain separate production work; cancellation is not rollback.
 
 Cross-client storage checkpoint: approved
-[ADR 0034](adr/0034-conditional-text-file-replacement.md) adds cooperative
+[G13 implementation contract](design/G13_IMPLEMENTATION_CONTRACTS.md#0034-conditional-text-file-replacement) adds cooperative
 `std::write_text_if` in both engines and all Task Manager save paths. Eight
 same/mixed-engine stale-snapshot schedules now reject the second save. A crash
 can retain a blocking marker and needs deliberate recovery after stopping all
@@ -63,7 +63,7 @@ views/events and state paths. Local native-package interaction/restart tests
 pass; hosted reruns and clean-Windows qualification remain pending. The prior
 adapter remains the default during broader parity qualification. This adds no
 new v1 scope or claim that a cross-platform UI framework is complete. See
-[ADR 0033](adr/0033-compiled-desktop-host.md).
+[G04 implementation contract](design/G04_IMPLEMENTATION_CONTRACTS.md#0033-compiled-desktop-host).
 
 Scope revised by the user on 2026-10-09: version one must support a useful,
 production-quality Task Manager CLI built in Sovra. Later versions will each
@@ -76,8 +76,8 @@ scope are not v1 release gates.
 
 | Gate | Current state | Required evidence |
 | --- | --- | --- |
-| Compiler correctness | Partial | Module-local types, iterative alias resolution and approved ADR 0012 compound value parity are implemented. Full retained expression typing, numeric boundaries and malformed-input/IR coverage remain. |
-| Task Manager CLI and local GUI | Partial: batch, interactive, direct commands and restart-safe file state run in both engines; a Node-hosted loopback browser GUI uses the same CLI and state file. Fixed task-count ceiling removed; 1,000-task persistence and corruption checks pass; stale interactive edits are detected; local 5,000-task benchmark completes under 4 seconds per operation | A documented CLI and browser GUI support add/list/complete/delete across restarts, reject malformed state without destroying it, handle EOF and I/O failure, and support a practical number of tasks. Scripted errors use ADR 0019 nonzero status; qualify exact hosted artifacts. Single-writer and private-directory guidance must remain explicit until stronger file APIs exist. |
+| Compiler correctness | Partial | Module-local types, iterative alias resolution and approved G08 implementation contract compound value parity are implemented. Full retained expression typing, numeric boundaries and malformed-input/IR coverage remain. |
+| Task Manager CLI and local GUI | Partial: batch, interactive, direct commands and restart-safe file state run in both engines; a Node-hosted loopback browser GUI uses the same CLI and state file. Fixed task-count ceiling removed; 1,000-task persistence and corruption checks pass; stale interactive edits are detected; local 5,000-task benchmark completes under 4 seconds per operation | A documented CLI and browser GUI support add/list/complete/delete across restarts, reject malformed state without destroying it, handle EOF and I/O failure, and support a practical number of tasks. Scripted errors use G13 implementation contract nonzero status; qualify exact hosted artifacts. Single-writer and private-directory guidance must remain explicit until stronger file APIs exist. |
 | Compiler/runtime for advertised scope | Partial | Every language and stdlib feature used by the Task Manager is specified, checked and exercised through interpreter and generated JavaScript. Confirmed mismatches have regressions. Malformed input, overflow, resource limits and failure propagation have reviewed behavior. |
 | Local toolchain | Partial; a Windows ZIP now contains `svr.exe` with `svr new`, a compatibility wrapper, installer, documentation, examples and the Task Manager CLI source. Its package-contained self-test creates/checks/runs a project, local dependency example and Task Manager under restricted PATH; the bundled Task Manager source is compared byte-for-byte with dogfood. The separate downloaded-artifact CI job has not yet been observed passing. | Test exact downloaded ZIP on hosted Windows and a clean compatible Windows machine. Installed commands must create, check and run a project and Task Manager without unpublished dependencies or repository-only runtime shortcuts. Document supported hosts and upgrade behavior. |
 | Release qualification | Local Windows GNU tests, an optimized candidate archive from the current source (including the Task Manager UI files), and an isolated offline install of the current Cargo source package pass. CI for `8455727` passed Linux, macOS and Rust 1.74 but found a Windows MSVC stack overflow in the supported depth probe. A CLI stack fix passes MSVC compile check and local Windows GNU tests; hosted MSVC execution remains pending. | Exact-commit CI on supported platforms and declared minimum Rust version, downloaded-artifact Task Manager smoke tests, clean-machine installation/upgrade, compatibility/security review, accurate release notes. |
@@ -95,17 +95,17 @@ run is inferred from GNU results.
 1. Harden the Task Manager's variable-length text records, which use existing
    general-purpose Sovra text/file operations and require no language-semantic
    decision. Existing version-one task files load and migrate on the next write.
-   Exact 16 MiB bounds pass. ADR 0020's general line-uniqueness operation
+   Exact 16 MiB bounds pass. G13 implementation contract's general line-uniqueness operation
    preserves duplicate rejection; local Windows benchmark covers 100, 1,000
    and 5,000 rows in both engines. Continue artifact and host qualification.
 2. Expand executable dogfood acceptance: many tasks, restart/edit/delete cycles,
    corrupted files, failure paths, and interpreter/JavaScript parity.
 3. Harden the compiler, runtime and standard library used by that application;
-   preserve the approved general process-status contract in ADR 0019 and record
+   preserve the approved general process-status contract in G13 implementation contract and record
    any remaining limits honestly in the v1 documentation.
 4. Qualify the exact release artifacts and installation path on supported hosts.
 
-Accepted ADR 0027 now provides host-native `svr build --emit exe --output PATH`.
+Accepted G18 implementation contract now provides host-native `svr build --emit exe --output PATH`.
 The installed debug and optimized toolchains locally build the console template, Task Manager
 and package consumer outside the checkout. After installation/source removal,
 these programs run with restricted PATH; 18 Task Manager cases match interpreter
@@ -114,7 +114,7 @@ Retained optimized toolchain and public-command Task Manager ZIPs passed local
 exact-artifact checks. This adds local implementation evidence, not clean-machine
 or hosted release qualification; hosted artifacts and the user's VM remain pending.
 
-ADR 0022 is approved and implemented: the Task Manager rejects newly added
+G13 implementation contract is approved and implemented: the Task Manager rejects newly added
 control-bearing titles and escapes legacy stored titles and user-supplied error
 text before display. Exact-artifact and supported-host qualification remain.
 
@@ -129,4 +129,4 @@ endpoint, credentials, memory model for resources, scheduler or deployment targe
 is silently selected by this plan. Publication itself is separate from preparing
 reviewable code and artifacts.
 
-Accepted ADR 0028 now implements interpreter-backed `svr test` for root Unit functions. Additional native/JS test targets remain planned. The course is repository-only and is excluded from newly built toolchain ZIPs.
+Accepted G05 implementation contract now implements interpreter-backed `svr test` for root Unit functions. Additional native/JS test targets remain planned. The course is repository-only and is excluded from newly built toolchain ZIPs.

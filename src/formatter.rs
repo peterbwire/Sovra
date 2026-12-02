@@ -1,4 +1,4 @@
-//! Comment-preserving executable-source formatter behind accepted ADR 0032.
+//! Comment-preserving executable-source formatter behind accepted documented implementation contract.
 
 mod equivalence;
 mod files;

@@ -2,7 +2,7 @@
 
 Status: **Partial implementation**, updated 2026-10-13. This is a compiler development
 environment, separate from the Node-free application executable proof in
-[ADR 0025](../adr/0025-standalone-executable-strategy.md). A local installation
+[G18 implementation contract](../design/G18_IMPLEMENTATION_CONTRACTS.md#0025-standalone-executable-strategy). A local installation
 smoke test passes; a clean Windows VM installation is still required. Use the
 [clean-machine procedure](../TOOLCHAIN_CLEAN_WINDOWS_TEST.md) to collect that evidence.
 
@@ -30,7 +30,7 @@ gate exercises the helper and all three artifact entry points. This repository
 verification is separate from the extracted package's installer/self-test; it
 does not establish publisher authenticity or clean-machine compatibility.
 
-Toolchain diagnostics (2026-10-20): accepted [ADR 0031](../adr/0031-toolchain-doctor.md)
+Toolchain diagnostics (2026-10-20): accepted [G05 implementation contract](../design/G05_IMPLEMENTATION_CONTRACTS.md#0031-toolchain-doctor)
 adds `svr doctor` with target-specific requirements, bounded probes and human/JSON
 reports. It validates installed integrity and reuses native runtime validation.
 Installer/self-tests still verify actual project creation and execution; doctor
@@ -45,9 +45,9 @@ does not certify native linking or deployment. See the
 | JavaScript backend | Implemented, Node-hosted | Emits Node CommonJS and retains parity tests; it is not a browser or standalone native backend. |
 | Standard library | Implemented subset | Rust-owned builtins are compiled into `svr.exe`; no separately distributed stdlib source/archive yet. |
 | Local packages | Partial | Direct local dependency resolution, checking, linking and execution; no lockfile, registry or publication. |
-| Native app output | First host-native CLI slice | Accepted ADR 0027 adds `build --emit exe --output PATH` with embedded IR/interpreter, payload validation and no-overwrite publication. Deployment qualification remains pending. |
+| Native app output | First host-native CLI slice | Accepted G18 implementation contract adds `build --emit exe --output PATH` with embedded IR/interpreter, payload validation and no-overwrite publication. Deployment qualification remains pending. |
 | UI adapters | Private prototypes | Node-hosted browser GUI and Windows WPF adapters; optional compiled C#/WPF host removes PowerShell from application execution. No published UI package or mobile renderer. |
-| Language tests | Implemented first slice | ADR 0028: checked root Unit test functions, Rust interpreter, human/JSON reports. |
+| Language tests | Implemented first slice | G05 implementation contract: checked root Unit test functions, Rust interpreter, human/JSON reports. |
 
 The included release candidate already ships `svr.exe` and Task Manager
 source, but its flat archive has no installation, PATH or project-creation
@@ -122,13 +122,13 @@ and separately exercises a copied Task Manager source.
    directory and checks/adds/lists/completes/deletes there. Repeat on a
    clean compatible Windows VM before accepting the first user-facing gate.
 2. **D2 — Project creation in `svr` (first slice implemented).**
-   [ADR 0026](../adr/0026-project-creation-cli.md) approves `svr new <path>`;
+   [G05 implementation contract](../design/G05_IMPLEMENTATION_CONTRACTS.md#0026-project-creation-cli) approves `svr new <path>`;
    the Rust CLI embeds the console template and rejects existing destinations.
    The PowerShell script delegates to it for compatibility. `svr init` and
    template version policy remain future decisions.
 3. **D3 — Developer commands.** Specify `svr build` artifact paths and package
-   mode; language-level `svr test` first slice implemented under ADR 0028;
-   standalone `svr fmt` implemented under ADR 0032; package formatting and
+   mode; language-level `svr test` first slice implemented under G05 implementation contract;
+   standalone `svr fmt` implemented under G10 implementation contract; package formatting and
    non-Windows writes remain deferred;
    improve file/span diagnostics and JSON reports; add language-server/editor
    tooling. Each public command needs invocation, invalid-input and
@@ -168,7 +168,7 @@ using the debug compiler also passed installation and package-contained checks
 with restricted PATH. Release artifact and clean-machine qualification remain
 separate. Building native applications still needs Rust/Cargo and a host linker.
 
-[ADR 0027](../adr/0027-native-build-cli.md) approves the public executable build
+[G18 implementation contract](../design/G18_IMPLEMENTATION_CONTRACTS.md#0027-native-build-cli) approves the public executable build
 interface, now implemented with complete payload hashes/file-list/version checks,
 owned staging and atomic no-overwrite publication. See the
 [native build lesson](../course/native-builds.md) for invocation and limits.

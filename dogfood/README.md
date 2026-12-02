@@ -59,7 +59,7 @@ application directory as the source. This does not test a remote registry or
 published package installation.
 
 `02-file-processor` processes stdin/stdout and copies UTF-8 files through the
-approved ADR 0015 text-file API. `scripts/test-text-files.mjs` tests the path-based
+approved G13 implementation contract text-file API. `scripts/test-text-files.mjs` tests the path-based
 mode in both execution engines using isolated temporary files. It is a CLI text
 processor, not a browser File Manager.
 

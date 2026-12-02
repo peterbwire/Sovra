@@ -23,7 +23,7 @@ execution counts are in the development log.
 
 Reviewed the public parser, semantic analyzer, IR, interpreter, JavaScript
 emitter, project discovery/imports/application inspector, CLI command dispatch,
-test harness and release workflows alongside accepted ADRs. Keep the existing
+test harness and release workflows alongside accepted design decisions. Keep the existing
 Rust-owned implementation and compiler stage APIs; no wholesale rewrite is
 justified by this audit. Existing changes must remain intact.
 
@@ -36,7 +36,7 @@ authorized by successful archive creation.
 | --- | --- | --- |
 | Source compiler | `parser.rs`, `semantic.rs`: primitive types, straight-line functions and modules | Defined control flow and structured data; valid/invalid syntax and type tests, recovery and resource-limit tests. No accepted source may silently change meaning in lowering. |
 | Types and IR | `TypedProgram` wraps a cloned AST; `ir.rs` is a public linear stack representation | Preserve resolved types/symbols into lowering, specify and validate public IR invariants, add branches only with approved semantics. Unknown types must remain errors, not placeholders that pass checks. |
-| Runtime/backend | `interpreter.rs`, `backend.rs`, `numeric_runtime.js` | Equivalent observable results/errors for all supported operations. ADR 0018 settles Float text formatting with sampled parity; add malformed-IR and more boundary cases, and scope allocation/output/depth limits explicitly. |
+| Runtime/backend | `interpreter.rs`, `backend.rs`, `numeric_runtime.js` | Equivalent observable results/errors for all supported operations. G13 implementation contract settles Float text formatting with sampled parity; add malformed-IR and more boundary cases, and scope allocation/output/depth limits explicitly. |
 | Project checker (M12) | `project.rs` scans lines; `application.rs` parses a limited separate subset | A structured project representation must own declarations, imports, bodies and types. Unsupported syntax cannot imply validation. Migrate incrementally and preserve diagnostics/JSON contracts. |
 | Services | Contract metadata and scoped call name/arity checks exist | Define implementation scopes, resolve signature types, check argument/return types, and validate implementations. Execute service tests before claiming runtime support. |
 | Modules/libraries | Inline executable modules; project-local service imports only | Specify package identity, exports and dependency manifests; implement local dependencies, reproducible lockfiles, resolver/cache, then publishing/installing/version compatibility. Test two independent packages and clean-machine reproduction. |
@@ -58,7 +58,7 @@ authorized by successful archive creation.
 2. **Structured project checking (M12).** Introduce retained application nodes
    using the current inspector as a starting point; migrate declarations and
    signatures incrementally from scanning. Specify service implementation scope
-   in an ADR before implementation. Resolve primitive and declared types and
+   in an design decision before implementation. Resolve primitive and declared types and
    connect typed references to bodies. Gate: invalid signatures/bodies rejected,
    full supported-project coverage, cross-file visibility and diagnostic tests.
 3. **Language foundations needed by applications.** Design control flow,
@@ -120,7 +120,7 @@ The [resource-bound audit](design/RESOURCE_BOUNDS.md) identifies recursive parse
 AST and application-inspection paths and unbounded output/data growth. Project
 source discovery now uses an iterative directory worklist; compiler/runtime
 budget policies remain undecided and are not implied by this refactor.
-ADR 0007 has since been explicitly approved: source and application parsing now
+G07 implementation contract has since been explicitly approved: source and application parsing now
 enforce structural depth 128 before excessive recursion/tree construction.
 Boundary, wide-input and subprocess crash regressions cover the implemented
 guard. Total runtime/memory budgets, manually constructed ASTs and cross-platform
@@ -136,8 +136,8 @@ recursive public AST destruction/clone is still a separate unresolved boundary.
 
 ## Decisions and progress discipline
 
-Accepted ADRs remain authoritative. Fundamental syntax, type, memory and
-compatibility choices require a concrete ADR and user review under AGENTS.md.
+Accepted design decisions remain authoritative. Fundamental syntax, type, memory and
+compatibility choices require a concrete design decision and user review under AGENTS.md.
 Do not infer those choices from “production level.” Continue implementation and
 verification that does not depend on undecided rules; present design decisions
 with examples and migration impact when they become the next dependency.

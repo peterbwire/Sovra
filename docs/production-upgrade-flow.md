@@ -7,7 +7,7 @@ foundations are ready. Follow the prioritized
 regressions remain useful qualification; this does not change milestone numbers,
 release gates or the broader platform goal.
 
-Tooling checkpoint (2026-10-21): ADR 0032 is approved and its standalone formatter
+Tooling checkpoint (2026-10-21): G10 implementation contract is approved and its standalone formatter
 is implemented. Keep token/comment/AST/idempotence gates in every mode; Windows
 writes are qualified separately from deferred non-Windows writes. Preserve the
 real-program corpus test and installed formatter smoke test when extending it.
@@ -25,7 +25,7 @@ The current release target is production readiness for the Task Manager CLI,
 not a developer preview. The broader application-platform sequence below remains
 the roadmap for later versions; see [version-one gates](V1_DELIVERY_GATES.md).
 The executable runtime parity matrix now covers 20 reviewed cases and a
-131-value finite Float corpus in both engines. ADR 0018 resolves the confirmed
+131-value finite Float corpus in both engines. G13 implementation contract resolves the confirmed
 negative-zero and exponent-text discrepancy in generated JavaScript.
 Opt-in M12 body inspection now validates direct `let mut` local reassignment
 with E4140 and directly named mutable array indexed writes with E4141. Nested
@@ -50,24 +50,24 @@ do not treat successful packaging as release approval.
 
 ## Current Checkpoint
 
-Toolchain environment diagnostics now follow approved ADR 0031: `svr doctor`
+Toolchain environment diagnostics now follow approved G05 implementation contract: `svr doctor`
 checks required/optional capabilities with human or JSON reports. Keep linker
 readiness labelled unproven and retain installed/native/application acceptance
 tests; prerequisite discovery alone is not release evidence.
 
-ADR 0014 Stage 1 is accepted and implemented for general executable process
-arguments, explicit EOF line input and immediate output. ADR 0015 now adds
+G13 implementation contract Stage 1 is accepted and implemented for general executable process
+arguments, explicit EOF line input and immediate output. G13 implementation contract now adds
 bounded UTF-8 reads and replacement writes in both backends. The task manager
-executes interactive cases with optional durable file state using ADR 0016 text
+executes interactive cases with optional durable file state using G13 implementation contract text
 decoding. Its variable-length text records remove the old three-slot limit,
 while bounded file size and larger-data performance remain to qualify.
-ADR 0012 Option A now defines compound value copies and equality in both engines.
+G08 implementation contract Option A now defines compound value copies and equality in both engines.
 
 Unresolved member receivers now fail opt-in checking with E4133 rather than
 silently passing. Known and ambiguous services retain their specific diagnostics.
 
 Task parameter and explicit return annotations now reject unresolved names even
-when unused (E4134/E4131). ADR 0017 now gives unannotated tasks a Unit result
+when unused (E4134/E4131). G11 implementation contract now gives unannotated tasks a Unit result
 and validates explicit task returns and path completeness under E4131. Task
 scheduling and execution remain separate M14 contracts.
 
@@ -117,12 +117,12 @@ body inspection, validate arguments and propagate result types. Call
 checking also resolves the Rust-owned stdlib registry, including bare print,
 without granting wildcard semantics to user Any annotations. Ordinary return
 contracts and duplicate declarations are checked. Direct exported ordinary imports
-now resolve under ADR 0013. Next, resolve application named types and remaining unknown expressions.
+now resolve under G11 implementation contract. Next, resolve application named types and remaining unknown expressions.
 Unresolved ordinary calls now fail explicitly with E4133. JSON ordinary-call
 records expose resolution kind, primitive type evidence and source ranges to
 support inspection while these remaining boundaries are implemented.
 Ordinary unknown parameter annotations now produce E4134 even for unused functions.
-ADR 0013 Option A is accepted and implemented for primitive function interfaces:
+G11 implementation contract Option A is accepted and implemented for primitive function interfaces:
 explicit export fn, qualified direct calls, private helpers and no transitive exposure.
 Ordinary project checks remain partial wiring checks.
 Unused locals now reject unresolved annotations/initializers with E4135/E4136.
@@ -139,7 +139,7 @@ model references. The handoff assessment identified prerequisite executable
 subset correctness gaps. All module function bodies now receive semantic
 checks. Numeric conversion/bounds, checked Int arithmetic, JS numeric kinds,
 token ranges and branch-aware return completeness have since been hardened.
-ADR 0002 is approved and implemented: executable function parameters require
+G08 implementation contract is approved and implemented: executable function parameters require
 explicit types (`E3014`), with local inference and the default Unit return type
 preserved. Expression diagnostics now retain precise source ranges. Named-type
 resolution and richer diagnostics remain
@@ -176,7 +176,7 @@ execution.
 
 1. Service contracts: structured headers/parameters/return text and JSON operation
    metadata are implemented with passing Windows regressions. Service-call
-   references use accepted ADR 0006 import scopes and ADR 0008 explicit service
+   references use accepted G11 implementation contract import scopes and G11 implementation contract explicit service
    implementation scopes. Opt-in service-call checks validate operation names
    and arity in supported bodies; signature type resolution remains unfinished.
 2. Page bindings: validate page targets, view references, and data dependencies

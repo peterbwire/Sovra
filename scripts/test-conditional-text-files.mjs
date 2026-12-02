@@ -1,4 +1,4 @@
-// ADR 0034 behavior in the actual interpreter and generated JavaScript.
+// documented implementation contract behavior in the actual interpreter and generated JavaScript.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';

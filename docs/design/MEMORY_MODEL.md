@@ -23,6 +23,6 @@ cleanup, FFI handles, task cancellation, concurrency safety, interpreter/native/
 WASM consistency, memory overhead and tail latency. Benchmark before claiming
 performance benefits. Ordinary application ergonomics and safety both matter.
 
-An accepted ADR and synchronized type/runtime specification must precede the
+An accepted design decision and synchronized type/runtime specification must precede the
 final decision. The user has explicitly required a pause before redefining the
 memory model. No prototype allocator or ownership syntax is introduced here.

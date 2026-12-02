@@ -13,7 +13,7 @@ Status: **N1 partial proof implemented**, updated 2026-10-14. This plan
 changes the distribution goal: end users of a compiled Sovra application
 should need neither Node.js nor Rust nor the Sovra compiler. The existing
 interpreter, JavaScript backend, CLI, Task Manager CLI and browser GUI stay
-available throughout migration. [ADR 0025](../adr/0025-standalone-executable-strategy.md)
+available throughout migration. [G18 implementation contract](../design/G18_IMPLEMENTATION_CONTRACTS.md#0025-standalone-executable-strategy)
 records the approved first backend direction.
 
 The internal `cargo run --example native_builder -- SOURCE OUTPUT_DIR` command
@@ -63,7 +63,7 @@ The Windows toolchain now carries an internal `runtime-source/` snapshot with
 its own file hashes. The payload test relocates it, links Task Manager outside
 the checkout, deletes runtime/source/build directories and runs all 18 parity
 cases. This removes the checkout dependency for the internal proof; Cargo and
-a host linker remain developer requirements. [ADR 0027](../adr/0027-native-build-cli.md)
+a host linker remain developer requirements. [G18 implementation contract](../design/G18_IMPLEMENTATION_CONTRACTS.md#0027-native-build-cli)
 approves the installed `build --emit exe --output PATH` command, now implemented
 with payload validation, offline host linking and no-overwrite publication.
 
