@@ -151,3 +151,18 @@ version-four policy and `serve_until_stopped`; SIGINT/SIGTERM request draining.
 Default launches retain their prior behavior. See the
 [one-shot signal mode](../../docs/reference/http-signal-launch-v4.md) for launch
 syntax, dependency notices and the process-lifetime restriction.
+
+## Check the health response from Sovra
+
+Start the reference server as described above. From the repository root, run:
+
+```sh
+svr run --experimental-generics --experimental-data --host-policy examples/http-loopback/client-policy.json examples/http-loopback/client
+```
+
+The client uses an exact outbound grant for 127.0.0.1:47123. It reads up to 256
+chunks of 128 bytes. It closes the stream immediately if a chunk would exceed
+the expected response size, even when the peer keeps its connection open.
+The client exits successfully only for the reference server's
+expected HTTP 200 response and JSON body. It checks this specific ASCII wire
+format. The server continues serving its remaining request count.

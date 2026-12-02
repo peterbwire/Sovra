@@ -163,7 +163,8 @@ fn number(value: &J) -> Result<u64, HostError> {
 }
 fn network_policy(fields: &[(String, J)]) -> Result<NetworkHostV4, HostError> {
     let mut limits = NetworkLimits::DEFAULT;
-    let mut ports = Vec::new();
+    let mut listen_ports = Vec::new();
+    let mut connect_ports = Vec::new();
     let mut http = super::HttpExchangeLimits::DEFAULT;
     let mut access = None;
     let mut authentication = None;
@@ -171,10 +172,19 @@ fn network_policy(fields: &[(String, J)]) -> Result<NetworkHostV4, HostError> {
     for (key, value) in fields {
         match key.as_str() {
             "version" => {}
-            "listen_ports" => {
+            "listen_ports" | "connect_ports" => {
+                let ports = if key == "listen_ports" {
+                    &mut listen_ports
+                } else {
+                    &mut connect_ports
+                };
                 let entries = match value {
                     J::Array(entries) if entries.len() <= 16 => entries,
-                    _ => return Err(error("listen_ports must be an array of at most 16 ports")),
+                    _ => {
+                        return Err(error(
+                            "network port grants must be an array of at most 16 ports",
+                        ))
+                    }
                 };
                 for entry in entries {
                     let port = u16::try_from(number(entry)?)
@@ -268,7 +278,10 @@ fn network_policy(fields: &[(String, J)]) -> Result<NetworkHostV4, HostError> {
     if let Some(verifier) = authentication {
         host.set_http_bearer_verifier(Box::new(verifier))?;
     }
-    for port in ports {
+    for port in connect_ports {
+        host.grant_connect_port(port)?;
+    }
+    for port in listen_ports {
         host.grant_port(port)?;
     }
     Ok(host)

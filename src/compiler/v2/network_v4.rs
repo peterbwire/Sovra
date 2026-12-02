@@ -86,6 +86,7 @@ impl Drop for Slot {
 #[derive(Debug)]
 pub struct LoopbackNetwork {
     ports: BTreeSet<u16>,
+    connect_ports: BTreeSet<u16>,
     listeners: Arc<AtomicUsize>,
     streams: Arc<AtomicUsize>,
     limits: NetworkLimits,
@@ -101,6 +102,7 @@ impl LoopbackNetwork {
         limits.validate()?;
         Ok(Self {
             ports: BTreeSet::new(),
+            connect_ports: BTreeSet::new(),
             listeners: Arc::new(AtomicUsize::new(0)),
             streams: Arc::new(AtomicUsize::new(0)),
             limits,
@@ -114,6 +116,61 @@ impl LoopbackNetwork {
         self.ports.insert(port);
         Ok(())
     }
+    /// Authorize an exact nonzero IPv4 loopback destination for outbound streams.
+    pub fn grant_connect_port(&mut self, port: u16) -> Result<(), HostError> {
+        if port == 0 || self.connect_ports.contains(&port) {
+            return Err(error("policy", "expected a distinct nonzero connect port"));
+        }
+        if self.connect_ports.len() >= 16 {
+            return Err(error("limit", "connect grant limit exceeded"));
+        }
+        self.connect_ports.insert(port);
+        Ok(())
+    }
+
+    /// Attempt one local connection. Bound the blocking syscall to 50 ms or the
+    /// narrower policy deadline; cancellation is checked again before publication.
+    pub fn connect<E>(
+        &self,
+        port: u16,
+        mut checkpoint: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<LoopbackStream, HostError>, E> {
+        if !self.connect_ports.contains(&port) {
+            return Ok(Err(error("authority", "destination port was not granted")));
+        }
+        if !cfg!(target_os = "linux") {
+            return Ok(Err(error("unsupported", "loopback connect requires Linux")));
+        }
+        checkpoint()?;
+        let timeout = Duration::from_millis(self.limits.milliseconds.min(50));
+        let result = (|| {
+            if timeout.is_zero() {
+                return Err(error("timeout", "connect deadline exceeded"));
+            }
+            let slot = Slot::reserve(&self.streams, self.limits.streams)?;
+            let destination = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port).into();
+            let start = Instant::now();
+            let socket = TcpStream::connect_timeout(&destination, timeout).map_err(|e| {
+                if e.kind() == io::ErrorKind::TimedOut {
+                    error("timeout", "connect deadline exceeded")
+                } else {
+                    io_error(e)
+                }
+            })?;
+            socket.set_nonblocking(true).map_err(io_error)?;
+            if start.elapsed() >= timeout {
+                return Err(error("timeout", "connect deadline exceeded"));
+            }
+            Ok(LoopbackStream {
+                socket,
+                _slot: slot,
+                limits: self.limits,
+            })
+        })();
+        checkpoint()?;
+        Ok(result)
+    }
+
     /// Current listener/accepted-stream reservations, including pending accepts.
     pub fn usage(&self) -> (usize, usize) {
         (

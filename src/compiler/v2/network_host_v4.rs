@@ -57,6 +57,7 @@ fn token() -> Result<i64, HostError> {
 #[derive(Debug)]
 enum Owner {
     Listener(LoopbackListener),
+    Outbound(LoopbackStream),
     Stream {
         stream: LoopbackStream,
         accepted: std::time::Instant,
@@ -248,6 +249,10 @@ impl NetworkHostV4 {
     pub fn grant_port(&mut self, port: u16) -> Result<(), HostError> {
         self.network.grant_port(port)
     }
+    /// Authorize a single outbound IPv4 loopback destination.
+    pub fn grant_connect_port(&mut self, port: u16) -> Result<(), HostError> {
+        self.network.grant_connect_port(port)
+    }
     /// Current listener and stream reservations in this execution scope.
     pub fn usage(&self) -> (usize, usize) {
         self.network.usage()
@@ -279,7 +284,7 @@ impl NetworkHostV4 {
                 _ => return Err(error("input", "network operation required")),
             };
             let allowed: &[&str] = match op {
-                "net.listen" => &["version", "op", "port"],
+                "net.listen" | "net.connect" => &["version", "op", "port"],
                 "net.drain_for" => &["version", "op", "milliseconds"],
                 "net.yield"
                 | "net.drain"
@@ -347,7 +352,7 @@ impl NetworkHostV4 {
         if op == "net.drain" {
             return Ok(Ok(J::Int(self.begin_drain() as i64)));
         }
-        if op == "net.listen" && self.draining {
+        if matches!(op, "net.listen" | "net.connect") && self.draining {
             return Ok(Err(error(
                 "draining",
                 "network listener admission is draining",
@@ -371,7 +376,7 @@ impl NetworkHostV4 {
             checkpoint()?;
             return Ok(Ok(J::Null));
         }
-        if op == "net.listen" {
+        if matches!(op, "net.listen" | "net.connect") {
             let port = match get("port").and_then(|v| match v {
                 J::Int(n) => u16::try_from(*n).map_err(|_| error("input", "invalid port")),
                 _ => Err(error("input", "port must be Int")),
@@ -383,6 +388,12 @@ impl NetworkHostV4 {
                 Ok(handle) => handle,
                 Err(e) => return Ok(Err(e)),
             };
+            if op == "net.connect" {
+                return Ok(self.network.connect(port, &mut checkpoint)?.map(|stream| {
+                    self.owners.insert(handle, Owner::Outbound(stream));
+                    J::Int(handle)
+                }));
+            }
             return Ok(self.network.listen(port, &mut checkpoint)?.map(|owner| {
                 self.owners.insert(handle, Owner::Listener(owner));
                 J::Int(handle)
@@ -398,7 +409,9 @@ impl NetworkHostV4 {
                     owner.close();
                     Ok(J::Null)
                 }
-                Some(Owner::Stream { stream, .. }) => stream.close().map(|_| J::Null),
+                Some(Owner::Outbound(stream) | Owner::Stream { stream, .. }) => {
+                    stream.close().map(|_| J::Null)
+                }
                 Some(Owner::Http(owner)) => owner.close().map(|_| J::Null),
                 Some(Owner::PendingHead(owner)) => owner.close().map(|_| J::Null),
                 Some(Owner::PendingBody(owner)) => owner.close().map(|_| J::Null),
@@ -679,7 +692,10 @@ impl NetworkHostV4 {
                     J::Int(handle)
                 }))
             }
-            ("net.read" | "net.try_read", Owner::Stream { stream: owner, .. }) => {
+            (
+                "net.read" | "net.try_read",
+                Owner::Outbound(owner) | Owner::Stream { stream: owner, .. },
+            ) => {
                 let maximum = match get("maximum") {
                     Ok(J::Int(n)) => usize::try_from(*n).ok(),
                     _ => None,
@@ -707,7 +723,10 @@ impl NetworkHostV4 {
                         NetworkRead::Data(bytes) => encode(&bytes),
                     }))
             }
-            ("net.write" | "net.try_write", Owner::Stream { stream: owner, .. }) => {
+            (
+                "net.write" | "net.try_write",
+                Owner::Outbound(owner) | Owner::Stream { stream: owner, .. },
+            ) => {
                 let bytes = match get("data").and_then(|value| decode(value, self.limits.bytes)) {
                     Ok(bytes) => bytes,
                     Err(e) => return Ok(Err(e)),
@@ -773,7 +792,7 @@ impl NetworkHostV4 {
         let mut first = None;
         for (_, owner) in std::mem::take(&mut self.owners) {
             let closed = match owner {
-                Owner::Stream { stream, .. } => stream.close(),
+                Owner::Outbound(stream) | Owner::Stream { stream, .. } => stream.close(),
                 Owner::Http(owner) => owner.close(),
                 Owner::PendingHead(owner) => owner.close(),
                 Owner::PendingBody(owner) => owner.close(),
