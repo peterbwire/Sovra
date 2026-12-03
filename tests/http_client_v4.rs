@@ -165,3 +165,51 @@ fn response_status_and_exact_limits_remain_explicit() {
         parse_http_client_response(malformed, true, HttpRequestLimits::DEFAULT).unwrap_err();
     assert_eq!((error.code, error.offset), ("syntax", 17));
 }
+
+#[test]
+fn incremental_response_has_cumulative_and_sticky_limits() {
+    let wire = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nab";
+    for split in 0..wire.len() {
+        let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+        assert!(!buffer.feed(&wire[..split], false).unwrap());
+        assert!(buffer.feed(&wire[split..], false).unwrap());
+        assert_eq!(buffer.response().unwrap().unwrap().body(), b"ab");
+        assert_eq!(buffer.feed(b"x", false).unwrap_err().code, "input");
+        assert!(buffer.response().is_err());
+    }
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits {
+        work: 4,
+        ..HttpRequestLimits::DEFAULT
+    })
+    .unwrap();
+    assert!(!buffer.feed(b"H", false).unwrap());
+    let error = buffer.feed(b"T", false).unwrap_err();
+    assert_eq!(error.code, "limit");
+    assert_eq!(buffer.feed(wire, true).unwrap_err(), error);
+}
+
+#[test]
+fn response_buffer_handles_bytewise_reads_and_sticky_truncation() {
+    let wire = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nab";
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    for (index, byte) in wire.iter().enumerate() {
+        assert_eq!(
+            buffer.feed(&[*byte], false).unwrap(),
+            index + 1 == wire.len()
+        );
+    }
+    assert_eq!(buffer.response().unwrap().unwrap().body(), b"ab");
+    let mut short = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    assert!(!short.feed(&wire[..wire.len() - 1], false).unwrap());
+    let error = short.feed(&[], true).unwrap_err();
+    assert_eq!(error.code, "truncated");
+    assert_eq!(short.feed(b"b", false).unwrap_err(), error);
+    let mut small = HttpClientBuffer::new(HttpRequestLimits {
+        head_bytes: 1,
+        body_bytes: 1,
+        ..HttpRequestLimits::DEFAULT
+    })
+    .unwrap();
+    assert_eq!(small.feed(wire, false).unwrap_err().code, "limit");
+    assert!(small.response().is_err());
+}

@@ -78,3 +78,10 @@ Boundary regressions verify exact head, line, header and body admission.
 Reducing each relevant limit below the valid frame refuses with a limit error.
 Unsupported informational/bodyless status profiles remain explicit refusals;
 malformed status syntax and invalid field names retain fixed wire offsets.
+
+The incremental `HttpClientBuffer` now admits fragmented input against the
+aggregate head/body ceiling and a cumulative work allowance. Failures are sticky
+and completion is terminal. It conservatively charges repeated validation over
+all retained bytes, so highly fragmented large responses can exhaust work
+before reaching the byte ceiling. Socket polling and exchange deadlines remain
+the next integration step.

@@ -171,3 +171,77 @@ pub fn parse_http_client_response(
     let body = &input[head.body_offset..end];
     Ok(Some(HttpClientResponse { head, body }))
 }
+
+/// Incremental single-response storage with cumulative input and validation budgets.
+#[derive(Debug)]
+pub struct HttpClientBuffer {
+    bytes: Vec<u8>,
+    limits: HttpRequestLimits,
+    work: usize,
+    complete: bool,
+    failure: Option<HttpRequestError>,
+}
+impl HttpClientBuffer {
+    /// Create an empty accumulator with lowerable limits.
+    pub fn new(limits: HttpRequestLimits) -> Result<Self, HttpRequestError> {
+        limits.validate()?;
+        Ok(Self {
+            bytes: Vec::new(),
+            limits,
+            work: limits.work,
+            complete: false,
+            failure: None,
+        })
+    }
+    /// Append one fragment and validate the accumulated response.
+    /// Failures are sticky. Completion is terminal and requires no EOF.
+    pub fn feed(&mut self, bytes: &[u8], eof: bool) -> Result<bool, HttpRequestError> {
+        if let Some(error) = &self.failure {
+            return Err(error.clone());
+        }
+        let result = self.append(bytes, eof);
+        if let Err(error) = &result {
+            self.failure = Some(error.clone());
+        }
+        result
+    }
+    fn append(&mut self, bytes: &[u8], eof: bool) -> Result<bool, HttpRequestError> {
+        if self.complete {
+            return Err(fail("input", self.bytes.len()));
+        }
+        let size = self
+            .bytes
+            .len()
+            .checked_add(bytes.len())
+            .ok_or_else(|| fail("limit", self.bytes.len()))?;
+        if size > self.limits.head_bytes + self.limits.body_bytes {
+            return Err(fail("limit", self.bytes.len()));
+        }
+        // Every scan is bounded by at most three passes over admitted input.
+        // Charge the conservative upper bound across all fragments.
+        let cost = size
+            .checked_mul(3)
+            .and_then(|n| n.checked_add(1))
+            .ok_or_else(|| fail("limit", self.bytes.len()))?;
+        self.work = self
+            .work
+            .checked_sub(cost)
+            .ok_or_else(|| fail("limit", self.bytes.len()))?;
+        self.bytes
+            .try_reserve(bytes.len())
+            .map_err(|_| fail("limit", self.bytes.len()))?;
+        self.bytes.extend_from_slice(bytes);
+        self.complete = parse_http_client_response(&self.bytes, eof, self.limits)?.is_some();
+        Ok(self.complete)
+    }
+    /// Borrow the completed validated response; failed/incomplete buffers yield no value.
+    pub fn response(&self) -> Result<Option<HttpClientResponse<'_>>, HttpRequestError> {
+        if let Some(error) = &self.failure {
+            return Err(error.clone());
+        }
+        if !self.complete {
+            return Ok(None);
+        }
+        parse_http_client_response(&self.bytes, true, self.limits)
+    }
+}
