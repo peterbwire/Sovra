@@ -284,6 +284,8 @@ pub struct HttpClientReader {
     stream: Option<super::LoopbackStream>,
     buffer: HttpClientBuffer,
     deadline: std::time::Instant,
+    request: Vec<u8>,
+    written: usize,
 }
 impl HttpClientReader {
     /// Transfer a stream after sending a request. Invalid limits release its owner.
@@ -306,7 +308,20 @@ impl HttpClientReader {
             stream: Some(stream),
             buffer,
             deadline: std::time::Instant::now() + std::time::Duration::from_millis(milliseconds),
+            request: Vec::new(),
+            written: 0,
         })
+    }
+    pub(super) fn with_request(
+        stream: super::LoopbackStream,
+        limits: HttpRequestLimits,
+        deadline: std::time::Instant,
+        request: Vec<u8>,
+    ) -> Result<Self, super::HostError> {
+        let mut reader = Self::new(stream, limits, 0)?;
+        reader.deadline = deadline;
+        reader.request = request;
+        Ok(reader)
     }
     /// Attempt one nonblocking read. Terminal outcomes release the stream even
     /// when cancellation arrives after the syscall and before publication.
@@ -335,6 +350,28 @@ impl HttpClientReader {
             return Ok(Err(super::HostError {
                 code: "timeout",
                 message: "response deadline exceeded".into(),
+            }));
+        }
+        if self.written < self.request.len() {
+            let end = self
+                .request
+                .len()
+                .min(self.written + stream.read_limit().clamp(1, 4096));
+            let result = stream.try_write(&self.request[self.written..end], &mut *checkpoint)?;
+            checkpoint()?;
+            if std::time::Instant::now() >= self.deadline {
+                return Ok(Err(super::HostError {
+                    code: "timeout",
+                    message: "client exchange deadline exceeded".into(),
+                }));
+            }
+            return Ok(result.map(|count| {
+                self.written += count.unwrap_or(0);
+                if self.written == self.request.len() {
+                    self.request.clear();
+                    self.written = 0;
+                }
+                false
             }));
         }
         let result = stream.try_read(stream.read_limit().clamp(1, 4096), &mut *checkpoint)?;
@@ -368,4 +405,44 @@ impl HttpClientReader {
     pub fn response(&self) -> Result<Option<HttpClientResponse<'_>>, HttpRequestError> {
         self.buffer.response()
     }
+}
+
+// Construct an origin-form GET without permitting caller-controlled framing.
+pub(super) fn client_get_request(
+    port: u16,
+    target: &str,
+    maximum: usize,
+) -> Result<Vec<u8>, super::HostError> {
+    if port == 0
+        || !target.starts_with('/')
+        || target.starts_with("//")
+        || target.len() > 8192
+        || target
+            .bytes()
+            .any(|b| !(0x21..=0x7e).contains(&b) || b == b'#')
+    {
+        return Err(super::HostError {
+            code: "input",
+            message: "bounded origin-form GET target required".into(),
+        });
+    }
+    let suffix = format!(" HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
+    let length = 4 + target.len() + suffix.len();
+    if length > maximum {
+        return Err(super::HostError {
+            code: "limit",
+            message: "client request head limit exceeded".into(),
+        });
+    }
+    let mut bytes = Vec::new();
+    bytes
+        .try_reserve_exact(length)
+        .map_err(|_| super::HostError {
+            code: "limit",
+            message: "client request allocation refused".into(),
+        })?;
+    bytes.extend_from_slice(b"GET ");
+    bytes.extend_from_slice(target.as_bytes());
+    bytes.extend_from_slice(suffix.as_bytes());
+    Ok(bytes)
 }

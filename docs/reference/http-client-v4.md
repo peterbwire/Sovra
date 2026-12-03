@@ -4,6 +4,39 @@ Linux only. These operations use the existing checked data profile and
 `std::host_call`. They require an outbound handle obtained through `net.connect`
 under an explicit `connect_ports` grant. They add no network authority.
 
+## Constructed GET exchange
+
+The preferred GET operation validates and constructs the request itself:
+
+```json
+{"version":4,"op":"http.get","port":47123,"target":"/health"}
+```
+
+It requires an explicit connect grant for the port and returns a handle owning
+the connection, queued request and response reader. Poll that handle with
+`http.poll_client_response` as below. Each poll performs at most one nonblocking
+write or read. Partial writes retain their exact suffix. The HTTP poll budget
+covers both sending and receiving, including not-ready calls. One deadline
+starts immediately before connection and is never restarted at the write/read
+transition. The connect operation retains its existing bounded synchronous
+handshake; polling does not make connection establishment asynchronous.
+
+Targets must start with a single slash and contain only visible ASCII bytes,
+without spaces or fragments. Absolute URLs, authority-form targets, controls,
+CR/LF and Unicode are refused. Percent escapes and queries remain literal; the
+host performs no URL decoding or normalization. Targets are capped at 8192
+bytes and the complete generated request must fit the HTTP head-byte limit.
+Host is derived from the granted numeric loopback port. The host supplies
+GET, HTTP/1.1 and Connection: close; callers cannot inject header lines or a body.
+Invalid targets and zero poll/time budgets fail before connection. Drain refuses
+new exchanges. Raw stream and server operations cannot use an exchange handle.
+
+## Response-only transfer
+
+The existing response-only operation remains available for raw-stream callers.
+Its deadline begins after the caller's writes, and GET is a declaration rather
+than verified request history.
+
 After sending a GET request with raw network operations, submit:
 
 ```json
@@ -52,7 +85,7 @@ Only final HTTP/1.1 GET responses with one Content-Length are supported.
 Informational responses, 101, 204, 304, transfer encoding, missing/duplicate
 lengths, malformed fields, truncation and buffered trailing bytes fail closed.
 Bytes arriving after completion are discarded when the connection closes;
-there is no connection reuse. DNS, remote hosts, TLS, request construction,
+there is no connection reuse. DNS, remote hosts, TLS, custom request headers/bodies,
 redirect following and automatic retries remain unimplemented here.
 
 Rust host and checked Sovra VM tests cover binary response delivery and owner

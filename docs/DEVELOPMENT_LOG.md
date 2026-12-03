@@ -12346,3 +12346,28 @@ Example, API, course and design documentation now reflect the verified scope.
 Next: bounded request construction and ownership across request transmission
 and response reading. Broader protocol, remote/TLS and other-host qualification
 remain open under G14.
+
+## 2026-12-03 — G14 constructed GET exchange ownership
+
+Added strict version-four http.get with explicit port and bounded origin-form
+target. Validation precedes connection. The host derives Host from the granted
+loopback endpoint and owns a fixed GET/Connection-close request, retained short
+writes and response parsing. One deadline begins before connect; one poll budget
+covers sending and receiving. Invalid targets, absent grants, zero budgets and
+drain refuse before connection. Existing response-only transfer is preserved.
+
+The health probe now uses http.get. The checklist marks the bounded constructed
+GET/response host milestone complete and explicitly retains reusable Sovra
+library work and wider protocol support as open.
+
+Validation on Linux: 55 focused HTTP/network tests passed, followed by three
+constructed-GET tests (two repeated plus a new shared deadline/budget regression).
+All three health integration tests passed, including real Sovra server and
+independent-peer CLI/native launches with source removed and PATH cleared.
+Strict all-target/all-feature Clippy and whitespace checks passed. Partial
+seven-byte writes, exact wire output, raw-handle isolation, request injection
+refusal and preflight no-connection behavior have dedicated coverage.
+
+Next: reusable Sovra client library above this host contract. Additional methods,
+request headers/bodies, broader response framing, remote/TLS transport and
+other-host qualification remain open. G14 is not complete.

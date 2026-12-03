@@ -286,6 +286,7 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" | "net.connect" => &["version", "op", "port"],
+                "http.get" => &["version", "op", "port", "target"],
                 "net.drain_for" => &["version", "op", "milliseconds"],
                 "net.yield"
                 | "net.drain"
@@ -355,7 +356,7 @@ impl NetworkHostV4 {
         if op == "net.drain" {
             return Ok(Ok(J::Int(self.begin_drain() as i64)));
         }
-        if matches!(op, "net.listen" | "net.connect") && self.draining {
+        if matches!(op, "net.listen" | "net.connect" | "http.get") && self.draining {
             return Ok(Err(error(
                 "draining",
                 "network listener admission is draining",
@@ -378,6 +379,59 @@ impl NetworkHostV4 {
             std::thread::sleep(std::time::Duration::from_millis(1));
             checkpoint()?;
             return Ok(Ok(J::Null));
+        }
+        if op == "http.get" {
+            let port = match get("port") {
+                Ok(J::Int(n)) => match u16::try_from(*n) {
+                    Ok(port) => port,
+                    Err(_) => return Ok(Err(error("input", "invalid client port"))),
+                },
+                _ => return Ok(Err(error("input", "client port Int required"))),
+            };
+            let target = match get("target") {
+                Ok(J::String(target)) => target,
+                _ => return Ok(Err(error("input", "client target String required"))),
+            };
+            let bytes = match super::http_client_v4::client_get_request(
+                port,
+                target,
+                self.http.request.head_bytes,
+            ) {
+                Ok(bytes) => bytes,
+                Err(e) => return Ok(Err(e)),
+            };
+            let milliseconds = self.http.milliseconds.min(self.limits.milliseconds);
+            if milliseconds == 0 {
+                return Ok(Err(error("timeout", "client exchange deadline exhausted")));
+            }
+            if self.http.io_operations == 0 {
+                return Ok(Err(error("limit", "client exchange poll budget exhausted")));
+            }
+            let deadline =
+                std::time::Instant::now() + std::time::Duration::from_millis(milliseconds);
+            let handle = match token() {
+                Ok(handle) => handle,
+                Err(e) => return Ok(Err(e)),
+            };
+            return Ok(self
+                .network
+                .connect(port, &mut checkpoint)?
+                .and_then(|stream| {
+                    if std::time::Instant::now() >= deadline {
+                        return Err(error("timeout", "client exchange deadline exceeded"));
+                    }
+                    let reader = super::HttpClientReader::with_request(
+                        stream,
+                        self.http.request,
+                        deadline,
+                        bytes,
+                    )?;
+                    self.owners.insert(
+                        handle,
+                        Owner::ClientResponse(Box::new(reader), self.http.io_operations),
+                    );
+                    Ok(J::Int(handle))
+                }));
         }
         if matches!(op, "net.listen" | "net.connect") {
             let port = match get("port").and_then(|v| match v {

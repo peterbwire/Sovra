@@ -160,9 +160,9 @@ Start the reference server as described above. From the repository root, run:
 svr run --experimental-generics --experimental-data --host-policy examples/http-loopback/client-policy.json examples/http-loopback/client
 ```
 
-The client uses an exact outbound grant for 127.0.0.1:47123. After sending
-GET, it transfers the stream to the bounded HTTP response reader and polls with
-cooperative yields. Its policy limits heads to 1024 bytes, bodies to 11 bytes,
+The client uses an exact outbound grant for 127.0.0.1:47123. It starts
+a constructed `http.get` exchange and polls with cooperative yields. The host
+owns request transmission and response reading under one deadline and budget. Its policy limits heads to 1024 bytes, bodies to 11 bytes,
 poll attempts to 512 and response time to three seconds.
 
 Success requires status 200 and the exact UTF-8 body `{"ok":true}`. Header order,

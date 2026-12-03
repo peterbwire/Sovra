@@ -113,3 +113,14 @@ Native launch removes the source package and clears PATH. Independent cases
 also reject unexpected status and body content. A declared body above the probe
 policy limit fails before body delivery or EOF. This qualifies the bounded
 loopback consumer; automatic requests, remote transport and full HTTP remain open.
+
+
+## Constructed GET ownership
+
+`http.get` now validates a bounded origin-form target before connecting to an
+explicitly granted loopback port. It constructs the request with a derived Host
+field and fixed close semantics, retains short-write progress and uses one
+deadline and poll budget across connect/send/receive. The health probe uses this
+path. Existing response-only transfer remains available without changing its
+caller-declared GET contract. The current milestone does not add arbitrary
+headers/bodies, remote transport, TLS, retries or redirect following.

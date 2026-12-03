@@ -31,17 +31,13 @@ fn text(value: std::JsonValue) -> String {
     }
 }
 fn health() -> std::Result<Bool, std::Error> {
-    let owner = call("{\"version\":4,\"op\":\"net.connect\",\"port\":47123}")?;
+    let owner = call("{\"version\":4,\"op\":\"http.get\",\"port\":47123,\"target\":\"/health\"}")?;
     let handle = std::json_stringify(owner)?;
     let outcome = exchange(handle);
     let closed = call("{\"version\":4,\"op\":\"net.close\",\"handle\":" + handle + "}");
     return outcome;
 }
 fn exchange(handle: String) -> std::Result<Bool, std::Error> {
-    let bytes = std::bytes_from_text("GET /health HTTP/1.1\r\nHost: 127.0.0.1:47123\r\nConnection: close\r\n\r\n")?;
-    let payload = std::bytes_to_base64(bytes)?;
-    let sent = call("{\"version\":4,\"op\":\"net.write\",\"handle\":" + handle + ",\"data\":\"" + payload + "\"}")?;
-    let started = call("{\"version\":4,\"op\":\"http.start_client_response\",\"handle\":" + handle + ",\"method\":\"GET\"}")?;
     let mut polls = 0;
     while polls < 512 {
         let response = call("{\"version\":4,\"op\":\"http.poll_client_response\",\"handle\":" + handle + "}")?;
