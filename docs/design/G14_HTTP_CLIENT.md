@@ -1,9 +1,9 @@
 # G14 reusable HTTP client
 
-The next A09 milestone is a bounded HTTP response reader for an explicitly
-granted loopback connection. The current health probe compares one complete
-ASCII response. This milestone allows applications to inspect status, headers
-and binary body independently.
+The bounded A09 HTTP response reader supports explicitly granted loopback
+connections. The health probe now uses structured status and body checks.
+Applications can inspect status, headers and binary body independently.
+The delivery sequence below records the design; implemented scope follows.
 
 ## Delivery order
 
@@ -64,7 +64,7 @@ one Content-Length. It borrows field bytes, returns the body offset and size,
 and uses the existing lowerable HTTP head/line/header/body/work limits.
 Incomplete heads return no metadata. EOF during a head is truncation.
 Informational, upgrade and bodyless response statuses currently refuse.
-Body assembly and response deadlines are implemented below; Sovra exposure remains open.
+Body assembly, response deadlines and the source host boundary are implemented below.
 The parser tests are included in the G14 qualification command.
 
 The complete-frame API now borrows the exact binary body after validating its
@@ -92,7 +92,7 @@ Each poll attempts one nonblocking read of at most 4096 bytes, narrowed to the
 stream byte ceiling. Completion, error and cancellation drop the stream
 reservation. Tests exercise completion while the peer remains open,
 zero-deadline refusal, cancellation cleanup and a 64 KiB body fed one byte at a
-time. These are Rust APIs; source-level response operations, request-method
+time. The source host boundary below exposes these Rust APIs; verified request-method
 custody and the wider protocol stages above remain open.
 
 ## Source host boundary
@@ -103,3 +103,13 @@ status, byte-preserving headers and body through the existing checked JSON host
 boundary. Poll count, parser limits and one response deadline are bounded.
 GET is currently a caller declaration after raw writes, not a verified request
 history. Automatic request construction and full exchange ownership remain open.
+
+
+The health probe now uses the source host operations and checks status/body
+independently of wire header formatting. Linux integration tests cover its CLI
+and standalone generated executable against both the reference Sovra server and
+an independent peer, including completion while the peer write half remains open.
+Native launch removes the source package and clears PATH. Independent cases
+also reject unexpected status and body content. A declared body above the probe
+policy limit fails before body delivery or EOF. This qualifies the bounded
+loopback consumer; automatic requests, remote transport and full HTTP remain open.

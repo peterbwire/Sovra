@@ -160,9 +160,18 @@ Start the reference server as described above. From the repository root, run:
 svr run --experimental-generics --experimental-data --host-policy examples/http-loopback/client-policy.json examples/http-loopback/client
 ```
 
-The client uses an exact outbound grant for 127.0.0.1:47123. It reads up to 256
-chunks of 128 bytes. It closes the stream immediately if a chunk would exceed
-the expected response size, even when the peer keeps its connection open.
-The client exits successfully only for the reference server's
-expected HTTP 200 response and JSON body. It checks this specific ASCII wire
-format. The server continues serving its remaining request count.
+The client uses an exact outbound grant for 127.0.0.1:47123. After sending
+GET, it transfers the stream to the bounded HTTP response reader and polls with
+cooperative yields. Its policy limits heads to 1024 bytes, bodies to 11 bytes,
+poll attempts to 512 and response time to three seconds.
+
+Success requires status 200 and the exact UTF-8 body `{"ok":true}`. Header order,
+case, reason phrase and extra valid headers do not affect the result. The reader
+closes the connection on a complete frame without waiting for EOF; malformed or
+oversized frames fail. Cleanup of an already-consumed handle does not overwrite
+the exchange result. The server continues serving its remaining request count.
+
+See the [client response API](../../docs/reference/http-client-v4.md).
+Linux tests exercise the CLI and generated executable, including an independent
+peer that keeps its write half open. Native tests remove the source project and
+clear the tool search path before launch.

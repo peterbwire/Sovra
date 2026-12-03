@@ -85,5 +85,5 @@ documents transferring an explicitly granted outbound socket into a bounded
 response reader. Polls return Null while pending, then status, headers and a
 Base64 body. Decode binary data with `std::bytes_from_base64`; convert to text
 only when the application expects UTF-8. Send the GET request before transferring
-the handle. Automatic request construction and installed native consumer
-qualification remain follow-up work.
+the handle. The health probe exercises this API through Linux CLI and standalone native
+launches. Automatic request construction and other-host qualification remain open.

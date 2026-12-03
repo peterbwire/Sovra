@@ -56,4 +56,8 @@ there is no connection reuse. DNS, remote hosts, TLS, request construction,
 redirect following and automatic retries remain unimplemented here.
 
 Rust host and checked Sovra VM tests cover binary response delivery and owner
-lifecycle. Installed CLI/native consumer qualification remains the next stage.
+lifecycle. The [health probe](../../examples/http-loopback/client/main.svr)
+uses this API. Linux CLI/generated-native tests cover the real Sovra server,
+independent peers with varied headers, status/body rejection and completion
+without EOF. Native launch removes the source project and clears PATH.
+Cross-platform installer qualification and broader client protocols remain open.

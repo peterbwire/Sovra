@@ -12324,3 +12324,25 @@ documentation record scope and unsupported protocol cases.
 Next: migrate the health probe and qualify independent installed CLI/native
 consumers. Automatic request construction, full exchange custody, wider HTTP
 protocol coverage and other OS qualification remain open; G14 is incomplete.
+
+## 2026-12-03 — G14 structured health probe and native client acceptance
+
+Migrated the Sovra health probe from an exact ASCII wire comparison to the
+checked response start/poll API. It checks status 200 and the expected decoded
+body, yields between pending polls and retains cleanup without overwriting an
+exchange result when the reader already consumed its handle. Its external
+policy bounds heads to 1024 bytes, bodies to 11 bytes, polls to 512 and response
+time to three seconds.
+
+Validation: all three focused health integration tests passed on Linux.
+The real Sovra server serves CLI and native clients. An independent peer tests
+header casing/order, an arbitrary byte header value and a different reason
+phrase while keeping its write half open. Both CLI and native clients succeed
+on the valid response and reject wrong status or body. Native launches remove
+the source project and clear PATH. Oversized declared bodies fail before peer
+EOF. Strict all-target/all-feature Clippy and whitespace checks passed.
+Example, API, course and design documentation now reflect the verified scope.
+
+Next: bounded request construction and ownership across request transmission
+and response reading. Broader protocol, remote/TLS and other-host qualification
+remain open under G14.
