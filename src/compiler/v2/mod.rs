@@ -707,5 +707,6 @@ pub use http_fixed_body_v4::HttpFixedBody;
 
 mod http_client_v4;
 pub use http_client_v4::{
-    parse_http_client_head, parse_http_client_response, HttpClientHead, HttpClientResponse,
+    parse_http_client_head, parse_http_client_response, HttpClientBuffer, HttpClientHead,
+    HttpClientReader, HttpClientResponse,
 };

@@ -171,3 +171,169 @@ pub fn parse_http_client_response(
     let body = &input[head.body_offset..end];
     Ok(Some(HttpClientResponse { head, body }))
 }
+
+/// Incremental single-response storage with cumulative input and validation budgets.
+#[derive(Debug)]
+pub struct HttpClientBuffer {
+    bytes: Vec<u8>,
+    limits: HttpRequestLimits,
+    work: usize,
+    complete: bool,
+    failure: Option<HttpRequestError>,
+}
+impl HttpClientBuffer {
+    /// Create an empty accumulator with lowerable limits.
+    pub fn new(limits: HttpRequestLimits) -> Result<Self, HttpRequestError> {
+        limits.validate()?;
+        Ok(Self {
+            bytes: Vec::new(),
+            limits,
+            work: limits.work,
+            complete: false,
+            failure: None,
+        })
+    }
+    /// Append one fragment and validate the accumulated response.
+    /// Failures are sticky. Completion is terminal and requires no EOF.
+    pub fn feed(&mut self, bytes: &[u8], eof: bool) -> Result<bool, HttpRequestError> {
+        if let Some(error) = &self.failure {
+            return Err(error.clone());
+        }
+        let result = self.append(bytes, eof);
+        if let Err(error) = &result {
+            self.failure = Some(error.clone());
+        }
+        result
+    }
+    fn append(&mut self, bytes: &[u8], eof: bool) -> Result<bool, HttpRequestError> {
+        if self.complete {
+            return Err(fail("input", self.bytes.len()));
+        }
+        let size = self
+            .bytes
+            .len()
+            .checked_add(bytes.len())
+            .ok_or_else(|| fail("limit", self.bytes.len()))?;
+        if size > self.limits.head_bytes + self.limits.body_bytes {
+            return Err(fail("limit", self.bytes.len()));
+        }
+        // Every scan is bounded by at most three passes over admitted input.
+        // Charge the conservative upper bound across all fragments.
+        let cost = size
+            .checked_mul(3)
+            .and_then(|n| n.checked_add(1))
+            .ok_or_else(|| fail("limit", self.bytes.len()))?;
+        self.work = self
+            .work
+            .checked_sub(cost)
+            .ok_or_else(|| fail("limit", self.bytes.len()))?;
+        self.bytes
+            .try_reserve(bytes.len())
+            .map_err(|_| fail("limit", self.bytes.len()))?;
+        self.bytes.extend_from_slice(bytes);
+        self.complete = parse_http_client_response(&self.bytes, eof, self.limits)?.is_some();
+        Ok(self.complete)
+    }
+    /// Borrow the completed validated response; failed/incomplete buffers yield no value.
+    pub fn response(&self) -> Result<Option<HttpClientResponse<'_>>, HttpRequestError> {
+        if let Some(error) = &self.failure {
+            return Err(error.clone());
+        }
+        if !self.complete {
+            return Ok(None);
+        }
+        parse_http_client_response(&self.bytes, true, self.limits)
+    }
+}
+
+/// Owned, poll-driven response read with one non-extensible deadline.
+#[derive(Debug)]
+pub struct HttpClientReader {
+    stream: Option<super::LoopbackStream>,
+    buffer: HttpClientBuffer,
+    deadline: std::time::Instant,
+}
+impl HttpClientReader {
+    /// Transfer a stream after sending a request. Invalid limits release its owner.
+    pub fn new(
+        stream: super::LoopbackStream,
+        limits: HttpRequestLimits,
+        milliseconds: u64,
+    ) -> Result<Self, super::HostError> {
+        if milliseconds > 30000 {
+            return Err(super::HostError {
+                code: "policy",
+                message: "response deadline exceeds ceiling".into(),
+            });
+        }
+        let buffer = HttpClientBuffer::new(limits).map_err(|e| super::HostError {
+            code: e.code,
+            message: e.message.into(),
+        })?;
+        Ok(Self {
+            stream: Some(stream),
+            buffer,
+            deadline: std::time::Instant::now() + std::time::Duration::from_millis(milliseconds),
+        })
+    }
+    /// Attempt one nonblocking read. Terminal outcomes release the stream even
+    /// when cancellation arrives after the syscall and before publication.
+    pub fn poll<E>(
+        &mut self,
+        mut checkpoint: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<bool, super::HostError>, E> {
+        let result = self.poll_inner(&mut checkpoint);
+        if !matches!(result, Ok(Ok(false))) {
+            self.stream.take();
+        }
+        result
+    }
+    fn poll_inner<E>(
+        &mut self,
+        checkpoint: &mut impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<bool, super::HostError>, E> {
+        checkpoint()?;
+        let Some(stream) = &mut self.stream else {
+            return Ok(Err(super::HostError {
+                code: "input",
+                message: "response reader already finished".into(),
+            }));
+        };
+        if std::time::Instant::now() >= self.deadline {
+            return Ok(Err(super::HostError {
+                code: "timeout",
+                message: "response deadline exceeded".into(),
+            }));
+        }
+        let result = stream.try_read(1, &mut *checkpoint)?;
+        checkpoint()?;
+        if std::time::Instant::now() >= self.deadline {
+            return Ok(Err(super::HostError {
+                code: "timeout",
+                message: "response deadline exceeded".into(),
+            }));
+        }
+        Ok(match result {
+            Err(e) => Err(e),
+            Ok(None) => Ok(false),
+            Ok(Some(super::NetworkRead::Data(bytes))) => {
+                self.buffer
+                    .feed(&bytes, false)
+                    .map_err(|e| super::HostError {
+                        code: e.code,
+                        message: e.message.into(),
+                    })
+            }
+            Ok(Some(super::NetworkRead::Eof)) => {
+                self.buffer.feed(&[], true).map_err(|e| super::HostError {
+                    code: e.code,
+                    message: e.message.into(),
+                })
+            }
+        })
+    }
+    /// Borrow a fully validated response, if available.
+    pub fn response(&self) -> Result<Option<HttpClientResponse<'_>>, HttpRequestError> {
+        self.buffer.response()
+    }
+}

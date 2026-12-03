@@ -78,3 +78,19 @@ Boundary regressions verify exact head, line, header and body admission.
 Reducing each relevant limit below the valid frame refuses with a limit error.
 Unsupported informational/bodyless status profiles remain explicit refusals;
 malformed status syntax and invalid field names retain fixed wire offsets.
+
+The incremental `HttpClientBuffer` now admits fragmented input against the
+aggregate head/body ceiling and a cumulative work allowance. Failures are sticky
+and completion is terminal. It conservatively charges repeated validation over
+all retained bytes, so highly fragmented large responses can exhaust work
+before reaching the byte ceiling. Socket polling and exchange deadlines remain
+the next integration step.
+
+The trusted `HttpClientReader` now owns an outbound stream after request
+transmission and uses a single monotonic response deadline capped at 30 seconds.
+Each poll attempts one byte without waiting. Completion, error and cancellation
+drop the stream reservation. This conservative first reader can exhaust the
+accumulator work allowance on large responses because each byte causes
+revalidation. Batched reads and retained head metadata are required before
+general source exposure. Tests exercise completion while the peer remains open,
+zero-deadline refusal and cancellation cleanup.
