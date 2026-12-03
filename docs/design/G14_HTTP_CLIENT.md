@@ -64,33 +64,33 @@ one Content-Length. It borrows field bytes, returns the body offset and size,
 and uses the existing lowerable HTTP head/line/header/body/work limits.
 Incomplete heads return no metadata. EOF during a head is truncation.
 Informational, upgrade and bodyless response statuses currently refuse.
-Body assembly, exchange deadlines and Sovra exposure remain follow-up stages.
+Body assembly and response deadlines are implemented below; Sovra exposure remains open.
 The parser tests are included in the G14 qualification command.
 
 The complete-frame API now borrows the exact binary body after validating its
 declared length. It returns incomplete until all declared bytes arrive, reports
 truncation at EOF, and rejects extra bytes at the first trailing offset.
 An empty body completes at the end of its head. Neither completion path waits
-for EOF. Per-exchange socket deadlines and cumulative retry work remain the
-responsibility of the planned response owner.
+for EOF. The response owner below enforces socket deadlines and cumulative input work.
 
 Boundary regressions verify exact head, line, header and body admission.
 Reducing each relevant limit below the valid frame refuses with a limit error.
 Unsupported informational/bodyless status profiles remain explicit refusals;
 malformed status syntax and invalid field names retain fixed wire offsets.
 
-The incremental `HttpClientBuffer` now admits fragmented input against the
+The incremental `HttpClientBuffer` admits fragmented input against the
 aggregate head/body ceiling and a cumulative work allowance. Failures are sticky
-and completion is terminal. It conservatively charges repeated validation over
-all retained bytes, so highly fragmented large responses can exhaust work
-before reaching the byte ceiling. Socket polling and exchange deadlines remain
-the next integration step.
+and completion is terminal. An incremental delimiter cursor scans new head
+bytes; the complete head is validated once and its frame length retained.
+Feeds charge new bytes plus one unit per call and reserve three head-length
+units for head validation. Body fragments do not reparse the head. The response
+accessor separately revalidates the completed borrowed view under parser limits.
 
-The trusted `HttpClientReader` now owns an outbound stream after request
+The trusted `HttpClientReader` owns an outbound stream after request
 transmission and uses a single monotonic response deadline capped at 30 seconds.
-Each poll attempts one byte without waiting. Completion, error and cancellation
-drop the stream reservation. This conservative first reader can exhaust the
-accumulator work allowance on large responses because each byte causes
-revalidation. Batched reads and retained head metadata are required before
-general source exposure. Tests exercise completion while the peer remains open,
-zero-deadline refusal and cancellation cleanup.
+Each poll attempts one nonblocking read of at most 4096 bytes, narrowed to the
+stream byte ceiling. Completion, error and cancellation drop the stream
+reservation. Tests exercise completion while the peer remains open,
+zero-deadline refusal, cancellation cleanup and a 64 KiB body fed one byte at a
+time. These are Rust APIs; source-level response operations, request-method
+custody and the wider protocol stages above remain open.

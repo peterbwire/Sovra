@@ -308,6 +308,9 @@ pub struct LoopbackStream {
     limits: NetworkLimits,
 }
 impl LoopbackStream {
+    pub(super) fn read_limit(&self) -> usize {
+        self.limits.bytes
+    }
     /// One nonblocking partial write. None means not ready; callers retain the suffix.
     /// Cancellation is checked before the syscall; completed bytes are never rolled back.
     pub fn try_write<E>(

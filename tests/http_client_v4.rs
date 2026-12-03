@@ -178,7 +178,7 @@ fn incremental_response_has_cumulative_and_sticky_limits() {
         assert!(buffer.response().is_err());
     }
     let mut buffer = HttpClientBuffer::new(HttpRequestLimits {
-        work: 4,
+        work: 2,
         ..HttpRequestLimits::DEFAULT
     })
     .unwrap();
@@ -256,4 +256,16 @@ fn reader_completes_without_eof_and_releases_on_timeout_and_cancel() {
     let mut reader = HttpClientReader::new(stream, HttpRequestLimits::DEFAULT, 1000).unwrap();
     assert_eq!(reader.poll(|| Err("cancel")).unwrap_err(), "cancel");
     assert_eq!(net.usage(), (0, 0));
+}
+
+#[test]
+fn fragmented_large_body_charges_new_bytes_without_reparsing_head() {
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    assert!(!buffer
+        .feed(b"HTTP/1.1 200 OK\r\nContent-Length: 65536\r\n\r\n", false)
+        .unwrap());
+    for i in 0..65536 {
+        assert_eq!(buffer.feed(b"x", false).unwrap(), i == 65535);
+    }
+    assert_eq!(buffer.response().unwrap().unwrap().body().len(), 65536);
 }

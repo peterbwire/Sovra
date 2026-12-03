@@ -12286,3 +12286,20 @@ authenticated CLI/native cases use the same app, policy and client. The native
 launch removes the source project and clears the tool search path. The client
 is included in the Cargo source package. See
 [G14 qualification](G14_QUALIFICATION.md) for scope. A02 is next.
+
+## 2026-12-03 — G14 bounded HTTP client read optimization
+
+The response accumulator now scans for the head delimiter incrementally and
+retains the validated frame length. New body fragments no longer reparse the
+head or charge all previously received body bytes. Input bytes, feed calls and
+head validation retain cumulative work limits and sticky failure. The completed
+response accessor still validates its borrowed view under parser limits.
+Socket polling reads up to 4096 bytes per syscall, narrowed by stream limits,
+while preserving the original response deadline and terminal owner cleanup.
+
+Validation: all 50 tests across http_client_v4, network_v4, network_host_v4 and
+network_policy_v4 passed on Linux; strict all-target/all-feature Clippy passed.
+The added regression completes a 64 KiB body delivered one byte per feed.
+General HTTP client source exposure remains open. Next: define the checked
+host response operation and request-method custody before wiring source and
+standalone native consumers. This does not complete G14 or qualify other OSes.

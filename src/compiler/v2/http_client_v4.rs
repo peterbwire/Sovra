@@ -179,6 +179,8 @@ pub struct HttpClientBuffer {
     limits: HttpRequestLimits,
     work: usize,
     complete: bool,
+    scan: usize,
+    end: Option<usize>,
     failure: Option<HttpRequestError>,
 }
 impl HttpClientBuffer {
@@ -190,6 +192,8 @@ impl HttpClientBuffer {
             limits,
             work: limits.work,
             complete: false,
+            scan: 0,
+            end: None,
             failure: None,
         })
     }
@@ -217,11 +221,9 @@ impl HttpClientBuffer {
         if size > self.limits.head_bytes + self.limits.body_bytes {
             return Err(fail("limit", self.bytes.len()));
         }
-        // Every scan is bounded by at most three passes over admitted input.
-        // Charge the conservative upper bound across all fragments.
-        let cost = size
-            .checked_mul(3)
-            .and_then(|n| n.checked_add(1))
+        let cost = bytes
+            .len()
+            .checked_add(1)
             .ok_or_else(|| fail("limit", self.bytes.len()))?;
         self.work = self
             .work
@@ -231,7 +233,37 @@ impl HttpClientBuffer {
             .try_reserve(bytes.len())
             .map_err(|_| fail("limit", self.bytes.len()))?;
         self.bytes.extend_from_slice(bytes);
-        self.complete = parse_http_client_response(&self.bytes, eof, self.limits)?.is_some();
+        if self.end.is_none() {
+            while self.scan + 4 <= self.bytes.len() {
+                if self.scan + 4 > self.limits.head_bytes {
+                    return Err(fail("limit", self.scan));
+                }
+                if &self.bytes[self.scan..self.scan + 4] == b"\r\n\r\n" {
+                    let head_size = self.scan + 4;
+                    self.work = self
+                        .work
+                        .checked_sub(head_size.checked_mul(3).ok_or_else(|| fail("limit", 0))?)
+                        .ok_or_else(|| fail("limit", 0))?;
+                    let head = parse_http_client_head(&self.bytes[..head_size], true, self.limits)?
+                        .ok_or_else(|| fail("truncated", head_size))?;
+                    self.end = Some(head.body_offset + head.body_length);
+                    break;
+                }
+                self.scan += 1;
+            }
+            if self.end.is_none() && self.bytes.len() >= self.limits.head_bytes {
+                return Err(fail("limit", self.bytes.len()));
+            }
+        }
+        if let Some(end) = self.end {
+            if size > end {
+                return Err(fail("framing", end));
+            }
+            self.complete = size == end;
+        }
+        if eof && !self.complete {
+            return Err(fail("truncated", size));
+        }
         Ok(self.complete)
     }
     /// Borrow the completed validated response; failed/incomplete buffers yield no value.
@@ -305,7 +337,7 @@ impl HttpClientReader {
                 message: "response deadline exceeded".into(),
             }));
         }
-        let result = stream.try_read(1, &mut *checkpoint)?;
+        let result = stream.try_read(stream.read_limit().clamp(1, 4096), &mut *checkpoint)?;
         checkpoint()?;
         if std::time::Instant::now() >= self.deadline {
             return Ok(Err(super::HostError {
