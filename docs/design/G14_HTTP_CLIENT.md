@@ -94,3 +94,12 @@ reservation. Tests exercise completion while the peer remains open,
 zero-deadline refusal, cancellation cleanup and a 64 KiB body fed one byte at a
 time. These are Rust APIs; source-level response operations, request-method
 custody and the wider protocol stages above remain open.
+
+## Source host boundary
+
+The additive [version-four client response operations](../reference/http-client-v4.md)
+now transfer outbound handles into exclusive response readers and return
+status, byte-preserving headers and body through the existing checked JSON host
+boundary. Poll count, parser limits and one response deadline are bounded.
+GET is currently a caller declaration after raw writes, not a verified request
+history. Automatic request construction and full exchange ownership remain open.

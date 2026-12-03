@@ -1251,3 +1251,157 @@ fn outbound_policy_preserves_existing_streams_during_drain() {
     )
     .is_err());
 }
+
+fn outbound_reader_fixture() -> (NetworkHostV4, i64, TcpStream) {
+    outbound_reader_with_limits(HttpExchangeLimits::DEFAULT)
+}
+fn outbound_reader_with_limits(limits: HttpExchangeLimits) -> (NetworkHostV4, i64, TcpStream) {
+    let peer = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let port = peer.local_addr().unwrap().port();
+    let policy =
+        format!(r#"{{"version":4,"connect_ports":[{port}],"limits":{{"milliseconds":1000}}}}"#);
+    let DataHostPolicy::Network(mut host) = DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+    else {
+        panic!("network policy required")
+    };
+    host.set_http_limits(limits).unwrap();
+    let handle = integer(
+        call(
+            &mut host,
+            &format!(r#"{{"version":4,"op":"net.connect","port":{port}}}"#),
+        )
+        .unwrap(),
+    );
+    let (remote, _) = peer.accept().unwrap();
+    (host, handle, remote)
+}
+fn client_start(handle: i64) -> String {
+    format!(r#"{{"version":4,"op":"http.start_client_response","handle":{handle},"method":"GET"}}"#)
+}
+fn client_poll(handle: i64) -> String {
+    format!(r#"{{"version":4,"op":"http.poll_client_response","handle":{handle}}}"#)
+}
+
+#[test]
+fn client_response_host_preserves_binary_and_consumes_handle() {
+    let (mut host, handle, mut peer) = outbound_reader_fixture();
+    assert_eq!(
+        call(&mut host, &client_start(handle).replace("GET", "HEAD"))
+            .unwrap_err()
+            .code,
+        "unsupported"
+    );
+    assert_eq!(host.usage(), (0, 1));
+    assert_eq!(
+        call(&mut host, &client_start(handle)).unwrap(),
+        JsonValue::Null
+    );
+    assert_eq!(
+        call(&mut host, &client_poll(handle)).unwrap(),
+        JsonValue::Null
+    );
+    assert_eq!(
+        call(
+            &mut host,
+            &format!(r#"{{"version":4,"op":"net.read","handle":{handle},"maximum":1}}"#)
+        )
+        .unwrap_err()
+        .code,
+        "input"
+    );
+    peer.write_all(b"HTTP/1.1 201 Created\r\nX-Raw: \xff\r\nContent-Length: 2\r\n\r\n\x00\xff")
+        .unwrap();
+    let end = std::time::Instant::now() + Duration::from_secs(2);
+    let result = loop {
+        let value = call(&mut host, &client_poll(handle)).unwrap();
+        if value != JsonValue::Null {
+            break value;
+        }
+        assert!(std::time::Instant::now() < end);
+    };
+    assert_eq!(
+        result,
+        request(
+            r#"{"status":201,"headers":[["X-Raw","/w=="],["Content-Length","Mg=="]],"body":"AP8="}"#
+        )
+    );
+    assert_eq!(host.usage(), (0, 0));
+    assert_eq!(
+        call(&mut host, &client_poll(handle)).unwrap_err().code,
+        "input"
+    );
+}
+
+#[test]
+fn client_response_host_releases_on_budget_cancel_and_close() {
+    for mode in 0..4 {
+        let (mut host, handle, _peer) = outbound_reader_with_limits(HttpExchangeLimits {
+            io_operations: if mode == 0 { 0 } else { 4096 },
+            milliseconds: if mode == 3 { 0 } else { 1000 },
+            ..HttpExchangeLimits::DEFAULT
+        });
+        call(&mut host, &client_start(handle)).unwrap();
+        match mode {
+            0 => assert_eq!(
+                call(&mut host, &client_poll(handle)).unwrap_err().code,
+                "limit"
+            ),
+            1 => {
+                let mut checks = 0;
+                assert_eq!(
+                    host.call(&request(&client_poll(handle)), || {
+                        checks += 1;
+                        if checks == 2 {
+                            Err("cancel")
+                        } else {
+                            Ok(())
+                        }
+                    })
+                    .unwrap_err(),
+                    "cancel"
+                );
+            }
+            2 => {
+                call(
+                    &mut host,
+                    &format!(r#"{{"version":4,"op":"net.close","handle":{handle}}}"#),
+                )
+                .unwrap();
+            }
+            _ => assert_eq!(
+                call(&mut host, &client_poll(handle)).unwrap_err().code,
+                "timeout"
+            ),
+        }
+        assert_eq!(host.usage(), (0, 0));
+        assert!(call(&mut host, &client_poll(handle)).is_err());
+    }
+}
+
+#[test]
+fn sovra_source_receives_checked_client_response() {
+    let (host, handle, mut peer) = outbound_reader_fixture();
+    peer.write_all(b"HTTP/1.1 202 Accepted\r\nContent-Length: 2\r\n\r\n\x00\xff")
+        .unwrap();
+    let source = r#"
+fn call(text:String)->std::Result<std::JsonValue,std::Error>{
+    let request=std::json_parse(text)?;return std::host_call(request);
+}
+fn main()->std::Result<String,std::Error>{
+    let started=call("START")?;
+    let mut value="null";
+    while value == "null" {
+        let response=call("POLL")?;
+        value=std::json_stringify(response)?;
+    }
+    return std::Result::<String,std::Error>::Ok(value);
+}"#
+    .replace("START", &client_start(handle).replace('"', "\\\""))
+    .replace("POLL", &client_poll(handle).replace('"', "\\\""));
+    let out = execute(&source, host).unwrap();
+    assert_eq!(out.value().enum_tag(), Some(0));
+    assert_eq!(
+        request(out.value().payload().unwrap().as_str().unwrap()),
+        request(r#"{"status":202,"headers":[["Content-Length","Mg=="]],"body":"AP8="}"#)
+    );
+}

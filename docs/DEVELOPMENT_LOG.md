@@ -12303,3 +12303,24 @@ The added regression completes a 64 KiB body delivered one byte per feed.
 General HTTP client source exposure remains open. Next: define the checked
 host response operation and request-method custody before wiring source and
 standalone native consumers. This does not complete G14 or qualify other OSes.
+
+## 2026-12-03 — G14 checked HTTP client response host operations
+
+Added strict version-four start/poll operations for outbound GET response
+readers. Exclusive handle transfer prevents raw or server I/O from racing
+response parsing. Pending polls return Null; completion returns Int status,
+ordered name/Base64-value header pairs and a Base64 body. Completion and
+terminal polling paths consume the handle. Poll attempts use the configured
+HTTP I/O budget; the response deadline is narrowed by HTTP/network limits.
+GET is a caller declaration after raw writes, not verified request history.
+
+Validation: 53 focused HTTP/network tests passed on Linux, including real
+checked Sovra source receiving a binary response and host budget, cancellation,
+timeout and explicit-close cleanup. Strict all-target/all-feature Clippy passed.
+The first test run exposed a fixture configuring limits after socket creation;
+the fixture now configures policy before creating owners. API and course
+documentation record scope and unsupported protocol cases.
+
+Next: migrate the health probe and qualify independent installed CLI/native
+consumers. Automatic request construction, full exchange custody, wider HTTP
+protocol coverage and other OS qualification remain open; G14 is incomplete.
