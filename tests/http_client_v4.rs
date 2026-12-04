@@ -269,3 +269,109 @@ fn fragmented_large_body_charges_new_bytes_without_reparsing_head() {
     }
     assert_eq!(buffer.response().unwrap().unwrap().body().len(), 65536);
 }
+
+#[test]
+fn informational_heads_preserve_final_binary_response_at_every_split() {
+    let wire = b"HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 103 Early Hints\r\nLink: </x>\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n\x00\xff";
+    for split in 0..wire.len() {
+        let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+        assert!(!buffer.feed(&wire[..split], false).unwrap());
+        assert!(buffer.feed(&wire[split..], false).unwrap());
+        let response = buffer.response().unwrap().unwrap();
+        assert_eq!(response.head().status, 200);
+        assert_eq!(response.head().headers.len(), 1);
+        assert_eq!(response.body(), b"\x00\xff");
+    }
+}
+#[test]
+fn informational_limits_framing_and_truncation_are_explicit() {
+    let info = "HTTP/1.1 100 Continue\r\n\r\n";
+    let final_head = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+    let wire = info.repeat(8) + final_head;
+    let limits = HttpRequestLimits {
+        head_bytes: wire.len(),
+        ..HttpRequestLimits::DEFAULT
+    };
+    let mut buffer = HttpClientBuffer::new(limits).unwrap();
+    assert!(buffer.feed(wire.as_bytes(), false).unwrap());
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits {
+        head_bytes: wire.len() - 1,
+        ..limits
+    })
+    .unwrap();
+    assert_eq!(
+        buffer.feed(wire.as_bytes(), false).unwrap_err().code,
+        "limit"
+    );
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    assert_eq!(
+        buffer
+            .feed((info.repeat(9) + final_head).as_bytes(), false)
+            .unwrap_err()
+            .code,
+        "limit"
+    );
+    for wire in [
+        "HTTP/1.1 100 Continue\r\nContent-Length: 0\r\n\r\n",
+        "HTTP/1.1 103 Early Hints\r\nTransfer-Encoding: chunked\r\n\r\n",
+        "HTTP/1.1 101 Switching Protocols\r\n\r\n",
+    ] {
+        let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+        assert!(buffer.feed(wire.as_bytes(), false).is_err());
+    }
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    assert_eq!(
+        buffer.feed(info.as_bytes(), true).unwrap_err().code,
+        "truncated"
+    );
+}
+
+#[test]
+fn informational_bytewise_input_and_original_error_offsets() {
+    let prefix = b"HTTP/1.1 103 Early Hints\r\nLink: </asset>\r\n\r\n";
+    let final_head = b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\n";
+    let wire = [prefix.as_slice(), final_head.as_slice(), b"x"].concat();
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    for (index, byte) in wire.iter().enumerate() {
+        assert_eq!(
+            buffer.feed(&[*byte], false).unwrap(),
+            index + 1 == wire.len()
+        );
+        if index + 1 < wire.len() {
+            assert!(buffer.response().unwrap().is_none());
+        }
+    }
+    assert_eq!(buffer.response().unwrap().unwrap().body(), b"x");
+
+    let malformed = b"HTTP/1.1 200 OK\r\nBad Name: value\r\n\r\n";
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    assert!(!buffer.feed(prefix, false).unwrap());
+    let error = buffer.feed(malformed, false).unwrap_err();
+    assert_eq!(error.code, "syntax");
+    assert_eq!(error.offset, prefix.len() + b"HTTP/1.1 200 OK\r\n".len());
+    assert_eq!(buffer.feed(final_head, true).unwrap_err(), error);
+    assert_eq!(buffer.response().unwrap_err(), error);
+
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    let trailing = [wire.as_slice(), b"!"].concat();
+    let error = buffer.feed(&trailing, false).unwrap_err();
+    assert_eq!(error.code, "framing");
+    assert_eq!(error.offset, wire.len());
+}
+
+#[test]
+fn informational_heads_share_work_instead_of_resetting_it() {
+    let head = b"HTTP/1.1 100 Continue\r\n\r\n";
+    // Each fragment costs its bytes + one feed, plus three head-length units.
+    let cost = head.len() * 4 + 1;
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits {
+        work: cost,
+        ..HttpRequestLimits::DEFAULT
+    })
+    .unwrap();
+    assert!(!buffer.feed(head, false).unwrap());
+    let error = buffer.feed(head, false).unwrap_err();
+    assert_eq!(error.code, "limit");
+    assert_eq!(buffer.feed(b"", true).unwrap_err(), error);
+    assert!(buffer.response().is_err());
+}

@@ -12515,3 +12515,36 @@ bounded library, consumer integration, qualification stages and source-packaging
 fix on local branch compiler/g14-http-client-library. Prior CLI/native and
 archive verification evidence is recorded above. Next protocol scope remains
 bounded informational response handling under the existing client design.
+
+2026-12-04 G14 informational-client preparation: reviewed the existing final-head
+parser and incremental accumulator. Recorded the next acceptance contract in
+docs/design/G14_INFORMATIONAL_CLIENT.md before changing parser behavior. It
+specifies eight informational heads, aggregate head/work admission, original
+error offsets, forbidden informational framing and persistent exchange custody.
+Implementation and tests remain pending. Current runtime behavior still refuses
+informational responses.
+
+2026-12-04 G14 informational-head implementation: incremental response buffering
+now admits up to eight informational heads under aggregate head/work limits
+and existing owner deadlines/poll budgets. Prefix bytes are retained within
+the bounded allocation, preserving wire error offsets. Only final headers/body
+are published. Informational framing fields and upgrades refuse. All ten
+http_client_v4 tests pass, including every split across 100/103/final binary
+frames, count/byte boundaries and truncation. Source/native informational
+acceptance remains pending.
+
+2026-12-04 G14 informational integration acceptance: the independent-peer
+CLI/native health test passes with 100 Continue and 103 Early Hints preceding
+each final response. Success, wrong status and wrong body cases execute through
+the typed Sovra library. Native launch removes app source and clears PATH;
+the peer write half remains open until client closure. The standalone Python
+peer CLI script also passes these cases. Targeted strict Clippy for both HTTP
+client and server integration targets passes. Wider platform and full
+qualification remain open.
+
+2026-12-04 G14 informational regression closure: all twelve http_client_v4 tests
+pass. New coverage feeds informational/final frames bytewise, asserts no early
+publication, checks original wire offsets after an informational prefix and
+for trailing bytes, verifies sticky error behavior, and proves informational
+heads consume one cumulative work allowance. No implementation change was
+needed for these cases.

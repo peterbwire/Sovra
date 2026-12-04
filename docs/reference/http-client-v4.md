@@ -82,7 +82,8 @@ Each poll reads at most 4096 bytes, narrowed to the network byte ceiling.
 Fragmented input uses cumulative byte/work accounting.
 
 Only final HTTP/1.1 GET responses with one Content-Length are supported.
-Informational responses, 101, 204, 304, transfer encoding, missing/duplicate
+The pure final-frame parser refuses informational input. The incremental reader
+handles informational heads as described below. Statuses 101, 204, 304, transfer encoding, missing/duplicate
 lengths, malformed fields, truncation and buffered trailing bytes fail closed.
 Bytes arriving after completion are discarded when the connection closes;
 there is no connection reuse. DNS, remote hosts, TLS, custom request headers/bodies,
@@ -94,3 +95,17 @@ uses this API. Linux CLI/generated-native tests cover the real Sovra server,
 independent peers with varied headers, status/body rejection and completion
 without EOF. Native launch removes the source project and clears PATH.
 Cross-platform installer qualification and broader client protocols remain open.
+
+## Incremental informational-head support
+
+The incremental reader now admits up to eight informational heads before the
+final response, including 100 and 103. All heads share the configured aggregate
+head-byte and work ceilings, original deadline and poll budget. Informational
+headers are omitted from the final value. Content-Length and Transfer-Encoding
+on informational heads are refused. Status 101 remains unsupported. EOF before
+a final response is truncation. Pure single-final-response parser APIs retain
+their existing refusal of informational input.
+
+Focused Rust split-point and limit tests pass. Independent checked-source and
+standalone native consumers accept 100/103 before a final response, including
+completion while the peer remains open and wrong final status/body rejection.

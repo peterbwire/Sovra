@@ -29,6 +29,14 @@ pub fn parse_http_client_head(
     eof: bool,
     limits: HttpRequestLimits,
 ) -> Result<Option<HttpClientHead<'_>>, HttpRequestError> {
+    parse_client_head(input, eof, limits, false)
+}
+fn parse_client_head(
+    input: &[u8],
+    eof: bool,
+    limits: HttpRequestLimits,
+    informational: bool,
+) -> Result<Option<HttpClientHead<'_>>, HttpRequestError> {
     limits.validate()?;
     let mut work = limits.work;
     let missing = || {
@@ -54,7 +62,10 @@ pub fn parse_http_client_head(
     let status = u16::from(status_line[9] - b'0') * 100
         + u16::from(status_line[10] - b'0') * 10
         + u16::from(status_line[11] - b'0');
-    if !(200..=599).contains(&status) || matches!(status, 204 | 304) {
+    if !(100..=599).contains(&status)
+        || matches!(status, 101 | 204 | 304)
+        || (status < 200 && !informational)
+    {
         return Err(fail("unsupported", 9));
     }
     let mut headers = Vec::new();
@@ -99,6 +110,9 @@ pub fn parse_http_client_head(
             return Err(fail("unsupported", start));
         }
         if name.eq_ignore_ascii_case("content-length") {
+            if status < 200 {
+                return Err(fail("framing", start));
+            }
             if length.is_some() || value.is_empty() || !value.iter().all(u8::is_ascii_digit) {
                 return Err(fail("framing", start));
             }
@@ -117,7 +131,11 @@ pub fn parse_http_client_head(
         headers.try_reserve(1).map_err(|_| fail("limit", start))?;
         headers.push((name, value));
     }
-    let body_length = length.ok_or_else(|| fail("framing", offset))?;
+    let body_length = if status < 200 {
+        0
+    } else {
+        length.ok_or_else(|| fail("framing", offset))?
+    };
     Ok(Some(HttpClientHead {
         status,
         headers,
@@ -180,6 +198,8 @@ pub struct HttpClientBuffer {
     work: usize,
     complete: bool,
     scan: usize,
+    head_start: usize,
+    informational: usize,
     end: Option<usize>,
     failure: Option<HttpRequestError>,
 }
@@ -193,6 +213,8 @@ impl HttpClientBuffer {
             work: limits.work,
             complete: false,
             scan: 0,
+            head_start: 0,
+            informational: 0,
             end: None,
             failure: None,
         })
@@ -242,11 +264,33 @@ impl HttpClientBuffer {
                     let head_size = self.scan + 4;
                     self.work = self
                         .work
-                        .checked_sub(head_size.checked_mul(3).ok_or_else(|| fail("limit", 0))?)
+                        .checked_sub(
+                            (head_size - self.head_start)
+                                .checked_mul(3)
+                                .ok_or_else(|| fail("limit", 0))?,
+                        )
                         .ok_or_else(|| fail("limit", 0))?;
-                    let head = parse_http_client_head(&self.bytes[..head_size], true, self.limits)?
-                        .ok_or_else(|| fail("truncated", head_size))?;
-                    self.end = Some(head.body_offset + head.body_length);
+                    let head = parse_client_head(
+                        &self.bytes[self.head_start..head_size],
+                        true,
+                        self.limits,
+                        true,
+                    )
+                    .map_err(|mut error| {
+                        error.offset += self.head_start;
+                        error
+                    })?
+                    .ok_or_else(|| fail("truncated", head_size))?;
+                    if head.status < 200 {
+                        self.informational += 1;
+                        if self.informational > 8 {
+                            return Err(fail("limit", self.head_start));
+                        }
+                        self.head_start = head_size;
+                        self.scan = head_size;
+                        continue;
+                    }
+                    self.end = Some(self.head_start + head.body_offset + head.body_length);
                     break;
                 }
                 self.scan += 1;
@@ -274,7 +318,12 @@ impl HttpClientBuffer {
         if !self.complete {
             return Ok(None);
         }
-        parse_http_client_response(&self.bytes, true, self.limits)
+        parse_http_client_response(&self.bytes[self.head_start..], true, self.limits).map_err(
+            |mut error| {
+                error.offset += self.head_start;
+                error
+            },
+        )
     }
 }
 

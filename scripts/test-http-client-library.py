@@ -42,6 +42,8 @@ with tempfile.TemporaryDirectory() as directory:
                         request += part
                         assert len(request) <= 4096
                     assert request.startswith(b"GET /health HTTP/1.1\r\n")
+                    peer.sendall(b"HTTP/1.1 100 Continue\r\n\r\n"
+                                 b"HTTP/1.1 103 Early Hints\r\nLink: </asset>\r\n\r\n")
                     peer.sendall(f"HTTP/1.1 {status} Result\r\ncontent-length: 11\r\nX-Raw: ".encode()
                                  + b"\xff\r\n\r\n" + body)
                     assert peer.recv(1) == b"", "client must close without waiting for peer EOF"

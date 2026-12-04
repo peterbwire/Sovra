@@ -1102,6 +1102,10 @@ fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
                 assert_eq!(lines.next().unwrap().unwrap(), "GET /health HTTP/1.1");
                 assert!(lines.any(|line| line.unwrap().is_empty()));
             }
+            peer.write_all(
+                b"HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 103 Early Hints\r\nLink: </asset>\r\n\r\n",
+            )
+            .unwrap();
             // Different reason phrase, casing, order and a binary header value.
             peer.write_all(
                 format!("HTTP/1.1 {status} Result\r\ncontent-length: 11\r\nX-Extra: ").as_bytes(),
