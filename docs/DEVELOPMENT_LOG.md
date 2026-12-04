@@ -12611,3 +12611,53 @@ was introduced. Next implementation priority is bounded chunked client responses
 using the existing decoder while preserving response custody and aggregate
 limits. Close-delimited responses, remote/DNS/TLS and broad G14 milestones remain
 open; these results do not establish production readiness.
+
+2026-12-04 G14 chunked client implementation: recorded acceptance in
+`docs/design/G14_CHUNKED_CLIENT.md` before editing. Incremental GET clients now
+admit a single chunked transfer coding and reuse HttpChunkedDecoder. Final
+headers retain wire order, while body() borrows only completely decoded bytes.
+Pure borrowed parsers retain transfer-encoding refusal. Conflicting lengths,
+duplicate/unsupported codings, nonempty trailers and transfer encoding on
+HEAD/informational/204/205/304 responses refuse. Existing server decoder behavior
+is unchanged; new internal methods expose completed bytes and narrow decoder
+work to the enclosing exchange's remaining allowance.
+
+Encoded bodies have a separate finite ceiling derived from existing HTTP
+limits; decoded bytes, chunk lines, count, deadlines and poll budgets remain
+bounded. Encoded fragments are consumed once; initial input-buffer capacity can
+remain allocated after logical truncation to headers. All failures remain
+sticky and offsets include informational prefixes and the final head.
+
+Focused validation passes: 20 client, 9 decoder, 6 trailer, 41 HTTP exchange and
+35 network host tests (111 total). Coverage includes every split, every
+incomplete prefix, binary and empty bodies, a bytewise 64 KiB body, conflicting
+framing, malformed chunks, trailer refusal, exact encoded and decoded limits,
+original offsets and one shared work allowance. Strict all-target/all-feature
+Clippy, formatting and Rust 1.74 all-target checking pass. The eleven Sovra
+library tests, independent GET peer script and local documentation link check
+also pass. Expanded final CLI/native GET/HEAD tests are still running; results
+will be recorded separately. No dependency or language syntax change.
+
+2026-12-04 G14 chunked client final acceptance: the two independent-peer
+CLI/native GET/HEAD integration tests passed in 223.11 seconds. Thirteen GET
+and seven HEAD cases run in each execution mode (40 launches). Chunked GET
+success, wrong decoded application content and a chunk exceeding the body limit
+are exercised after informational prefixes. The peer remains open until client
+closure. Native launches remove application source and clear PATH; copied
+library files remain in the fixture. Final commands/results:
+
+- `cargo test --offline --locked --test http_client_v4 --test http_chunked_v4 --test http_trailers_v4 --test http_exchange_v4 --test network_host_v4`: 111 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_ -- --test-threads=1 --nocapture`: 2 passed; 11 unrelated tests filtered out.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 11 passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+- `node scripts/check-doc-links.mjs`: 353 Markdown files / 1,877 local links passed.
+
+Socket checks used sandbox network access. Full repository/G14 qualification,
+other operating systems, external URLs and heading fragments were not checked
+in this slice. Next bounded protocol work is close-delimited responses;
+nonempty client trailers need an explicit metadata/discard contract. Remote
+transport, DNS/TLS, production credentials/concurrency and wider platform
+qualification remain open under G14. No production-readiness claim is made.

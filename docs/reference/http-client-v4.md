@@ -91,7 +91,8 @@ I/O-operation ceiling bounds total poll attempts, including not-ready polls.
 Each poll reads at most 4096 bytes, narrowed to the network byte ceiling.
 Fragmented input uses cumulative byte/work accounting.
 
-Body-bearing final HTTP/1.1 GET responses require one Content-Length.
+Body-bearing final HTTP/1.1 GET responses require one Content-Length or the
+bounded chunked framing described below.
 Statuses 204 and 304 complete at the header terminator with an empty body.
 204 forbids Content-Length, including zero. 304 permits one decimal length as
 representation metadata: it is preserved but does not consume the body allowance.
@@ -99,7 +100,8 @@ Duplicate, malformed or overflowing metadata lengths refuse.
 205 Reset Content requires Content-Length: 0 in this profile; nonzero content
 is refused, matching the existing server-side restriction.
 The pure final-frame parser refuses informational input. The incremental reader
-handles informational heads as described below. Status 101, transfer encoding, missing required or duplicate
+handles informational heads as described below. Status 101, unsupported transfer
+codings, missing required or duplicate
 lengths, malformed fields, truncation and buffered trailing bytes fail closed.
 Bytes arriving after completion are discarded when the connection closes;
 there is no connection reuse. DNS, remote hosts, TLS, custom request headers/bodies,
@@ -125,3 +127,33 @@ their existing refusal of informational input.
 Focused Rust split-point and limit tests pass. Independent checked-source and
 standalone native consumers accept 100/103 before a final response, including
 completion while the peer remains open and wrong final status/body rejection.
+
+
+## Incremental chunked GET responses
+
+The reader admits exactly one `Transfer-Encoding: chunked` field (case-insensitive
+coding). Content-Length together with Transfer-Encoding always refuses, as do
+multiple transfer fields, coding lists and unsupported codings. HEAD and statuses
+204/205/304 continue to refuse transfer encoding. The pure borrowed single-frame
+parser APIs retain their fixed-length/bodyless contracts.
+
+The existing chunk decoder validates chunk sizes, extensions and delimiters.
+Only a completely decoded binary body is published; the original final headers
+remain in wire order. An empty trailer section is required: nonempty trailers
+refuse rather than being silently discarded or merged. Extra buffered bytes,
+truncated chunks and malformed delimiters fail and consume the exchange owner.
+Completion closes the socket without waiting for peer EOF.
+
+Decoded bytes use the HTTP body-byte limit. Encoded body bytes are capped at
+`min(2 MiB, 2 * body_bytes + head_bytes)`, with at most 4096 nonempty chunks and
+chunk-size/extension lines bounded by the HTTP line limit. Framing-heavy bodies
+can hit these limits before the decoded-byte ceiling. Head/input processing and
+decoder validation share one remaining work allowance; each feed also charges
+one unit, so unusually fragmented input can exhaust work sooner. Deadlines and
+poll-operation allowances are never reset at the chunked transition.
+
+Encoded fragments are consumed once. The retained logical input buffer is
+truncated to the heads; its allocated capacity can remain until exchange cleanup.
+The decoder separately owns bounded decoded bytes. Applications receive neither
+partial bodies nor decoded chunk extensions. Compression, application body
+streaming, nonempty trailers and close-delimited responses remain unsupported.

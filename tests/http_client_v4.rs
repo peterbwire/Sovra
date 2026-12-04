@@ -510,3 +510,165 @@ fn head_responses_use_method_custody_instead_of_metadata_length() {
         assert!(buffer.response().is_err());
     }
 }
+
+#[test]
+fn chunked_client_preserves_binary_at_every_split_and_needs_no_eof() {
+    let head = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: ChUnKeD\r\nX-Test: yes\r\n\r\n";
+    let chunks = b"1;name=\"value\"\r\n\x00\r\n1\r\n\xff\r\n0\r\n\r\n";
+    for prefix in [b"".as_slice(), b"HTTP/1.1 103 Early Hints\r\n\r\n"] {
+        let wire = [prefix, head, chunks].concat();
+        for split in 0..wire.len() {
+            let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+            assert!(!buffer.feed(&wire[..split], false).unwrap());
+            assert!(buffer.response().unwrap().is_none());
+            assert!(buffer.feed(&wire[split..], false).unwrap());
+            let response = buffer.response().unwrap().unwrap();
+            assert_eq!(response.head().status, 200);
+            assert_eq!(response.head().body_length, 2);
+            assert_eq!(response.head().headers.len(), 2);
+            assert_eq!(response.body(), &[0, 255]);
+            let mut truncated = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+            assert_eq!(
+                truncated.feed(&wire[..split], true).unwrap_err().code,
+                "truncated"
+            );
+        }
+        let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+        let error = buffer
+            .feed(&[wire.as_slice(), b"x"].concat(), false)
+            .unwrap_err();
+        assert_eq!((error.code, error.offset), ("framing", wire.len()));
+        assert_eq!(buffer.feed(&[], true).unwrap_err(), error);
+        assert!(buffer.response().is_err());
+    }
+    // Borrowed pure frame parsers cannot own a decoded body and retain refusal.
+    assert_eq!(
+        parse_http_client_head(head, false, HttpRequestLimits::DEFAULT)
+            .unwrap_err()
+            .code,
+        "unsupported"
+    );
+}
+
+#[test]
+fn chunked_client_refuses_ambiguous_and_unsupported_heads() {
+    for fields in [
+        "Transfer-Encoding: chunked\r\nContent-Length: 0",
+        "Content-Length: 0\r\nTransfer-Encoding: chunked",
+        "Transfer-Encoding: chunked\r\nTransfer-Encoding: chunked",
+        "Transfer-Encoding: gzip, chunked",
+        "Transfer-Encoding: chunked, gzip",
+        "Transfer-Encoding: identity",
+    ] {
+        let wire = format!("HTTP/1.1 200 OK\r\n{fields}\r\n\r\n0\r\n\r\n");
+        let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+        assert!(buffer.feed(wire.as_bytes(), false).is_err());
+        assert!(buffer.response().is_err());
+    }
+    for status in [100, 101, 204, 205, 304] {
+        let wire =
+            format!("HTTP/1.1 {status} Result\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n");
+        let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+        assert!(buffer.feed(wire.as_bytes(), false).is_err());
+    }
+    let mut head = HttpClientBuffer::for_head(HttpRequestLimits::DEFAULT).unwrap();
+    assert!(head
+        .feed(
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n",
+            false
+        )
+        .is_err());
+}
+
+#[test]
+fn chunked_client_limits_work_and_errors_remain_cumulative() {
+    let head = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+    let body = b"2\r\nab\r\n0\r\n\r\n";
+    let exact_work = head.len() * 4 + body.len() * 2 + 1 + 8;
+    let limits = HttpRequestLimits {
+        body_bytes: 2,
+        work: exact_work,
+        ..HttpRequestLimits::DEFAULT
+    };
+    let wire = [head.as_slice(), body].concat();
+    let mut exact = HttpClientBuffer::new(limits).unwrap();
+    assert!(exact.feed(&wire, false).unwrap());
+    for limits in [
+        HttpRequestLimits {
+            body_bytes: 1,
+            ..limits
+        },
+        HttpRequestLimits {
+            work: exact_work - 1,
+            ..limits
+        },
+    ] {
+        let mut buffer = HttpClientBuffer::new(limits).unwrap();
+        assert_eq!(buffer.feed(&wire, false).unwrap_err().code, "limit");
+    }
+    let mut prefixed = HttpClientBuffer::new(limits).unwrap();
+    assert_eq!(
+        prefixed
+            .feed(
+                &[b"HTTP/1.1 103 Early Hints\r\n\r\n".as_slice(), &wire].concat(),
+                false
+            )
+            .unwrap_err()
+            .code,
+        "limit"
+    );
+    let mut empty = HttpClientBuffer::new(HttpRequestLimits {
+        body_bytes: 0,
+        ..HttpRequestLimits::DEFAULT
+    })
+    .unwrap();
+    assert!(empty
+        .feed(&[head.as_slice(), b"0\r\n\r\n"].concat(), false)
+        .unwrap());
+    assert!(empty.response().unwrap().unwrap().body().is_empty());
+    for body in [
+        b"z\r\n".as_slice(),
+        b"0\r\nX-Trailer: value\r\n\r\n",
+        b"1\r\naX",
+    ] {
+        let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+        assert!(!buffer.feed(head, false).unwrap());
+        let error = buffer.feed(body, false).unwrap_err();
+        assert!(error.offset >= head.len());
+        assert_eq!(buffer.feed(b"0\r\n\r\n", false).unwrap_err(), error);
+        assert!(buffer.response().is_err());
+    }
+}
+
+#[test]
+fn chunked_client_bytewise_progress_and_encoded_ceiling_are_bounded() {
+    let head = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    for byte in head.iter().chain(b"10000\r\n") {
+        assert!(!buffer.feed(&[*byte], false).unwrap());
+    }
+    for _ in 0..65536 {
+        assert!(!buffer.feed(&[255], false).unwrap());
+    }
+    assert!(buffer.response().unwrap().is_none());
+    assert!(buffer.feed(b"\r\n0\r\n\r\n", false).unwrap());
+    assert_eq!(buffer.response().unwrap().unwrap().body(), vec![255; 65536]);
+
+    // With zero decoded allowance, head_bytes is also the encoded-body cap.
+    let limits = HttpRequestLimits {
+        head_bytes: head.len(),
+        body_bytes: 0,
+        ..HttpRequestLimits::DEFAULT
+    };
+    let chunk = format!("0;x={}\r\n\r\n", "a".repeat(head.len() - 8));
+    assert_eq!(chunk.len(), head.len());
+    let mut exact = HttpClientBuffer::new(limits).unwrap();
+    assert!(!exact.feed(head, false).unwrap());
+    assert!(exact.feed(chunk.as_bytes(), false).unwrap());
+    let mut over = HttpClientBuffer::new(limits).unwrap();
+    assert!(!over.feed(head, false).unwrap());
+    let oversized = format!("0;x={}\r\n\r\n", "a".repeat(head.len() - 7));
+    let error = over.feed(oversized.as_bytes(), false).unwrap_err();
+    assert_eq!((error.code, error.offset), ("limit", head.len() * 2));
+    assert!(over.response().is_err());
+}

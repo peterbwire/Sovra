@@ -30,8 +30,9 @@ HEAD and 204/304 body rules are implemented in the
 101 upgrades and unsupported transfer encodings. A response with both
 Transfer-Encoding and Content-Length must fail before body delivery. Initially
 require one canonical Content-Length for responses that carry a body and
-reject duplicate lengths. Close-delimited and chunked responses remain later
-increments. Treat redirects as returned status data.
+reject duplicate lengths. Bounded chunked responses now follow the
+[chunked client contract](G14_CHUNKED_CLIENT.md). Close-delimited responses remain
+a later increment. Treat redirects as returned status data.
 
 Use explicit lowerable head, line, header-count, body-byte, work and time
 limits. Charge fragmented input against a cumulative exchange budget. Preserve

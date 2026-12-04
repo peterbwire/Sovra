@@ -1088,6 +1088,19 @@ fn typed_client_response_cases(head_request: bool) {
         }
         let get_cases = [
             (200, "content-length: 11\r\n", "{\"ok\":true}", true),
+            (
+                200,
+                "Transfer-Encoding: chunked\r\n",
+                "5\r\n{\"ok\"\r\n6\r\n:true}\r\n0\r\n\r\n",
+                true,
+            ),
+            (
+                200,
+                "Transfer-Encoding: chunked\r\n",
+                "b\r\n{\"ok\":null}\r\n0\r\n\r\n",
+                false,
+            ),
+            (200, "Transfer-Encoding: chunked\r\n", "c\r\n", false),
             (201, "content-length: 11\r\n", "{\"ok\":true}", false),
             (200, "content-length: 11\r\n", "{\"ok\":null}", false),
             (204, "", "", true),
