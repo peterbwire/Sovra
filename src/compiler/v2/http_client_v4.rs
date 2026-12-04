@@ -701,7 +701,17 @@ pub(super) fn client_request(
     maximum: usize,
     head_request: bool,
     body: Option<&[u8]>,
+    content_type: &str,
 ) -> Result<Vec<u8>, super::HostError> {
+    if !matches!(
+        content_type,
+        "application/octet-stream" | "application/json"
+    ) {
+        return Err(super::HostError {
+            code: "input",
+            message: "supported POST content type required".into(),
+        });
+    }
     if port == 0
         || !target.starts_with('/')
         || target.starts_with("//")
@@ -718,7 +728,7 @@ pub(super) fn client_request(
     let framing = body
         .map(|body| {
             format!(
-                "Content-Length: {}\r\nContent-Type: application/octet-stream\r\n",
+                "Content-Length: {}\r\nContent-Type: {content_type}\r\n",
                 body.len()
             )
         })

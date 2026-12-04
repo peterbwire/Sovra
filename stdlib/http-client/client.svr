@@ -22,6 +22,15 @@ mod client {
         return call("{\"version\":4,\"op\":\"http.post\",\"port\":" + std::to_string(port) +
             ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
     }
+    // Serialize JsonValue using the existing strict serializer and UTF-8 bytes.
+    export fn start_post_json(port: Int, target: String, value: std::JsonValue) -> std::Result<std::JsonValue, std::Error> {
+        let text = std::json_stringify(value)?;
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.post\",\"content_type\":\"application/json\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
     // HEAD returns response headers and an empty body without downloading content.
     export fn start_head(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
         let encoded = std::json_stringify(std::JsonValue::String(target))?;

@@ -11,6 +11,8 @@ The checked data profile is required.
   Ordinary `start_get` continues to reject nonempty trailers.
 - `start_post(port, target, body: std::Bytes)` sends a bounded binary POST with
   host-owned Content-Length and application/octet-stream Content-Type.
+- `start_post_json(port, target, value: std::JsonValue)` serializes UTF-8 JSON
+  and selects application/json; framing and limits remain host-owned.
 - `poll(handle)` returns Null while pending, then the host response object.
 - `close(handle)` releases a pending exchange explicitly.
 

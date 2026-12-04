@@ -232,7 +232,8 @@ The same existing limit continues to bound received response bodies.
 
 POST uses the GET target rules and exact port grants. The host supplies Host,
 Connection: close, Content-Length from decoded bytes and fixed Content-Type:
-application/octet-stream. Callers cannot provide arbitrary headers, content types
+application/octet-stream by default (the controlled JSON choice is described
+below). Callers cannot provide arbitrary headers, media types
 or transfer coding. The generated head must fit the HTTP head-byte ceiling;
 body bytes are bounded separately. Decoding and queue construction may temporarily
 hold two bounded body copies in addition to the input JSON value.
@@ -246,5 +247,31 @@ on POST. Completion/failure/close/cancellation retain the existing owner cleanup
 No redirect following or automatic retry is performed; callers must account for
 POST side effects themselves if retrying after an uncertain result.
 
-Custom content types, streaming uploads, other methods, remote hosts and TLS
+Additional media types, streaming uploads, other methods, remote hosts and TLS
 remain separate G14 work.
+
+
+## Controlled content type and JSON POST
+
+`http.post` optionally accepts `content_type`, a String equal to either
+`application/octet-stream` or `application/json`. Omission keeps binary behavior.
+All other values, parameters (including charset), case variants, non-String
+values and control characters refuse before connection. GET and HEAD do not
+accept the option. This is a closed choice, not an arbitrary header interface.
+
+```json
+{"version":4,"op":"http.post","port":47123,"target":"/echo","body":"bnVsbA==","content_type":"application/json"}
+```
+
+The example sends JSON `null`. For application code, prefer
+`http::client::start_post_json(port, target, value: std::JsonValue)`. The helper
+serializes the value with the existing strict JSON serializer, converts that
+text to UTF-8 Bytes and sends bounded Base64 with application/json. Serialization
+errors propagate before any host request. Content-Length counts actual UTF-8
+bytes, not characters or Base64 text. All existing body/head limits, grant checks,
+partial-write ownership, deadlines and no-retry behavior remain unchanged.
+
+The raw host's content_type is a label, not a JSON validation service: it may
+carry arbitrary bounded bytes. The typed helper is responsible for producing
+serialized JSON. This does not add schema validation, custom headers or new
+network authority.

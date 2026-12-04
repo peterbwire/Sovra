@@ -105,3 +105,10 @@ operations and returns the same typed response value. The host supplies
 Content-Length and application/octet-stream; custom content types and streaming
 uploads remain planned. POST is never automatically retried, since a failed
 exchange may already have caused a server-side effect.
+
+
+For JSON APIs, use `start_post_json(port, target, value: std::JsonValue)` instead
+of assembling JSON text yourself. It uses the strict serializer, UTF-8 bytes and
+application/json, with byte-based Content-Length. The host accepts only the
+binary and JSON content-type choices; arbitrary headers and other media types
+remain unsupported.

@@ -12793,3 +12793,48 @@ remote/DNS/TLS and larger G14 goals remaining open.
 Final POST formatting check (`cargo fmt --all -- --check`) passed. Local link
 validation passed for 356 Markdown files and 1,881 local links; external URLs
 and heading fragments were not checked.
+
+2026-12-04 G14 controlled JSON POST implementation: recorded acceptance in
+`docs/design/G14_JSON_POST_CLIENT.md` before editing. Optional content_type on
+http.post now admits exactly application/octet-stream or application/json;
+omission preserves binary behavior. Host preflight and request construction
+both enforce the closed choice. Other operations reject the field. Parameters,
+case variants, non-Strings and controls cannot become generated header text.
+
+The Sovra start_post_json(port,target,JsonValue) helper uses the existing JSON
+serializer, UTF-8 Bytes conversion and bounded Base64 transport. Raw host calls
+only label content type, not validate arbitrary bytes as JSON. No schema
+validation or additional headers are implied. Existing framing/limits, authority,
+partial writes, deadline/poll custody and no-retry behavior remain unchanged.
+
+Focused Rust validation passes 26 client and 38 host tests (64 total), including
+explicit binary media type wire compatibility, omitted binary defaults, strict
+JSON option validation and no connection on malformed input. All fourteen
+Sovra package tests and the independent GET peer script pass. Strict all-target/
+all-feature Clippy passes. Binary/JSON CLI/native and Rust 1.74 checks are still
+running; final results will be recorded separately. No dependency or language
+semantics change was introduced.
+
+2026-12-04 G14 JSON POST final acceptance: binary and JSON independent-peer
+CLI/native tests both passed in 208.08 seconds. Each runs eighteen response cases
+in both execution modes (72 launches). The JSON peer verifies application/json,
+Content-Length: 4 and exact UTF-8 bytes for the serialized string "λ". Binary POST
+still sends bytes 0/255 and application/octet-stream. Native launches remove app
+source and clear PATH; copied dependencies remain in the fixture. Results:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 64 passed.
+- `cargo test --offline --locked --test http_server_v4 post_in_cli_and_native -- --test-threads=1 --nocapture`: 2 passed; 14 other tests filtered out.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 14 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+- `node scripts/check-doc-links.mjs`: 357 Markdown files / 1,882 local links passed.
+
+Socket checks used explicit sandbox network access. Full repository/G14
+qualification, other operating systems and other native client modes were not
+rerun; focused Rust GET/HEAD wire regressions did run. External URLs and heading
+fragments were not checked. Additional methods/header capabilities, streaming,
+trailer integrity/retention, remote/DNS/TLS and broader G14 requirements remain
+open. The controlled JSON POST slice does not establish full HTTP or production
+qualification.

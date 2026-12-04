@@ -1437,7 +1437,7 @@ fn constructed_get_head_and_post_own_short_writes_and_response_under_one_handle(
         let body_field = if empty_post {
             r#", "body":"""#
         } else if method == "POST" {
-            r#", "body":"AAECAwQFBgcI/w==""#
+            r#", "body":"AAECAwQFBgcI/w==", "content_type":"application/octet-stream""#
         } else {
             ""
         };
@@ -1700,4 +1700,49 @@ fn post_body_and_target_preflight_refuse_without_connecting() {
         std::io::ErrorKind::WouldBlock
     );
     assert_eq!(host.usage(), (0, 0));
+}
+
+#[test]
+fn post_content_type_is_a_closed_preflight_choice() {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let policy = format!(r#"{{"version":4,"connect_ports":[{port}]}}"#);
+    let DataHostPolicy::Network(mut allowed) =
+        DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+    else {
+        panic!()
+    };
+    for value in [
+        "null",
+        "true",
+        "1",
+        r#""""#,
+        r#""text/plain""#,
+        r#""application/json; charset=utf-8""#,
+        r#""Application/Json""#,
+        r#""application/json\r\nX-Injected: yes""#,
+    ] {
+        let input = format!(
+            r#"{{"version":4,"op":"http.post","port":{port},"target":"/","body":"","content_type":{value}}}"#
+        );
+        assert_eq!(call(&mut allowed, &input).unwrap_err().code, "input");
+    }
+    for media in ["application/json", "application/octet-stream"] {
+        let input = format!(
+            r#"{{"version":4,"op":"http.post","port":{port},"target":"/","body":"","content_type":"{media}"}}"#
+        );
+        assert_eq!(call(&mut host(), &input).unwrap_err().code, "authority");
+    }
+    for operation in ["http.get", "http.head"] {
+        let input = format!(
+            r#"{{"version":4,"op":"{operation}","port":{port},"target":"/","content_type":"application/json"}}"#
+        );
+        assert_eq!(call(&mut allowed, &input).unwrap_err().code, "input");
+    }
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    assert_eq!(allowed.usage(), (0, 0));
 }

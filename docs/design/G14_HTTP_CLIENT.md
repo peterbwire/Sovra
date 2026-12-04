@@ -146,3 +146,7 @@ separate work.
 The [binary POST contract](G14_POST_CLIENT.md) adds immutable bounded request
 bodies under host-owned framing and the existing exchange owner. Custom content
 types, arbitrary headers and streaming uploads remain separate work.
+
+The [controlled JSON POST extension](G14_JSON_POST_CLIENT.md) adds a closed
+binary/JSON media-type choice and a typed JsonValue helper. Arbitrary headers,
+additional media types and streaming remain open.

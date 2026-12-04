@@ -289,6 +289,9 @@ impl NetworkHostV4 {
                 "http.get" if fields.iter().any(|(key, _)| key == "discard_trailers") => {
                     &["version", "op", "port", "target", "discard_trailers"]
                 }
+                "http.post" if fields.iter().any(|(key, _)| key == "content_type") => {
+                    &["version", "op", "port", "target", "body", "content_type"]
+                }
                 "http.post" => &["version", "op", "port", "target", "body"],
                 "http.get" | "http.head" => &["version", "op", "port", "target"],
                 "net.drain_for" => &["version", "op", "milliseconds"],
@@ -406,6 +409,23 @@ impl NetworkHostV4 {
                 Ok(J::String(target)) => target,
                 _ => return Ok(Err(error("input", "client target String required"))),
             };
+            let content_type = match fields.iter().find(|(key, _)| key == "content_type") {
+                None => "application/octet-stream",
+                Some((_, J::String(value)))
+                    if matches!(
+                        value.as_str(),
+                        "application/octet-stream" | "application/json"
+                    ) =>
+                {
+                    value.as_str()
+                }
+                _ => {
+                    return Ok(Err(error(
+                        "input",
+                        "supported POST content_type String required",
+                    )))
+                }
+            };
             let body = if op == "http.post" {
                 match get("body").and_then(|value| {
                     super::http_exchange_v4::decode(value, self.http.request.body_bytes)
@@ -422,6 +442,7 @@ impl NetworkHostV4 {
                 self.http.request.head_bytes,
                 head_request,
                 body.as_deref(),
+                content_type,
             ) {
                 Ok(bytes) => bytes,
                 Err(e) => return Ok(Err(e)),

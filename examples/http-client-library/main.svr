@@ -170,3 +170,11 @@ fn test_denied_post() {
         std::Result::Err(error) => { let failed = 1 / 0; }
     }
 }
+
+fn test_denied_json_post() {
+    let result = http::client::start_post_json(47123, "/health", std::JsonValue::Null());
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}

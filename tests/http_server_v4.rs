@@ -1021,21 +1021,30 @@ fn oversized_health_response_is_refused_before_peer_eof() {
 
 #[test]
 fn typed_client_accepts_fixed_and_bodyless_responses_without_eof_in_cli_and_native() {
-    typed_client_response_cases(false, false, false);
+    typed_client_response_cases(false, false, false, false);
 }
 #[test]
 fn typed_client_head_preserves_method_without_eof_in_cli_and_native() {
-    typed_client_response_cases(true, false, false);
+    typed_client_response_cases(true, false, false, false);
 }
 #[test]
 fn typed_client_explicit_trailer_discard_in_cli_and_native() {
-    typed_client_response_cases(false, true, false);
+    typed_client_response_cases(false, true, false, false);
 }
 #[test]
 fn typed_client_binary_post_in_cli_and_native() {
-    typed_client_response_cases(false, false, true);
+    typed_client_response_cases(false, false, true, false);
 }
-fn typed_client_response_cases(head_request: bool, discard_trailers: bool, post_request: bool) {
+#[test]
+fn typed_client_json_post_in_cli_and_native() {
+    typed_client_response_cases(false, false, true, true);
+}
+fn typed_client_response_cases(
+    head_request: bool,
+    discard_trailers: bool,
+    post_request: bool,
+    json_post: bool,
+) {
     use std::io::{BufRead, BufReader, Read, Write};
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
@@ -1054,7 +1063,10 @@ fn typed_client_response_cases(head_request: bool, discard_trailers: bool, post_
     // requires 200 and its exact JSON body.
     let source = include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port);
     assert!(source.contains("let valid = status == 200"));
-    let source = if post_request {
+    let source = if json_post {
+        source.replace(&format!("http::client::start_get({port}, \"/health\")?"),
+            &format!("http::client::start_post_json({port}, \"/health\", std::JsonValue::String(\"λ\"))?"))
+    } else if post_request {
         source.replace(
             &format!("http::client::start_get({port}, \"/health\")?"),
             &format!(
@@ -1219,13 +1231,21 @@ fn typed_client_response_cases(head_request: bool, discard_trailers: bool, post_
                     headers.push(line.clone());
                 }
                 if post_request {
-                    assert!(headers.contains(&"Content-Length: 2\r\n".to_string()));
-                    assert!(
-                        headers.contains(&"Content-Type: application/octet-stream\r\n".to_string())
-                    );
-                    let mut body = [0; 2];
+                    let expected = if json_post {
+                        "\"λ\"".as_bytes()
+                    } else {
+                        &[0, 255]
+                    };
+                    assert!(headers.contains(&format!("Content-Length: {}\r\n", expected.len())));
+                    let media = if json_post {
+                        "application/json"
+                    } else {
+                        "application/octet-stream"
+                    };
+                    assert!(headers.contains(&format!("Content-Type: {media}\r\n")));
+                    let mut body = vec![0; expected.len()];
                     reader.read_exact(&mut body).unwrap();
-                    assert_eq!(body, [0, 255]);
+                    assert_eq!(body, expected);
                 }
             }
             peer.write_all(
