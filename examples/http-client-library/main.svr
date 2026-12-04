@@ -148,3 +148,11 @@ fn test_denied_head() {
         std::Result::Err(error) => {}
     }
 }
+
+fn test_denied_trailer_discard_get() {
+    let result = http::client::start_get_discarding_trailers(47123, "/health");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}

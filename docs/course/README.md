@@ -91,7 +91,9 @@ a larger representation. The local `stdlib/http-client` package provides
 `start_get`, `start_head`, `poll`, `close` and typed response helpers. Raw callers can still transfer a
 response-only handle after sending their own request. The health probe exercises this API through Linux CLI and standalone native
 launches. GET also accepts bounded chunked responses, decoded into the same binary
-body value; nonempty response trailers currently refuse. Responses without an
+body value. Nonempty response trailers refuse by default; the explicit
+`start_get_discarding_trailers` helper validates and discards them without
+merging metadata or verifying digests. Responses without an
 explicit length or transfer coding wait for peer EOF, under the same bounds.
 EOF delimiting cannot detect an accidentally shortened body. Custom request
 bodies/headers and other-host qualification remain open.

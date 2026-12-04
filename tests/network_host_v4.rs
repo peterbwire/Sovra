@@ -1594,3 +1594,32 @@ fn constructed_get_shares_poll_budget_and_deadline_across_send_and_receive() {
         assert_eq!(host.usage(), (0, 0));
     }
 }
+
+#[test]
+fn client_trailer_discard_option_is_strict_and_does_not_grant_authority() {
+    let mut host = host();
+    for op in ["http.get", "http.head"] {
+        for value in ["null", "1", "\"true\""] {
+            let input = format!(
+                r#"{{"version":4,"op":"{op}","port":47123,"target":"/","discard_trailers":{value}}}"#
+            );
+            assert_eq!(call(&mut host, &input).unwrap_err().code, "input");
+        }
+    }
+    for value in ["true", "false"] {
+        let input = format!(
+            r#"{{"version":4,"op":"http.get","port":47123,"target":"/","discard_trailers":{value}}}"#
+        );
+        assert_eq!(call(&mut host, &input).unwrap_err().code, "authority");
+    }
+    assert_eq!(
+        call(
+            &mut host,
+            r#"{"version":4,"op":"http.head","port":47123,"target":"/","discard_trailers":true}"#
+        )
+        .unwrap_err()
+        .code,
+        "input"
+    );
+    assert_eq!(host.usage(), (0, 0));
+}

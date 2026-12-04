@@ -286,6 +286,9 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" | "net.connect" => &["version", "op", "port"],
+                "http.get" if fields.iter().any(|(key, _)| key == "discard_trailers") => {
+                    &["version", "op", "port", "target", "discard_trailers"]
+                }
                 "http.get" | "http.head" => &["version", "op", "port", "target"],
                 "net.drain_for" => &["version", "op", "milliseconds"],
                 "net.yield"
@@ -382,6 +385,11 @@ impl NetworkHostV4 {
         }
         if matches!(op, "http.get" | "http.head") {
             let head_request = op == "http.head";
+            let discard_trailers = match fields.iter().find(|(key, _)| key == "discard_trailers") {
+                None => false,
+                Some((_, J::Bool(value))) => *value,
+                _ => return Ok(Err(error("input", "discard_trailers Bool required"))),
+            };
             let port = match get("port") {
                 Ok(J::Int(n)) => match u16::try_from(*n) {
                     Ok(port) => port,
@@ -428,6 +436,7 @@ impl NetworkHostV4 {
                         deadline,
                         bytes,
                         head_request,
+                        discard_trailers,
                     )?;
                     self.owners.insert(
                         handle,

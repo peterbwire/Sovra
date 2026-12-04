@@ -253,6 +253,7 @@ pub struct HttpClientBuffer {
     head_request: bool,
     end: Option<usize>,
     close_offset: Option<usize>,
+    discard_trailers: bool,
     chunked: Option<super::HttpChunkedDecoder>,
     chunk_offset: usize,
     chunk_wire: usize,
@@ -273,11 +274,18 @@ impl HttpClientBuffer {
             head_request: false,
             end: None,
             close_offset: None,
+            discard_trailers: false,
             chunked: None,
             chunk_offset: 0,
             chunk_wire: 0,
             failure: None,
         })
+    }
+    /// Explicitly validate and discard bounded GET trailers; no integrity verification.
+    pub fn with_discarded_trailers(limits: HttpRequestLimits) -> Result<Self, HttpRequestError> {
+        let mut buffer = Self::new(limits)?;
+        buffer.discard_trailers = true;
+        Ok(buffer)
     }
     /// Create an accumulator for a HEAD request, whose response has no body.
     /// The caller must ensure that the actual request method was HEAD.
@@ -371,16 +379,66 @@ impl HttpClientBuffer {
                         self.scan = head_size;
                         continue;
                     }
+                    if self.discard_trailers {
+                        let mut declared = false;
+                        for (name, value) in &head.headers {
+                            if !name.eq_ignore_ascii_case("trailer") {
+                                continue;
+                            }
+                            if declared {
+                                return Err(fail("framing", self.head_start));
+                            }
+                            declared = true;
+                            if framing != ClientFraming::Chunked {
+                                return Err(fail("unsupported", self.head_start));
+                            }
+                            self.work = self
+                                .work
+                                .checked_sub(value.len() * 32)
+                                .ok_or_else(|| fail("limit", self.head_start))?;
+                            for (index, name) in value.split(|b| *b == b',').enumerate() {
+                                if index >= self.limits.headers {
+                                    return Err(fail("limit", self.head_start));
+                                }
+                                let start = name
+                                    .iter()
+                                    .position(|b| !matches!(b, b' ' | b'\t'))
+                                    .unwrap_or(name.len());
+                                let end = name
+                                    .iter()
+                                    .rposition(|b| !matches!(b, b' ' | b'\t'))
+                                    .map_or(start, |i| i + 1);
+                                let name = &name[start..end];
+                                if name.is_empty() || !name.iter().all(|b| token(*b)) {
+                                    return Err(fail("syntax", self.head_start));
+                                }
+                                if !super::http_chunked_v4::trailer_name_allowed(name) {
+                                    return Err(fail("unsupported", self.head_start));
+                                }
+                            }
+                        }
+                    }
                     if framing == ClientFraming::Chunked {
                         self.chunk_offset = head_size;
-                        self.chunked =
-                            Some(super::HttpChunkedDecoder::new(super::HttpChunkedLimits {
-                                wire_bytes: self.chunk_wire_limit(),
-                                body_bytes: self.limits.body_bytes,
-                                line_bytes: self.limits.line_bytes,
-                                work: self.work,
-                                ..super::HttpChunkedLimits::DEFAULT
-                            })?);
+                        let chunk_limits = super::HttpChunkedLimits {
+                            wire_bytes: self.chunk_wire_limit(),
+                            body_bytes: self.limits.body_bytes,
+                            line_bytes: self.limits.line_bytes,
+                            work: self.work,
+                            ..super::HttpChunkedLimits::DEFAULT
+                        };
+                        self.chunked = Some(if self.discard_trailers {
+                            super::HttpChunkedDecoder::with_discarded_trailers(
+                                chunk_limits,
+                                super::HttpTrailerLimits {
+                                    bytes: self.limits.head_bytes,
+                                    line_bytes: self.limits.line_bytes,
+                                    fields: self.limits.headers,
+                                },
+                            )?
+                        } else {
+                            super::HttpChunkedDecoder::new(chunk_limits)?
+                        });
                         let decoder = self.chunked.as_mut().unwrap();
                         self.chunk_wire = self.bytes.len() - head_size;
                         self.complete = decoder
@@ -543,11 +601,13 @@ impl HttpClientReader {
         deadline: std::time::Instant,
         request: Vec<u8>,
         head_request: bool,
+        discard_trailers: bool,
     ) -> Result<Self, super::HostError> {
         let mut reader = Self::new(stream, limits, 0)?;
         reader.deadline = deadline;
         reader.request = request;
         reader.buffer.head_request = head_request;
+        reader.buffer.discard_trailers = discard_trailers;
         Ok(reader)
     }
     /// Attempt one nonblocking read. Terminal outcomes release the stream even

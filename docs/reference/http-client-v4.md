@@ -140,8 +140,8 @@ parser APIs retain their fixed-length/bodyless contracts.
 
 The existing chunk decoder validates chunk sizes, extensions and delimiters.
 Only a completely decoded binary body is published; the original final headers
-remain in wire order. An empty trailer section is required: nonempty trailers
-refuse rather than being silently discarded or merged. Extra buffered bytes,
+remain in wire order. By default an empty trailer section is required. Nonempty trailers refuse
+unless the caller explicitly selects the discard mode described below. Extra buffered bytes,
 truncated chunks and malformed delimiters fail and consume the exchange owner.
 Completion closes the socket without waiting for peer EOF.
 
@@ -157,7 +157,7 @@ Encoded fragments are consumed once. The retained logical input buffer is
 truncated to the heads; its allocated capacity can remain until exchange cleanup.
 The decoder separately owns bounded decoded bytes. Applications receive neither
 partial bodies nor decoded chunk extensions. Compression, application body
-streaming and nonempty trailers remain unsupported.
+streaming, trailer retention and integrity verification remain unsupported.
 
 
 ## Close-delimited GET responses
@@ -180,3 +180,39 @@ EOF framing cannot distinguish a complete response from one unintentionally
 shortened by the peer. Applications needing completeness guarantees must require
 explicit framing or application-level integrity information. This implementation
 adds no TLS or content-integrity guarantee.
+
+
+## Explicit trailer discard for GET
+
+Constructed GET optionally accepts a Boolean `discard_trailers` field:
+
+```json
+{"version":4,"op":"http.get","port":47123,"target":"/health","discard_trailers":true}
+```
+
+The default (omitted or false) continues to reject nonempty trailers. HEAD and
+raw response-only transfer do not accept this option. Non-Boolean values fail
+before connection. The Sovra package provides the explicitly named
+`start_get_discarding_trailers(port, target)` helper. No connection authority,
+deadline or poll budget is added.
+
+Opt-in chunked GET uses the existing [validated-discard policy](http-trailers-v4.md):
+strict syntax, the same prohibited field names, no header merging, no application
+trailer values, and no digest/signature verification. A discarded Content-Digest
+is not evidence that a body is intact. Select this mode only when the application
+does not require trailer metadata or integrity verification.
+
+Trailer bytes, line bytes and field count inherit the HTTP head, line and header
+limits as independent trailer-section ceilings. They also consume the encoded
+body allowance and shared work; each field costs an additional 32 units per line
+byte. No response is published before the final trailer CRLF. Malformed,
+prohibited, truncated or oversized trailers fail and consume the owner.
+
+In discard mode an optional single Trailer declaration must be a bounded comma-
+separated list of permitted field-name tokens, with SP/HTAB allowed around names.
+Empty names, duplicate declarations, prohibited names and declarations on non-
+chunked responses refuse. Declared fields need not occur, and undeclared permitted
+trailers may be discarded. Declaration values cost 32 work units per byte and
+name count is limited by the HTTP header ceiling. Declaration errors identify
+the start of the final head; trailer errors retain their original wire offsets.
+Default mode retains its existing treatment of declarations as ordinary headers.

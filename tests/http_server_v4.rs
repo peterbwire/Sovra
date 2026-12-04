@@ -1021,13 +1021,17 @@ fn oversized_health_response_is_refused_before_peer_eof() {
 
 #[test]
 fn typed_client_accepts_fixed_and_bodyless_responses_without_eof_in_cli_and_native() {
-    typed_client_response_cases(false);
+    typed_client_response_cases(false, false);
 }
 #[test]
 fn typed_client_head_preserves_method_without_eof_in_cli_and_native() {
-    typed_client_response_cases(true);
+    typed_client_response_cases(true, false);
 }
-fn typed_client_response_cases(head_request: bool) {
+#[test]
+fn typed_client_explicit_trailer_discard_in_cli_and_native() {
+    typed_client_response_cases(false, true);
+}
+fn typed_client_response_cases(head_request: bool, discard_trailers: bool) {
     use std::io::{BufRead, BufReader, Read, Write};
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
@@ -1046,6 +1050,11 @@ fn typed_client_response_cases(head_request: bool) {
     // requires 200 and its exact JSON body.
     let source = include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port);
     assert!(source.contains("let valid = status == 200"));
+    let source = if discard_trailers {
+        source.replace("start_get", "start_get_discarding_trailers")
+    } else {
+        source
+    };
     let source = if head_request {
         source
             .replace("start_get", "start_head")
@@ -1087,6 +1096,18 @@ fn typed_client_response_cases(head_request: bool) {
             std::fs::remove_dir_all(&app).unwrap();
         }
         let get_cases = [
+            (
+                200,
+                "Transfer-Encoding: chunked\r\nTrailer: X-End\r\n",
+                "b\r\n{\"ok\":true}\r\n0\r\nX-End: ignored\r\n\r\n",
+                discard_trailers,
+            ),
+            (
+                200,
+                "Transfer-Encoding: chunked\r\n",
+                "b\r\n{\"ok\":true}\r\n0\r\nContent-Digest: unverified\r\n\r\n",
+                discard_trailers,
+            ),
             (200, "content-length: 11\r\n", "{\"ok\":true}", true),
             (200, "", "{\"ok\":true}", true),
             (200, "", "{\"ok\":null}", false),

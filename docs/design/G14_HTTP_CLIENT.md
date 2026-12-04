@@ -137,3 +137,8 @@ status, binary body, indexed headers and validation of response-value fields.
 The health probe consumes the package. A separate consumer exercises valid
 values, missing/wrong types, bounds, duplicate headers and malformed Base64.
 Broader protocol support and additional-platform qualification remain open.
+
+Constructed GET now offers explicit bounded trailer discard under the
+[client trailer contract](G14_CLIENT_TRAILER_DISCARD.md). Default clients still
+refuse nonempty trailers; retained metadata and integrity verification remain
+separate work.

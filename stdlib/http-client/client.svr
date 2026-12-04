@@ -9,6 +9,12 @@ mod client {
         return call("{\"version\":4,\"op\":\"http.get\",\"port\":" +
             std::to_string(port) + ",\"target\":" + encoded + "}");
     }
+    // Explicit opt-in: validate and discard trailers without verifying integrity fields.
+    export fn start_get_discarding_trailers(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"http.get\",\"discard_trailers\":true,\"port\":" +
+            std::to_string(port) + ",\"target\":" + encoded + "}");
+    }
     // HEAD returns response headers and an empty body without downloading content.
     export fn start_head(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
         let encoded = std::json_stringify(std::JsonValue::String(target))?;

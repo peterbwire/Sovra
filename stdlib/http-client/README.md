@@ -6,6 +6,9 @@ The checked data profile is required.
 - `start_get(port, target)` returns the execution-owned handle as JsonValue Int.
 - `start_head(port, target)` returns the same kind of handle for a HEAD request;
   its completed response contains headers and an empty body.
+- `start_get_discarding_trailers(port, target)` explicitly validates and discards
+  bounded trailers. It does not retain metadata or verify digests/signatures.
+  Ordinary `start_get` continues to reject nonempty trailers.
 - `poll(handle)` returns Null while pending, then the host response object.
 - `close(handle)` releases a pending exchange explicitly.
 

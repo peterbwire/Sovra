@@ -12703,3 +12703,51 @@ not checked. EOF framing cannot detect an accidentally shortened peer body;
 this limitation is explicit in the reference/course and acceptance contract.
 Next response work is a bounded nonempty-trailer policy, followed by additional
 request capabilities. Remote/DNS/TLS and broader G14 requirements remain open.
+
+2026-12-04 G14 explicit client trailer-discard implementation: recorded acceptance
+in `docs/design/G14_CLIENT_TRAILER_DISCARD.md` before editing. Constructed GET
+accepts an optional strict Boolean discard_trailers; omitted/false preserves
+nonempty-trailer refusal. HEAD/raw-transfer schemas stay unchanged. The Sovra
+package exposes start_get_discarding_trailers as an explicit choice. Invalid
+option types reject before connection; selecting discard adds no authority.
+
+The incremental client opts into the existing bounded validated-discard decoder,
+using independent HTTP-derived trailer byte/line/field ceilings and existing
+encoded-byte/work/deadline/poll budgets. Trailer fields never merge into headers.
+Digests/signatures are discarded without verification. Optional declarations in
+discard mode use bounded token lists and the server's prohibited-name policy;
+malformed/duplicate declarations or declarations on non-chunked responses refuse.
+Declaration errors identify the final head start; trailer errors retain wire
+offsets. Default declaration behavior is preserved.
+
+Focused validation passes 26 client, 36 network-host and six existing trailer
+tests (68 total). Coverage includes all split points and incomplete prefixes,
+non-merging, default refusal, declarations, prohibited fields, strict option
+schema/authority, inherited exact byte/line/field/name-count limits and shared
+work. The Sovra library's twelve tests and the existing independent GET peer
+script pass. Clippy passes; final compatibility/native acceptance is pending.
+No dependency, language syntax or new network authority is introduced.
+
+2026-12-04 G14 client trailer-discard final acceptance: all three independent-peer
+CLI/native tests passed in 310.96 seconds. Default GET and explicit-discard GET
+run eighteen cases each; HEAD runs seven, in both execution modes (86 launches).
+Declared and undeclared trailers fail by default and succeed only with discard
+selected. HEAD, fixed/chunked/EOF framing and bodyless status regressions pass.
+Native launches remove app source and clear PATH; copied dependency files remain
+in the fixture. Actual commands/results:
+
+- `cargo test --offline --locked --test http_client_v4 --test network_host_v4 --test http_trailers_v4`: 68 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_ -- --test-threads=1 --nocapture`: 3 passed; 11 unrelated tests filtered out.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 12 passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+- `node scripts/check-doc-links.mjs`: 355 Markdown files / 1,880 local links passed.
+
+Socket checks used explicit sandbox network access. Full repository/G14
+qualification, other operating systems, external URLs and heading fragments
+were not checked. Trailer retention and integrity verification remain unsupported;
+this slice deliberately requires an explicit discard choice. Next bounded client
+work is additional request methods/bodies, with acceptance recorded before
+implementation. Remote/DNS/TLS and broader G14 milestones remain open.

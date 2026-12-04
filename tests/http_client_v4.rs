@@ -785,3 +785,125 @@ fn close_delimited_pending_reader_releases_on_deadline_and_cancellation() {
         assert!(reader.response().unwrap().is_none());
     }
 }
+
+#[test]
+fn explicitly_discarded_client_trailers_never_merge_or_publish_early() {
+    let head = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTrailer: X-End\r\nX-End: original\r\n\r\n";
+    let wire = [head.as_slice(), b"2\r\n\x00\xff\r\n0\r\nX-End: replacement\r\nX-End: repeated\r\nContent-Digest: unverified\r\n\r\n"].concat();
+    for split in 0..wire.len() {
+        let mut buffer =
+            HttpClientBuffer::with_discarded_trailers(HttpRequestLimits::DEFAULT).unwrap();
+        assert!(!buffer.feed(&wire[..split], false).unwrap());
+        assert!(buffer.response().unwrap().is_none());
+        assert!(buffer.feed(&wire[split..], false).unwrap());
+        let response = buffer.response().unwrap().unwrap();
+        assert_eq!(response.body(), &[0, 255]);
+        assert_eq!(response.head().headers.len(), 3);
+        assert_eq!(
+            response.head().headers[2],
+            ("X-End", b"original".as_slice())
+        );
+        let mut truncated =
+            HttpClientBuffer::with_discarded_trailers(HttpRequestLimits::DEFAULT).unwrap();
+        assert_eq!(
+            truncated.feed(&wire[..split], true).unwrap_err().code,
+            "truncated"
+        );
+    }
+    let mut default = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    assert!(default.feed(&wire, false).is_err());
+}
+
+#[test]
+fn client_trailer_discard_refuses_prohibited_fields_declarations_and_limits() {
+    for declaration in ["", "X,", "Bad Name", "Set-Cookie", "X\r\nTrailer: Y"] {
+        let wire = format!("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTrailer: {declaration}\r\n\r\n0\r\n\r\n");
+        let mut buffer =
+            HttpClientBuffer::with_discarded_trailers(HttpRequestLimits::DEFAULT).unwrap();
+        assert!(buffer.feed(wire.as_bytes(), false).is_err());
+        assert!(buffer.response().is_err());
+    }
+    let mut fixed = HttpClientBuffer::with_discarded_trailers(HttpRequestLimits::DEFAULT).unwrap();
+    assert!(fixed
+        .feed(
+            b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nTrailer: X\r\n\r\n",
+            false
+        )
+        .is_err());
+    let head = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+    for field in [
+        "Set-Cookie: secret",
+        "Content-Length: 0",
+        "Authorization: secret",
+        " Bad: folded",
+        "X: bad\x7f",
+    ] {
+        let wire = [head.as_slice(), format!("0\r\n{field}\r\n\r\n").as_bytes()].concat();
+        let mut buffer =
+            HttpClientBuffer::with_discarded_trailers(HttpRequestLimits::DEFAULT).unwrap();
+        let error = buffer.feed(&wire, false).unwrap_err();
+        assert!(error.offset >= head.len());
+        assert_eq!(buffer.feed(&[], true).unwrap_err(), error);
+        assert!(buffer.response().is_err());
+    }
+    let wire = [head.as_slice(), b"0\r\nX: a\r\nY: b\r\n\r\n"].concat();
+    let mut limited = HttpClientBuffer::with_discarded_trailers(HttpRequestLimits {
+        headers: 1,
+        ..HttpRequestLimits::DEFAULT
+    })
+    .unwrap();
+    assert_eq!(limited.feed(&wire, false).unwrap_err().code, "limit");
+    let mut work = HttpClientBuffer::with_discarded_trailers(HttpRequestLimits {
+        work: 250,
+        ..HttpRequestLimits::DEFAULT
+    })
+    .unwrap();
+    assert_eq!(work.feed(&wire, false).unwrap_err().code, "limit");
+}
+
+#[test]
+fn client_trailer_discard_inherits_byte_line_and_declaration_count_limits() {
+    let head = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+    let limits = HttpRequestLimits {
+        head_bytes: head.len(),
+        body_bytes: 100,
+        ..HttpRequestLimits::DEFAULT
+    };
+    for extra in [0, 1] {
+        let trailer = format!("X: {}\r\n\r\n", "a".repeat(head.len() - 7 + extra));
+        let wire = [head.as_slice(), b"0\r\n", trailer.as_bytes()].concat();
+        let mut buffer = HttpClientBuffer::with_discarded_trailers(limits).unwrap();
+        if extra == 0 {
+            assert!(buffer.feed(&wire, false).unwrap());
+            assert!(buffer.response().unwrap().unwrap().body().is_empty());
+        } else {
+            assert_eq!(buffer.feed(&wire, false).unwrap_err().code, "limit");
+        }
+    }
+    let limits = HttpRequestLimits {
+        line_bytes: b"Transfer-Encoding: chunked".len(),
+        ..HttpRequestLimits::DEFAULT
+    };
+    let trailer = format!("0\r\nX: {}\r\n\r\n", "a".repeat(limits.line_bytes));
+    let mut buffer = HttpClientBuffer::with_discarded_trailers(limits).unwrap();
+    assert!(!buffer.feed(head, false).unwrap());
+    assert_eq!(
+        buffer.feed(trailer.as_bytes(), false).unwrap_err().code,
+        "limit"
+    );
+    let mut buffer = HttpClientBuffer::with_discarded_trailers(HttpRequestLimits {
+        headers: 2,
+        ..HttpRequestLimits::DEFAULT
+    })
+    .unwrap();
+    assert_eq!(
+        buffer
+            .feed(
+                b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTrailer: A,B,C\r\n\r\n0\r\n\r\n",
+                false
+            )
+            .unwrap_err()
+            .code,
+        "limit"
+    );
+}
