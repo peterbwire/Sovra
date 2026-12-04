@@ -33,14 +33,20 @@ pub fn parse_http_client_head(
     parse_client_head(input, eof, limits, false, false, false)
         .map(|parsed| parsed.map(|(head, _)| head))
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ClientFraming {
+    Fixed,
+    Chunked,
+    Close,
+}
 fn parse_client_head(
     input: &[u8],
     eof: bool,
     limits: HttpRequestLimits,
     informational: bool,
     head_request: bool,
-    allow_chunked: bool,
-) -> Result<Option<(HttpClientHead<'_>, bool)>, HttpRequestError> {
+    allow_streaming: bool,
+) -> Result<Option<(HttpClientHead<'_>, ClientFraming)>, HttpRequestError> {
     limits.validate()?;
     let mut work = limits.work;
     let missing = || {
@@ -109,7 +115,7 @@ fn parse_client_head(
             .map_or(begin, |i| i + 1);
         let value = &raw[begin..end];
         if name.eq_ignore_ascii_case("transfer-encoding") {
-            if !allow_chunked
+            if !allow_streaming
                 || head_request
                 || status < 200
                 || matches!(status, 204 | 205 | 304)
@@ -147,7 +153,18 @@ fn parse_client_head(
         headers.try_reserve(1).map_err(|_| fail("limit", start))?;
         headers.push((name, value));
     }
-    let body_length = if chunked || head_request || status < 200 || matches!(status, 204 | 304) {
+    let close_delimited = allow_streaming
+        && !chunked
+        && length.is_none()
+        && !head_request
+        && status >= 200
+        && !matches!(status, 204 | 205 | 304);
+    let body_length = if close_delimited
+        || chunked
+        || head_request
+        || status < 200
+        || matches!(status, 204 | 304)
+    {
         0
     } else {
         length.ok_or_else(|| fail("framing", offset))?
@@ -159,7 +176,13 @@ fn parse_client_head(
             body_offset: offset,
             body_length,
         },
-        chunked,
+        if chunked {
+            ClientFraming::Chunked
+        } else if close_delimited {
+            ClientFraming::Close
+        } else {
+            ClientFraming::Fixed
+        },
     )))
 }
 
@@ -229,6 +252,7 @@ pub struct HttpClientBuffer {
     informational: usize,
     head_request: bool,
     end: Option<usize>,
+    close_offset: Option<usize>,
     chunked: Option<super::HttpChunkedDecoder>,
     chunk_offset: usize,
     chunk_wire: usize,
@@ -248,6 +272,7 @@ impl HttpClientBuffer {
             informational: 0,
             head_request: false,
             end: None,
+            close_offset: None,
             chunked: None,
             chunk_offset: 0,
             chunk_wire: 0,
@@ -262,7 +287,7 @@ impl HttpClientBuffer {
         Ok(buffer)
     }
     /// Append one fragment and validate the accumulated response.
-    /// Failures are sticky. Completion is terminal and requires no EOF.
+    /// Failures are sticky. Close-delimited responses complete only at EOF.
     pub fn feed(&mut self, bytes: &[u8], eof: bool) -> Result<bool, HttpRequestError> {
         if let Some(error) = &self.failure {
             return Err(error.clone());
@@ -289,6 +314,11 @@ impl HttpClientBuffer {
             .len()
             .checked_add(bytes.len())
             .ok_or_else(|| fail("limit", self.bytes.len()))?;
+        if let Some(offset) = self.close_offset {
+            if size - offset > self.limits.body_bytes {
+                return Err(fail("limit", offset + self.limits.body_bytes));
+            }
+        }
         if size > self.limits.head_bytes + self.chunk_wire_limit() {
             return Err(fail("limit", self.bytes.len()));
         }
@@ -319,7 +349,7 @@ impl HttpClientBuffer {
                                 .ok_or_else(|| fail("limit", 0))?,
                         )
                         .ok_or_else(|| fail("limit", 0))?;
-                    let (head, chunked) = parse_client_head(
+                    let (head, framing) = parse_client_head(
                         &self.bytes[self.head_start..head_size],
                         true,
                         self.limits,
@@ -341,7 +371,7 @@ impl HttpClientBuffer {
                         self.scan = head_size;
                         continue;
                     }
-                    if chunked {
+                    if framing == ClientFraming::Chunked {
                         self.chunk_offset = head_size;
                         self.chunked =
                             Some(super::HttpChunkedDecoder::new(super::HttpChunkedLimits {
@@ -365,6 +395,9 @@ impl HttpClientBuffer {
                         }
                         return Ok(self.complete);
                     }
+                    if framing == ClientFraming::Close {
+                        self.close_offset = Some(head_size);
+                    }
                     self.end = Some(self.head_start + head.body_offset + head.body_length);
                     break;
                 }
@@ -373,6 +406,13 @@ impl HttpClientBuffer {
             if self.end.is_none() && self.bytes.len() >= self.limits.head_bytes {
                 return Err(fail("limit", self.bytes.len()));
             }
+        }
+        if let Some(offset) = self.close_offset {
+            if size - offset > self.limits.body_bytes {
+                return Err(fail("limit", offset + self.limits.body_bytes));
+            }
+            self.complete = eof;
+            return Ok(self.complete);
         }
         if let Some(end) = self.end {
             if size > end {
@@ -411,6 +451,24 @@ impl HttpClientBuffer {
         }
         if !self.complete {
             return Ok(None);
+        }
+        if let Some(offset) = self.close_offset {
+            let (mut head, _) = parse_client_head(
+                &self.bytes[self.head_start..offset],
+                true,
+                self.limits,
+                false,
+                self.head_request,
+                true,
+            )
+            .map_err(|mut error| {
+                error.offset += self.head_start;
+                error
+            })?
+            .ok_or_else(|| fail("truncated", offset))?;
+            let body = &self.bytes[offset..];
+            head.body_length = body.len();
+            return Ok(Some(HttpClientResponse { head, body }));
         }
         if let Some(decoder) = &self.chunked {
             let (mut head, _) = parse_client_head(

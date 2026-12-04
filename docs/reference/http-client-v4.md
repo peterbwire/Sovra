@@ -75,7 +75,8 @@ name spelling as pairs of ASCII name and Base64 value. Values have surrounding
 HTTP whitespace removed. The body is Base64; the example contains bytes 0 and
 255. No UTF-8 conversion is implicit. Decode using `std::bytes_from_base64`.
 
-Completion consumes the handle and closes the socket without waiting for EOF.
+Completion consumes the handle and closes the socket. Explicitly framed
+responses do not wait for EOF; close-delimited responses require it.
 Failure during a poll, cancellation after owner acquisition, explicit
 `net.close`, scope cleanup and forced drain release the owner. Calls cancelled
 at the initial host checkpoint have not acquired or changed any owner.
@@ -92,7 +93,7 @@ Each poll reads at most 4096 bytes, narrowed to the network byte ceiling.
 Fragmented input uses cumulative byte/work accounting.
 
 Body-bearing final HTTP/1.1 GET responses require one Content-Length or the
-bounded chunked framing described below.
+bounded chunked framing, or peer EOF as described below.
 Statuses 204 and 304 complete at the header terminator with an empty body.
 204 forbids Content-Length, including zero. 304 permits one decimal length as
 representation metadata: it is preserved but does not consume the body allowance.
@@ -156,4 +157,26 @@ Encoded fragments are consumed once. The retained logical input buffer is
 truncated to the heads; its allocated capacity can remain until exchange cleanup.
 The decoder separately owns bounded decoded bytes. Applications receive neither
 partial bodies nor decoded chunk extensions. Compression, application body
-streaming, nonempty trailers and close-delimited responses remain unsupported.
+streaming and nonempty trailers remain unsupported.
+
+
+## Close-delimited GET responses
+
+For ordinary final GET responses with neither Content-Length nor Transfer-Encoding,
+the incremental reader treats peer EOF as the body delimiter. Empty bodies also
+wait for EOF. All bytes after the head are opaque body bytes, including anything
+that resembles another HTTP response. No connection is reused. HEAD and 204/304
+still complete at the head terminator; 205 still requires explicit zero length.
+Malformed or unsupported framing never falls back to close delimiting. Pure
+borrowed single-frame APIs retain their original framing requirements.
+
+Body bytes remain private until EOF. Decoded body limits (here also wire-body
+limits), cumulative work, the existing deadline and poll allowance apply across
+the whole exchange. Timeout, cancellation, I/O errors and limit exhaustion release
+the owner without publishing a partial body. EOF within a partial head, fixed-length
+body or chunked body remains truncation.
+
+EOF framing cannot distinguish a complete response from one unintentionally
+shortened by the peer. Applications needing completeness guarantees must require
+explicit framing or application-level integrity information. This implementation
+adds no TLS or content-integrity guarantee.

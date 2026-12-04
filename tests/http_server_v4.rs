@@ -1088,6 +1088,9 @@ fn typed_client_response_cases(head_request: bool) {
         }
         let get_cases = [
             (200, "content-length: 11\r\n", "{\"ok\":true}", true),
+            (200, "", "{\"ok\":true}", true),
+            (200, "", "{\"ok\":null}", false),
+            (200, "", "", false),
             (
                 200,
                 "Transfer-Encoding: chunked\r\n",
@@ -1180,7 +1183,20 @@ fn typed_client_response_cases(head_request: bool) {
                 .unwrap();
             peer.write_all(b"\xff\r\n\r\n").unwrap();
             peer.write_all(body.as_bytes()).unwrap();
-            // The peer write half stays open: completion must depend on framing.
+            if !head_request && status == 200 && length.is_empty() {
+                // Close-delimited responses must remain pending before peer EOF.
+                peer.set_read_timeout(Some(Duration::from_millis(50)))
+                    .unwrap();
+                let error = peer.read(&mut [0]).unwrap_err();
+                assert!(matches!(
+                    error.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ));
+                assert!(process.0.as_mut().unwrap().try_wait().unwrap().is_none());
+                peer.shutdown(std::net::Shutdown::Write).unwrap();
+                peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            }
+            // Explicitly framed responses complete while the peer remains open.
             let mut byte = [0];
             assert_eq!(peer.read(&mut byte).unwrap(), 0);
             let deadline = Instant::now() + Duration::from_secs(2);

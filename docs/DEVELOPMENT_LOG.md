@@ -12661,3 +12661,45 @@ in this slice. Next bounded protocol work is close-delimited responses;
 nonempty client trailers need an explicit metadata/discard contract. Remote
 transport, DNS/TLS, production credentials/concurrency and wider platform
 qualification remain open under G14. No production-readiness claim is made.
+
+2026-12-04 G14 close-delimited client implementation: recorded acceptance in
+`docs/design/G14_CLOSE_DELIMITED_CLIENT.md` before implementation. Incremental
+ordinary GET responses without length/transfer encoding now retain binary bytes
+until peer EOF. A private framing enum distinguishes fixed, chunked and close
+modes; pure borrowed parser APIs retain their previous requirements. HEAD,
+informational and bodyless-status precedence is unchanged, including explicit
+zero-length framing for GET 205. Invalid/ambiguous framing never selects a
+close-delimited fallback. Subsequent body fragments are checked against the
+body allowance before append. Work, deadline and poll custody are retained.
+
+All 23 client and 35 network-host tests pass. New coverage checks every split,
+empty/binary bodies, no publication before EOF, response-looking body text,
+HEAD precedence, exact limits, stable refusal offsets, partial-head truncation,
+sticky errors and work exhaustion at EOF. A real pending-reader test verifies
+timeout/cancellation releases socket usage without exposing its partial body.
+The eleven Sovra package tests, existing independent GET peer script and local
+link checks pass. Expanded CLI/native and compatibility checks are in progress.
+
+2026-12-04 G14 close-delimited final acceptance: both independent-peer integration
+tests passed in 229.03 seconds. Sixteen GET and seven HEAD cases run through
+both CLI and standalone native execution (46 launches). The three new GET cases
+verify success, wrong content and an empty body; each remains pending until the
+peer half-closes its write side. Explicit framing and HEAD still complete with
+the peer open. Native launches remove app source and clear PATH; copied library
+files remain in the fixture. Actual commands/results:
+
+- `cargo test --offline --locked --test http_client_v4 --test network_host_v4`: 58 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_ -- --test-threads=1 --nocapture`: 2 passed; 11 unrelated tests filtered out.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 11 passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+- `node scripts/check-doc-links.mjs`: 354 Markdown files / 1,878 local links passed.
+
+Socket checks used explicit sandbox network access. Full repository/G14
+qualification, other-OS execution, external links and heading fragments were
+not checked. EOF framing cannot detect an accidentally shortened peer body;
+this limitation is explicit in the reference/course and acceptance contract.
+Next response work is a bounded nonempty-trailer policy, followed by additional
+request capabilities. Remote/DNS/TLS and broader G14 requirements remain open.
