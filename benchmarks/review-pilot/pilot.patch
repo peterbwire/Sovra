@@ -1,0 +1,118 @@
+diff --git a/dogfood/01-task-manager/README.md b/dogfood/01-task-manager/README.md
+index 174d4b6..6d379b9 100644
+--- a/dogfood/01-task-manager/README.md
++++ b/dogfood/01-task-manager/README.md
+@@ -35,6 +35,7 @@ cargo run -- run dogfood/01-task-manager/main.svr -- demo
+ cargo run -- run dogfood/01-task-manager/main.svr -- interactive
+ cargo run -- run dogfood/01-task-manager/main.svr -- interactive tasks.txt
+ cargo run -- run dogfood/01-task-manager/main.svr -- list tasks.txt
++cargo run -- run dogfood/01-task-manager/main.svr -- completed-count tasks.txt
+ cargo run -- run dogfood/01-task-manager/main.svr -- add tasks.txt "Write tests"
+ cargo run -- run dogfood/01-task-manager/main.svr -- complete tasks.txt "Write tests"
+ cargo run -- run dogfood/01-task-manager/main.svr -- delete tasks.txt "Write tests"
+@@ -239,3 +240,9 @@ README for the ownership boundary and retained-marker recovery policy.
+ Run `node scripts/test-task-pagination.mjs` to check the original 62-task failure,
+ 1,000-task bounds, filtered navigation, restart, page clamping, long stored text,
+ corrupt metadata and interpreter/JavaScript parity.
++
++
++The read-only `completed-count <path>` command prints `completed N`.
++Missing state counts as zero without creating a file. Invalid state reports
++the existing load/validation error. UI filter and page preferences do not
++affect the count, and task state is never saved by this command.
+diff --git a/dogfood/01-task-manager/main.svr b/dogfood/01-task-manager/main.svr
+index 4ac8679..dd00ea5 100644
+--- a/dogfood/01-task-manager/main.svr
++++ b/dogfood/01-task-manager/main.svr
+@@ -436,6 +436,10 @@ fn one_shot(command: String, path: String, title: String, value: String) {
+         fail("error: load " + file.error); return;
+     }
+     if command == "list" { list(tasks); return; }
++    if command == "completed-count" {
++        let count = matching_count(tasks, ViewOptions { ok: true, mode: "completed", query: "" });
++        print("completed " + std::to_string(count)); return;
++    }
+     if command == "gui-list" { gui_list(tasks); return; }
+     if command == "ui-view" {
+         ui_view(tasks, false, ViewOptions { ok: true, mode: "all", query: "" }, 0); return;
+@@ -592,6 +596,10 @@ fn main() {
+             return;
+         }
+         let command = std::arg(0);
++        if command == "completed-count" {
++            if std::arg_count() != 2 { fail("error: expected completed-count <path>"); return; }
++            one_shot(command, std::arg(1), "", ""); return;
++        }
+         if command == "list" {
+             if std::arg_count() != 2 { fail("error: expected list <path>"); return; }
+             one_shot(command, std::arg(1), "", ""); return;
+diff --git a/scripts/test-task-completed-count.mjs b/scripts/test-task-completed-count.mjs
+new file mode 100644
+index 0000000..06578c3
+--- /dev/null
++++ b/scripts/test-task-completed-count.mjs
+@@ -0,0 +1,64 @@
++// Public pilot acceptance checks; not the blinded study's independent oracle.
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import { mkdtempSync, readFileSync, writeFileSync, readdirSync, statSync, existsSync, rmSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join, resolve } from 'node:path';
++
++const compiler = resolve('target/debug/svr');
++const source = resolve(process.argv[2] ?? 'dogfood/01-task-manager/main.svr');
++const dir = mkdtempSync(join(tmpdir(), 'svr-count-pilot-'));
++function run(exe, args, status = 0) {
++    const r = spawnSync(exe, args, { encoding: 'utf8', timeout: 30000 });
++    assert.ifError(r.error);
++    assert.equal(r.status, status, r.stdout + r.stderr);
++    assert.equal(r.stderr, '');
++    return r.stdout.replaceAll('\r\n', '\n');
++}
++try {
++    const js = join(dir, 'app.cjs');
++    writeFileSync(js, run(compiler, ['build', '--emit', 'js', source]));
++    for (const [engine, exe, prefix] of [
++        ['interpreter', compiler, ['run', source, '--']],
++        ['javascript', process.execPath, [js]],
++    ]) {
++        const file = join(dir, engine + '.txt');
++        const count = (status = 0) => run(exe, [...prefix, 'completed-count', file], status);
++        assert.equal(count(), 'completed 0\n', 'missing file');
++        assert.equal(existsSync(file), false);
++        for (const [label, state, expected] of [
++            ['empty', 'SVR-TASKS-2\n1\n', 0],
++            ['mixed', 'SVR-TASKS-2\n8\n1|0|Open\n3|1|Café|猫\n7|1|Done\n', 2],
++            ['all open', 'SVR-TASKS-2\n2\n1|0|Open\n', 0],
++            ['all done', 'SVR-TASKS-2\n3\n1|1|One\n2|1|Two\n', 2],
++            ['legacy', 'SVR-TASKS-1\n3\n1|1|Old\n0|0|\n2|0|Open\n', 1],
++        ]) {
++            writeFileSync(file, state);
++            writeFileSync(file + '.view', 'SVR-TASK-VIEW-1\nopen\nnot found');
++            writeFileSync(file + '.page', 'SVR-TASK-PAGE-1\n99\n');
++            const paths = [file, file + '.view', file + '.page'];
++            const before = paths.map(p => [readFileSync(p), statSync(p, { bigint: true }).mtimeNs]);
++            const entries = readdirSync(dir).sort();
++            for (let n = 0; n < 3; n++) assert.equal(count(), `completed ${expected}\n`, label);
++            paths.forEach((p, i) => {
++                assert.deepEqual(readFileSync(p), before[i][0], label);
++                assert.equal(statSync(p, { bigint: true }).mtimeNs, before[i][1], label);
++            });
++            assert.deepEqual(readdirSync(dir).sort(), entries, 'no locks or sidecars');
++        }
++        for (const data of ['bad', 'SVR-TASKS-2\n3\n1|1|A\n1|0|B\n',
++            'SVR-TASKS-2\n2\n1|2|A\n', 'SVR-TASKS-2\n2\n1|1|A']) {
++            writeFileSync(file, data);
++            assert.equal(count(1), 'error: invalid task file\n');
++            assert.equal(readFileSync(file, 'utf8'), data);
++        }
++        writeFileSync(file, Buffer.from([255]));
++        assert.equal(count(1), 'error: load invalid_utf8\n');
++        assert.deepEqual(readFileSync(file), Buffer.from([255]));
++        for (const args of [[], [file, 'extra']]) {
++            assert.equal(run(exe, [...prefix, 'completed-count', ...args], 1),
++                'error: expected completed-count <path>\n');
++        }
++        console.log(`${engine}: completed-count acceptance passed`);
++    }
++} finally { rmSync(dir, { recursive: true, force: true }); }

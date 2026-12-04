@@ -1,0 +1,26 @@
+--- a/main.svr
++++ b/main.svr
+@@ -118,9 +118,12 @@
+     return Loaded { ok: true, tasks: tasks };
+ }
+ fn main() {
++    if std::arg_count() > 0 && std::arg(0) == "completed-count" && std::arg_count() != 2 {
++        fail("error: expected completed-count <path>"); return;
++    }
+     if std::arg_count() != 2 { fail("error: expected list <path>"); return; }
+     let command = std::arg(0);
+-    if command != "list" { fail("error: unknown command"); return; }
++    if command != "list" && command != "completed-count" { fail("error: unknown command"); return; }
+     let mut tasks = empty_tasks();
+     let file = std::read_text(std::arg(1));
+     if file.ok {
+@@ -128,5 +131,9 @@
+         if loaded.ok == false { fail("error: invalid task file"); return; }
+         tasks = loaded.tasks;
+     } else if file.error != "not_found" { fail("error: load " + file.error); return; }
++    if command == "completed-count" {
++        let count = matching_count(tasks, ViewOptions { ok: true, mode: "completed", query: "" });
++        print("completed " + std::to_string(count)); return;
++    }
+     list(tasks);
+ }

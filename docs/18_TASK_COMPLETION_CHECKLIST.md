@@ -355,6 +355,13 @@ Implemented evidence:
 
 ## G14 — Resources, networking, HTTP and server lifecycle (active, partial)
 
+Current handoff (2026-12-04): resume the reusable Sovra HTTP client library above
+the constructed GET/response host API. The bounded Task Manager reviewability
+pilot is closed locally with automated evidence retained in
+[its results](../benchmarks/review-pilot/RESULTS.md). Comparative reviewer speed
+and missed-bug rates remain unmeasured. Further benchmark expansion is deferred.
+
+
 Master directive additions (proposed; see backlog IDs):
 
 - [x] A01 qualified authenticated SIGINT/SIGTERM shutdown with a pending verifier for Linux CLI and project-free native launches. See [signal evidence](reference/http-signal-launch-v4.md).

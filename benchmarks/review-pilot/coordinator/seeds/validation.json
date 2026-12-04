@@ -1,0 +1,176 @@
+[
+  {
+    "language": "sovra",
+    "backend": "interpreter",
+    "seed": "correct",
+    "failures": []
+  },
+  {
+    "language": "sovra",
+    "backend": "javascript",
+    "seed": "correct",
+    "failures": []
+  },
+  {
+    "language": "sovra",
+    "backend": "interpreter",
+    "seed": "list-total",
+    "failures": [
+      "list-mixed: output/status"
+    ]
+  },
+  {
+    "language": "sovra",
+    "backend": "javascript",
+    "seed": "list-total",
+    "failures": [
+      "list-mixed: output/status"
+    ]
+  },
+  {
+    "language": "sovra",
+    "backend": "interpreter",
+    "seed": "writes-on-arity-error",
+    "failures": [
+      "extra-argument: persistence"
+    ]
+  },
+  {
+    "language": "sovra",
+    "backend": "javascript",
+    "seed": "writes-on-arity-error",
+    "failures": [
+      "extra-argument: persistence"
+    ]
+  },
+  {
+    "language": "sovra",
+    "backend": "interpreter",
+    "seed": "writes-view",
+    "failures": [
+      "all-done: persistence",
+      "all-open: persistence",
+      "empty: persistence",
+      "missing: persistence",
+      "mixed: persistence",
+      "v1: persistence"
+    ]
+  },
+  {
+    "language": "sovra",
+    "backend": "javascript",
+    "seed": "writes-view",
+    "failures": [
+      "all-done: persistence",
+      "all-open: persistence",
+      "empty: persistence",
+      "missing: persistence",
+      "mixed: persistence",
+      "v1: persistence"
+    ]
+  },
+  {
+    "language": "sovra",
+    "backend": "interpreter",
+    "seed": "counts-open",
+    "failures": [
+      "all-done: output/status",
+      "all-open: output/status",
+      "mixed: output/status"
+    ]
+  },
+  {
+    "language": "sovra",
+    "backend": "javascript",
+    "seed": "counts-open",
+    "failures": [
+      "all-done: output/status",
+      "all-open: output/status",
+      "mixed: output/status"
+    ]
+  },
+  {
+    "language": "sovra",
+    "backend": "interpreter",
+    "seed": "off-by-one",
+    "failures": [
+      "all-done: output/status",
+      "all-open: output/status",
+      "empty: output/status",
+      "missing: output/status",
+      "mixed: output/status",
+      "v1: output/status"
+    ]
+  },
+  {
+    "language": "sovra",
+    "backend": "javascript",
+    "seed": "off-by-one",
+    "failures": [
+      "all-done: output/status",
+      "all-open: output/status",
+      "empty: output/status",
+      "missing: output/status",
+      "mixed: output/status",
+      "v1: output/status"
+    ]
+  },
+  {
+    "language": "python",
+    "backend": "python",
+    "seed": "correct",
+    "failures": []
+  },
+  {
+    "language": "python",
+    "backend": "python",
+    "seed": "list-total",
+    "failures": [
+      "list-mixed: output/status"
+    ]
+  },
+  {
+    "language": "python",
+    "backend": "python",
+    "seed": "writes-on-arity-error",
+    "failures": [
+      "extra-argument: persistence"
+    ]
+  },
+  {
+    "language": "python",
+    "backend": "python",
+    "seed": "writes-view",
+    "failures": [
+      "all-done: persistence",
+      "all-open: persistence",
+      "empty: persistence",
+      "missing: persistence",
+      "mixed: persistence",
+      "v1: persistence"
+    ]
+  },
+  {
+    "language": "python",
+    "backend": "python",
+    "seed": "counts-open",
+    "failures": [
+      "all-done: output/status",
+      "all-open: output/status",
+      "mixed: output/status"
+    ]
+  },
+  {
+    "language": "python",
+    "backend": "python",
+    "seed": "off-by-one",
+    "failures": [
+      "all-done: output/status",
+      "all-open: output/status",
+      "empty: output/status",
+      "missing: output/status",
+      "mixed: output/status",
+      "v1: output/status"
+    ]
+  }
+]

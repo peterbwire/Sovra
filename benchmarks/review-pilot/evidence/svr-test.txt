@@ -1,0 +1,3 @@
+exit=1
+error[E5002]: no root-level test_ functions were found
+0 passed; 0 failed; 0 total
