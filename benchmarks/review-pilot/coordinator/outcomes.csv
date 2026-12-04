@@ -1,0 +1,1 @@
+candidate_hash,task_id,language,model_version,model_settings,tool_calls,total_tokens,writer_wall_seconds,oracle_version,oracle_pass,fault_origin,fault_type,severity

@@ -35,6 +35,7 @@ cargo run -- run dogfood/01-task-manager/main.svr -- demo
 cargo run -- run dogfood/01-task-manager/main.svr -- interactive
 cargo run -- run dogfood/01-task-manager/main.svr -- interactive tasks.txt
 cargo run -- run dogfood/01-task-manager/main.svr -- list tasks.txt
+cargo run -- run dogfood/01-task-manager/main.svr -- completed-count tasks.txt
 cargo run -- run dogfood/01-task-manager/main.svr -- add tasks.txt "Write tests"
 cargo run -- run dogfood/01-task-manager/main.svr -- complete tasks.txt "Write tests"
 cargo run -- run dogfood/01-task-manager/main.svr -- delete tasks.txt "Write tests"
@@ -239,3 +240,9 @@ README for the ownership boundary and retained-marker recovery policy.
 Run `node scripts/test-task-pagination.mjs` to check the original 62-task failure,
 1,000-task bounds, filtered navigation, restart, page clamping, long stored text,
 corrupt metadata and interpreter/JavaScript parity.
+
+
+The read-only `completed-count <path>` command prints `completed N`.
+Missing state counts as zero without creating a file. Invalid state reports
+the existing load/validation error. UI filter and page preferences do not
+affect the count, and task state is never saved by this command.

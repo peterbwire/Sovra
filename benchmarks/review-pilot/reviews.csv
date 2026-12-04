@@ -1,0 +1,1 @@
+review_id,reviewer_id,task_id,candidate_hash,language,order,active_seconds,elapsed_seconds,pause_seconds,decision,confidence,completed,friction_notes

@@ -1,0 +1,132 @@
+struct Task { id: Int, title: String, done: Bool }
+struct Tasks { rows: String, next_id: Int }
+struct Loaded { ok: Bool, tasks: Tasks }
+struct ParsedTask { ok: Bool, task: Task }
+struct ViewOptions { ok: Bool, mode: String, query: String }
+fn matching_count(tasks: Tasks, options: ViewOptions) -> Int {
+    let mut rest = tasks.rows;
+    let mut count = 0;
+    while rest != "" {
+        let line = std::split_once(rest, "\n");
+        let parsed = parse_row(line.before, false);
+        if matches_view(parsed.task, options) { count = count + 1; }
+        rest = line.after;
+    }
+    return count;
+}
+fn matches_view(task: Task, options: ViewOptions) -> Bool {
+    if options.mode == "open" && task.done { return false; }
+    if options.mode == "completed" && task.done == false { return false; }
+    if options.query == "" { return true; }
+    return std::split_once(task.title, options.query).found;
+}
+
+fn fail(message: String) {
+    std::set_exit_code(1);
+    print(std::escape_terminal(message));
+}
+fn title_has_line_break(title: String) -> Bool {
+    let line_feed = std::split_once(title, "\n");
+    let carriage_return = std::split_once(title, "\r");
+    return line_feed.found || carriage_return.found;
+}
+fn empty_task() -> Task { return Task { id: 0, title: "", done: false }; }
+fn empty_tasks() -> Tasks { return Tasks { rows: "", next_id: 1 }; }
+fn row(task: Task) -> String {
+    let mut done = "0";
+    if task.done { done = "1"; }
+    return std::to_string(task.id) + "|" + done + "|" + task.title + "\n";
+}
+fn parse_row(line: String, allow_empty: Bool) -> ParsedTask {
+    let id_part = std::split_once(line, "|");
+    if id_part.found == false { return ParsedTask { ok: false, task: empty_task() }; }
+    let done_part = std::split_once(id_part.after, "|");
+    if done_part.found == false { return ParsedTask { ok: false, task: empty_task() }; }
+    let parsed = std::parse_int(id_part.before);
+    if parsed.ok == false || parsed.value < 0 { return ParsedTask { ok: false, task: empty_task() }; }
+    if done_part.before != "0" && done_part.before != "1" {
+        return ParsedTask { ok: false, task: empty_task() };
+    }
+    if parsed.value == 0 {
+        if allow_empty == false || done_part.before != "0" || done_part.after != "" {
+            return ParsedTask { ok: false, task: empty_task() };
+        }
+    } else if done_part.after == "" || title_has_line_break(done_part.after) {
+        return ParsedTask { ok: false, task: empty_task() };
+    }
+    return ParsedTask { ok: true, task: Task {
+        id: parsed.value, title: done_part.after, done: done_part.before == "1"
+    } };
+}
+fn list(tasks: Tasks) {
+    print("tasks:");
+    let mut rest = tasks.rows;
+    let mut count = 0;
+    while rest != "" {
+        let line = std::split_once(rest, "\n");
+        let parsed = parse_row(line.before, false);
+        let mut status = "open";
+        if parsed.task.done { status = "done"; }
+        print(std::to_string(parsed.task.id) + " | " + status + " | " +
+              std::escape_terminal(parsed.task.title));
+        count = count + 1;
+        rest = line.after;
+    }
+    print("count " + std::to_string(count));
+}
+// Private, versioned view stream for the local browser adapter.
+fn decode(text: String) -> Loaded {
+    let header = std::split_once(text, "\n");
+    if header.found == false || (header.before != "SVR-TASKS-1" && header.before != "SVR-TASKS-2") {
+        return Loaded { ok: false, tasks: empty_tasks() };
+    }
+    let next_line = std::split_once(header.after, "\n");
+    let next = std::parse_int(next_line.before);
+    if next_line.found == false || next.ok == false || next.value <= 0 {
+        return Loaded { ok: false, tasks: empty_tasks() };
+    }
+    let mut tasks = Tasks { rows: "", next_id: next.value };
+    let mut rest = next_line.after;
+    let mut lines = 0;
+    let mut ids = "";
+    let mut titles = "";
+    while rest != "" {
+        let line = std::split_once(rest, "\n");
+        if line.found == false { return Loaded { ok: false, tasks: empty_tasks() }; }
+        let parsed = parse_row(line.before, header.before == "SVR-TASKS-1");
+        if parsed.ok == false { return Loaded { ok: false, tasks: empty_tasks() }; }
+        if parsed.task.id > 0 {
+            if parsed.task.id >= next.value {
+                return Loaded { ok: false, tasks: empty_tasks() };
+            }
+            ids = ids + std::to_string(parsed.task.id) + "\n";
+            titles = titles + parsed.task.title + "\n";
+            tasks = Tasks { rows: tasks.rows + row(parsed.task), next_id: next.value };
+        }
+        lines = lines + 1;
+        if header.before == "SVR-TASKS-1" && lines > 3 {
+            return Loaded { ok: false, tasks: empty_tasks() };
+        }
+        rest = line.after;
+    }
+    if header.before == "SVR-TASKS-1" && lines != 3 {
+        return Loaded { ok: false, tasks: empty_tasks() };
+    }
+    if std::lines_unique(ids) == false || std::lines_unique(titles) == false {
+        return Loaded { ok: false, tasks: empty_tasks() };
+    }
+    return Loaded { ok: true, tasks: tasks };
+}
+fn main() {
+    if std::arg_count() != 2 { fail("error: expected list <path>"); return; }
+    let command = std::arg(0);
+    if command != "list" { fail("error: unknown command"); return; }
+    let mut tasks = empty_tasks();
+    let file = std::read_text(std::arg(1));
+    if file.ok {
+        let loaded = decode(file.text);
+        if loaded.ok == false { fail("error: invalid task file"); return; }
+        tasks = loaded.tasks;
+    } else if file.error != "not_found" { fail("error: load " + file.error); return; }
+    list(tasks);
+}

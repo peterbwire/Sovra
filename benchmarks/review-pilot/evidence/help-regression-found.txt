@@ -1,0 +1,28 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
+  'Task Manager\n' +
+    'usage: interactive [path] | list <path> | add <path> <title>\n' +
++   '       completed-count <path>\n' +
+    '       complete <path> <title> | delete <path> <title> | demo\n'
+
+    at file:///workspace/Sovra/scripts/test-task-persistence.mjs:180:16
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'Task Manager\n' +
+    'usage: interactive [path] | list <path> | add <path> <title>\n' +
+    '       completed-count <path>\n' +
+    '       complete <path> <title> | delete <path> <title> | demo\n',
+  expected: 'Task Manager\n' +
+    'usage: interactive [path] | list <path> | add <path> <title>\n' +
+    '       complete <path> <title> | delete <path> <title> | demo\n',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.1

@@ -436,6 +436,10 @@ fn one_shot(command: String, path: String, title: String, value: String) {
         fail("error: load " + file.error); return;
     }
     if command == "list" { list(tasks); return; }
+    if command == "completed-count" {
+        let count = matching_count(tasks, ViewOptions { ok: true, mode: "completed", query: "" });
+        print("completed " + std::to_string(count)); return;
+    }
     if command == "gui-list" { gui_list(tasks); return; }
     if command == "ui-view" {
         ui_view(tasks, false, ViewOptions { ok: true, mode: "all", query: "" }, 0); return;
@@ -592,6 +596,10 @@ fn main() {
             return;
         }
         let command = std::arg(0);
+        if command == "completed-count" {
+            if std::arg_count() != 2 { fail("error: expected completed-count <path>"); return; }
+            one_shot(command, std::arg(1), "", ""); return;
+        }
         if command == "list" {
             if std::arg_count() != 2 { fail("error: expected list <path>"); return; }
             one_shot(command, std::arg(1), "", ""); return;

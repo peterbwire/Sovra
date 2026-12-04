@@ -1,0 +1,44 @@
+{
+  "seed": 20261204,
+  "cases": [
+    {
+      "size": 0,
+      "completed": 0
+    },
+    {
+      "size": 1,
+      "completed": 0
+    },
+    {
+      "size": 2,
+      "completed": 0
+    },
+    {
+      "size": 3,
+      "completed": 1
+    },
+    {
+      "size": 8,
+      "completed": 5
+    },
+    {
+      "size": 25,
+      "completed": 9
+    },
+    {
+      "size": 26,
+      "completed": 12
+    },
+    {
+      "size": 50,
+      "completed": 25
+    }
+  ],
+  "backends": [
+    "sovra-interpreter",
+    "sovra-javascript",
+    "python-fixture"
+  ],
+  "repetitions": 2,
+  "successful_executions": 48
+}

@@ -12371,3 +12371,63 @@ refusal and preflight no-connection behavior have dedicated coverage.
 Next: reusable Sovra client library above this host contract. Additional methods,
 request headers/bodies, broader response framing, remote/TLS transport and
 other-host qualification remain open. G14 is not complete.
+
+## 2026-12-03 — Task Manager reviewability pilot (local, unpublished)
+
+The founder explicitly authorized a narrowly scoped Task Manager pilot despite
+the older feature freeze and requested no publication. Prewritten acceptance
+criteria require completed-count to count validated completed rows without
+saving task state or changing existing command output. The eight-line app change
+reuses matching_count and the existing load/validation path. Public tests cover
+empty/mixed/all-open/all-done/legacy state, repeat-read bytes/mtime/sidecars,
+corruption, UTF-8 errors and arity in interpreter and generated JavaScript.
+
+The compiler build/source check pass. New behavior tests fail before the feature
+and pass afterward. Existing persistence and GUI tests pass. An attempted help
+addition failed an existing exact-output test and was removed before delivery.
+svr test on this app reports E5002/no test_ functions, not a pass. See
+benchmarks/review-pilot/RESULTS.md for actual commands, environment restriction,
+evidence and skipped checks.
+
+The local benchmark kit includes a focused pilot diff, review packet, matched
+read-only Sovra/Python baselines, common task/packet templates, coordinator oracle,
+two correct and four seeded faulty calibration controls, empty measurement CSVs
+and a pre-registered-style comparison plan. The installed go executable is not
+the Go compiler; no Go result is claimed. Baselines pass ten shared cases.
+The setup author saw all calibration tests: no blinded writer trials or human
+reviews occurred. Speed and missed-bug differences remain unmeasured. Future
+trials require isolated writer/reviewer workspaces, independently reviewed hidden
+tests, counterbalanced tasks and human participants. No evidence supports a
+tooling/semantics change or review-speed advantage yet. Nothing was published.
+
+2026-12-04 review pilot: added matched Sovra/Python fixture faults that overwrite
+a saved view preference while returning the correct count. The automated run
+accepted both correct controls and detected all six seeds, including both new
+faults exclusively through persistence assertions. See benchmarks/review-pilot/RESULTS.md.
+
+2026-12-04 review pilot: reproduced an automated false acceptance on wrong
+argument count, then extended the persistence check to argument errors. Both
+paired faulty controls are now detected. The real Task Manager passed the
+updated oracle. Full results are in benchmarks/review-pilot/RESULTS.md.
+
+2026-12-04 review pilot: added paired list-total regression controls after the
+candidate oracle accepted a faulty Sovra list total. The updated mixed-list
+compatibility check detected both controls and passed on the real interpreter.
+See benchmarks/review-pilot/RESULTS.md for measured scope.
+
+2026-12-04 review pilot: the calibration runner now checks every Sovra candidate
+through interpreter and emitted JavaScript. Three correct backend executions
+passed, and fifteen faulty executions across ten seeded patches were detected.
+The validation artifact records each backend. Full results remain local.
+
+2026-12-04 review pilot: added deterministic generated-state acceptance for the
+actual Task Manager interpreter, emitted JS and Python fixture. All 48
+executions passed count and repeated-read persistence checks. The seed and
+case sizes/counts are retained in the benchmark directory.
+
+2026-12-04 pilot closeout: founder directed work back to G tasks. Closed the
+local pilot with its eight-line Task Manager feature, public tests, review
+packet, paired fixtures and reproducible automated evidence. Further benchmark
+expansion is deferred. G14 resumes at the reusable Sovra HTTP client library
+over the constructed GET host contract. Comparative review benefit remains
+unmeasured. The existing no-publication instruction remains active.
