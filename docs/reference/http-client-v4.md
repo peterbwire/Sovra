@@ -4,12 +4,13 @@ Linux only. These operations use the existing checked data profile and
 `std::host_call`. They require an outbound handle obtained through `net.connect`
 under an explicit `connect_ports` grant. They add no network authority.
 
-## Constructed GET exchange
+## Constructed GET and HEAD exchanges
 
-The preferred GET operation validates and constructs the request itself:
+The preferred operations validate and construct the request themselves:
 
 ```json
 {"version":4,"op":"http.get","port":47123,"target":"/health"}
+{"version":4,"op":"http.head","port":47123,"target":"/health"}
 ```
 
 It requires an explicit connect grant for the port and returns a handle owning
@@ -27,9 +28,17 @@ CR/LF and Unicode are refused. Percent escapes and queries remain literal; the
 host performs no URL decoding or normalization. Targets are capped at 8192
 bytes and the complete generated request must fit the HTTP head-byte limit.
 Host is derived from the granted numeric loopback port. The host supplies
-GET, HTTP/1.1 and Connection: close; callers cannot inject header lines or a body.
+GET or HEAD, HTTP/1.1 and Connection: close; callers cannot inject header lines or a body.
 Invalid targets and zero poll/time budgets fail before connection. Drain refuses
 new exchanges. Raw stream and server operations cannot use an exchange handle.
+
+HEAD retains the constructed method in its response owner. Every final response
+has an empty body and completes at the header terminator, without EOF. Optional
+Content-Length is representation metadata, not a body allocation or read length;
+its decimal syntax, uniqueness and overflow are still checked. Status-specific
+204/205 restrictions remain. Transfer-Encoding remains unsupported. The Sovra
+package exposes `start_get(port, target)` and `start_head(port, target)` with the
+same poll/close and typed response helpers.
 
 ## Response-only transfer
 
@@ -75,15 +84,22 @@ A completed or failed handle cannot be reused.
 ## Limits and protocol scope
 
 The existing HTTP `request` limits bound response-head parsing and body storage.
-The deadline starts at successful transfer and uses the smaller of network and
-HTTP milliseconds; it does not cover earlier request transmission. The HTTP
+For response-only transfer, the deadline starts at transfer and uses the smaller
+of network and HTTP milliseconds; it does not cover earlier raw writes.
+Constructed GET/HEAD use the pre-connect deadline described above. The HTTP
 I/O-operation ceiling bounds total poll attempts, including not-ready polls.
 Each poll reads at most 4096 bytes, narrowed to the network byte ceiling.
 Fragmented input uses cumulative byte/work accounting.
 
-Only final HTTP/1.1 GET responses with one Content-Length are supported.
+Body-bearing final HTTP/1.1 GET responses require one Content-Length.
+Statuses 204 and 304 complete at the header terminator with an empty body.
+204 forbids Content-Length, including zero. 304 permits one decimal length as
+representation metadata: it is preserved but does not consume the body allowance.
+Duplicate, malformed or overflowing metadata lengths refuse.
+205 Reset Content requires Content-Length: 0 in this profile; nonzero content
+is refused, matching the existing server-side restriction.
 The pure final-frame parser refuses informational input. The incremental reader
-handles informational heads as described below. Statuses 101, 204, 304, transfer encoding, missing/duplicate
+handles informational heads as described below. Status 101, transfer encoding, missing required or duplicate
 lengths, malformed fields, truncation and buffered trailing bytes fail closed.
 Bytes arriving after completion are discarded when the connection closes;
 there is no connection reuse. DNS, remote hosts, TLS, custom request headers/bodies,

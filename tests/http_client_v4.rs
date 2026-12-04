@@ -100,13 +100,7 @@ fn complete_binary_response_needs_no_eof_and_rejects_truncation_or_trailing_byte
 
 #[test]
 fn response_status_and_exact_limits_remain_explicit() {
-    for status in [
-        "100 Continue",
-        "101 Switching Protocols",
-        "204 No Content",
-        "304 Not Modified",
-        "600 Invalid",
-    ] {
+    for status in ["100 Continue", "101 Switching Protocols", "600 Invalid"] {
         let wire = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\n\r\n");
         assert_eq!(
             parse_http_client_head(wire.as_bytes(), true, HttpRequestLimits::DEFAULT)
@@ -374,4 +368,145 @@ fn informational_heads_share_work_instead_of_resetting_it() {
     assert_eq!(error.code, "limit");
     assert_eq!(buffer.feed(b"", true).unwrap_err(), error);
     assert!(buffer.response().is_err());
+}
+
+#[test]
+fn bodyless_get_responses_complete_at_every_split_without_body_budget() {
+    let limits = HttpRequestLimits {
+        body_bytes: 0,
+        ..HttpRequestLimits::DEFAULT
+    };
+    for head in [
+        "HTTP/1.1 204 No Content\r\n\r\n",
+        "HTTP/1.1 304 Not Modified\r\n\r\n",
+        "HTTP/1.1 304 Not Modified\r\nContent-Length: 999999\r\n\r\n",
+    ] {
+        let response = parse_http_client_response(head.as_bytes(), false, limits)
+            .unwrap()
+            .unwrap();
+        assert!(response.body().is_empty());
+        assert_eq!(response.head().body_length, 0);
+        if head.contains("Content-Length") {
+            assert_eq!(
+                response.head().headers[0],
+                ("Content-Length", b"999999".as_slice())
+            );
+        }
+        for prefix in ["", "HTTP/1.1 103 Early Hints\r\n\r\n"] {
+            let wire = format!("{prefix}{head}");
+            for split in 0..wire.len() {
+                let mut buffer = HttpClientBuffer::new(limits).unwrap();
+                assert!(!buffer.feed(&wire.as_bytes()[..split], false).unwrap());
+                assert!(buffer.feed(&wire.as_bytes()[split..], false).unwrap());
+                let parsed = buffer.response().unwrap().unwrap();
+                assert_eq!(parsed.head().status, response.head().status);
+                assert_eq!(parsed.head().headers, response.head().headers);
+                assert!(parsed.body().is_empty());
+            }
+            let mut buffer = HttpClientBuffer::new(limits).unwrap();
+            let trailing = format!("{wire}x");
+            let error = buffer.feed(trailing.as_bytes(), false).unwrap_err();
+            assert_eq!((error.code, error.offset), ("framing", wire.len()));
+            assert_eq!(buffer.feed(&[], true).unwrap_err(), error);
+        }
+    }
+}
+
+#[test]
+fn bodyless_responses_refuse_invalid_or_ambiguous_framing() {
+    for (status, fields, code) in [
+        (204, "Content-Length: 0", "framing"),
+        (204, "Content-Length: 1", "framing"),
+        (204, "Transfer-Encoding: chunked", "unsupported"),
+        (304, "Transfer-Encoding: chunked", "unsupported"),
+        (304, "Content-Length: 0\r\nContent-Length: 0", "framing"),
+        (304, "Content-Length: -1", "framing"),
+        (304, "Content-Length:", "framing"),
+        (
+            304,
+            "Content-Length: 99999999999999999999999999999999999999",
+            "framing",
+        ),
+    ] {
+        let wire = format!("HTTP/1.1 {status} Result\r\n{fields}\r\n\r\n");
+        assert_eq!(
+            parse_http_client_head(wire.as_bytes(), false, HttpRequestLimits::DEFAULT)
+                .unwrap_err()
+                .code,
+            code
+        );
+    }
+}
+
+#[test]
+fn reset_content_requires_explicit_zero_length() {
+    for length in ["1", "999999"] {
+        let wire = format!("HTTP/1.1 205 Reset Content\r\nContent-Length: {length}\r\n\r\n");
+        assert_eq!(
+            parse_http_client_head(wire.as_bytes(), false, HttpRequestLimits::DEFAULT)
+                .unwrap_err()
+                .code,
+            "framing"
+        );
+    }
+    let empty = b"HTTP/1.1 205 Reset Content\r\nContent-Length: 0\r\n\r\n";
+    assert!(
+        parse_http_client_response(empty, false, HttpRequestLimits::DEFAULT)
+            .unwrap()
+            .unwrap()
+            .body()
+            .is_empty()
+    );
+    // Unlike 204/304, 205 has no special framing rule: this profile still
+    // requires Content-Length and refuses transfer encoding/EOF delimiting.
+    assert_eq!(
+        parse_http_client_head(
+            b"HTTP/1.1 205 Reset Content\r\n\r\n",
+            false,
+            HttpRequestLimits::DEFAULT
+        )
+        .unwrap_err()
+        .code,
+        "framing"
+    );
+}
+
+#[test]
+fn head_responses_use_method_custody_instead_of_metadata_length() {
+    let limits = HttpRequestLimits {
+        body_bytes: 0,
+        ..HttpRequestLimits::DEFAULT
+    };
+    for fields in ["", "Content-Length: 999999\r\n"] {
+        let head = format!("HTTP/1.1 200 OK\r\n{fields}\r\n");
+        for prefix in ["", "HTTP/1.1 103 Early Hints\r\n\r\n"] {
+            let wire = format!("{prefix}{head}");
+            for split in 0..wire.len() {
+                let mut buffer = HttpClientBuffer::for_head(limits).unwrap();
+                assert!(!buffer.feed(&wire.as_bytes()[..split], false).unwrap());
+                assert!(buffer.feed(&wire.as_bytes()[split..], false).unwrap());
+                let response = buffer.response().unwrap().unwrap();
+                assert_eq!(response.head().status, 200);
+                assert!(response.body().is_empty());
+            }
+            let mut buffer = HttpClientBuffer::for_head(limits).unwrap();
+            let error = buffer
+                .feed(format!("{wire}x").as_bytes(), false)
+                .unwrap_err();
+            assert_eq!((error.code, error.offset), ("framing", wire.len()));
+        }
+        // The same wire remains invalid for GET with zero body allowance.
+        assert!(parse_http_client_response(head.as_bytes(), false, limits).is_err());
+    }
+    for fields in [
+        "Content-Length: -1",
+        "Content-Length: 99999999999999999999999999999",
+        "Content-Length: 0\r\nContent-Length: 0",
+        "Transfer-Encoding: chunked",
+    ] {
+        let wire = format!("HTTP/1.1 200 OK\r\n{fields}\r\n\r\n");
+        let mut buffer = HttpClientBuffer::for_head(limits).unwrap();
+        assert!(buffer.feed(wire.as_bytes(), false).is_err());
+        assert!(buffer.response().is_err());
+    }
 }

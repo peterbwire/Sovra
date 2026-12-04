@@ -356,8 +356,11 @@ Implemented evidence:
 ## G14 — Resources, networking, HTTP and server lifecycle (active, partial)
 
 Current handoff (2026-12-04): the local Sovra HTTP client library now exposes
-GET start/poll/close and typed status/body/header/value checks above the host API.
-Continue broader response-protocol support after this bounded library qualification. The bounded Task Manager reviewability
+GET/HEAD start, poll/close and typed status/body/header/value checks above the host API.
+The response reader also handles bounded informational prefixes and bodyless
+204/304 responses. 205 requires explicit zero-length framing. Continue broader
+response-protocol support (chunked/close-delimited responses) and refresh
+restricted-profile qualification. The bounded Task Manager reviewability
 pilot is closed locally with automated evidence retained in
 [its results](../benchmarks/review-pilot/RESULTS.md). Comparative reviewer speed
 and missed-bug rates remain unmeasured. Further benchmark expansion is deferred.

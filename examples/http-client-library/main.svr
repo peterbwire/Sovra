@@ -140,3 +140,11 @@ fn test_complete_response_validation() {
     require_true(rejected_response("{\"status\":200,\"body\":\"\",\"headers\":[[\"X\",\"\"],[\"Y\",\"!!!!\"]]}"));
     require_true(rejected_response("{\"status\":200,\"body\":\"\",\"headers\":[[\"X\",\"\"],false]}"));
 }
+
+fn test_denied_head() {
+    let result = http::client::start_head(47123, "/health");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}

@@ -9,6 +9,12 @@ mod client {
         return call("{\"version\":4,\"op\":\"http.get\",\"port\":" +
             std::to_string(port) + ",\"target\":" + encoded + "}");
     }
+    // HEAD returns response headers and an empty body without downloading content.
+    export fn start_head(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"http.head\",\"port\":" +
+            std::to_string(port) + ",\"target\":" + encoded + "}");
+    }
     // Null means pending. Completion consumes the execution-owned handle.
     export fn poll(handle: Int) -> std::Result<std::JsonValue, std::Error> {
         return call("{\"version\":4,\"op\":\"http.poll_client_response\",\"handle\":" +

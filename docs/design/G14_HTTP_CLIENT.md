@@ -25,7 +25,8 @@ The delivery sequence below records the design; implemented scope follows.
 Support one GET response with HTTP/1.1 status, case-insensitive field names,
 Content-Length framing and a binary body. Admit bounded informational responses
 before a final response, with a separate count and cumulative head budget.
-Treat HEAD, 204 and 304 body rules explicitly before extending methods. Refuse
+HEAD and 204/304 body rules are implemented in the
+[HEAD](G14_HEAD_CLIENT.md) and [bodyless](G14_BODYLESS_CLIENT.md) contracts. Refuse
 101 upgrades and unsupported transfer encodings. A response with both
 Transfer-Encoding and Content-Length must fail before body delivery. Initially
 require one canonical Content-Length for responses that carry a body and
@@ -60,10 +61,12 @@ capability and lifecycle work under G14.
 ## Implemented parser foundation
 
 The pure `parse_http_client_head` API now parses final GET response heads with
-one Content-Length. It borrows field bytes, returns the body offset and size,
+one Content-Length for body-bearing statuses. Bodyless 204/304 use the
+[bodyless response contract](G14_BODYLESS_CLIENT.md). It borrows field bytes, returns the body offset and size,
 and uses the existing lowerable HTTP head/line/header/body/work limits.
 Incomplete heads return no metadata. EOF during a head is truncation.
-Informational, upgrade and bodyless response statuses currently refuse.
+The pure final parser refuses informational input and upgrades; the incremental
+reader handles bounded informational prefixes.
 Body assembly, response deadlines and the source host boundary are implemented below.
 The parser tests are included in the G14 qualification command.
 
@@ -75,7 +78,7 @@ for EOF. The response owner below enforces socket deadlines and cumulative input
 
 Boundary regressions verify exact head, line, header and body admission.
 Reducing each relevant limit below the valid frame refuses with a limit error.
-Unsupported informational/bodyless status profiles remain explicit refusals;
+Unsupported upgrade and transfer-encoding profiles remain explicit refusals;
 malformed status syntax and invalid field names retain fixed wire offsets.
 
 The incremental `HttpClientBuffer` admits fragmented input against the
@@ -93,7 +96,7 @@ stream byte ceiling. Completion, error and cancellation drop the stream
 reservation. Tests exercise completion while the peer remains open,
 zero-deadline refusal, cancellation cleanup and a 64 KiB body fed one byte at a
 time. The source host boundary below exposes these Rust APIs; verified request-method
-custody and the wider protocol stages above remain open.
+custody is now retained for constructed GET/HEAD; wider protocol stages remain open.
 
 ## Source host boundary
 
@@ -115,10 +118,10 @@ policy limit fails before body delivery or EOF. This qualifies the bounded
 loopback consumer; automatic requests, remote transport and full HTTP remain open.
 
 
-## Constructed GET ownership
+## Constructed GET/HEAD ownership
 
-`http.get` now validates a bounded origin-form target before connecting to an
-explicitly granted loopback port. It constructs the request with a derived Host
+`http.get` and `http.head` validate a bounded origin-form target before connecting to an
+explicitly granted loopback port. The host constructs the request with a derived Host
 field and fixed close semantics, retains short-write progress and uses one
 deadline and poll budget across connect/send/receive. The health probe uses this
 path. Existing response-only transfer remains available without changing its
@@ -127,7 +130,7 @@ headers/bodies, remote transport, TLS, retries or redirect following.
 
 ## Reusable Sovra package
 
-The local stdlib/http-client package exposes constructed GET start, polling and
+The local stdlib/http-client package exposes constructed GET/HEAD start, polling and
 explicit close through the existing host operations. Typed helpers provide
 status, binary body, indexed headers and validation of response-value fields.
 The health probe consumes the package. A separate consumer exercises valid

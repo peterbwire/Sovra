@@ -1,4 +1,4 @@
-//! Bounded HTTP/1.1 final-response head parsing for explicit GET clients.
+//! Bounded HTTP/1.1 response parsing for explicit GET and HEAD clients.
 use super::http_request_v4::{line, token};
 use super::{HttpRequestError, HttpRequestLimits};
 
@@ -11,7 +11,7 @@ pub struct HttpClientHead<'a> {
     pub headers: Vec<(&'a str, &'a [u8])>,
     /// First body byte offset.
     pub body_offset: usize,
-    /// Exact body length declared by Content-Length.
+    /// Received body length; zero for bodyless statuses regardless of metadata.
     pub body_length: usize,
 }
 fn fail(code: &'static str, offset: usize) -> HttpRequestError {
@@ -22,20 +22,22 @@ fn fail(code: &'static str, offset: usize) -> HttpRequestError {
     }
 }
 /// Parse a final GET response head. None means incomplete input.
-/// This initial profile requires one Content-Length and rejects transfer encoding,
-/// informational responses, upgrades and bodyless statuses pending their own rules.
+/// Body-bearing responses require one Content-Length. Status 204 forbids it;
+/// status 304 permits it as metadata only. Transfer encoding and upgrades refuse.
+/// Informational input is handled separately by the incremental reader.
 pub fn parse_http_client_head(
     input: &[u8],
     eof: bool,
     limits: HttpRequestLimits,
 ) -> Result<Option<HttpClientHead<'_>>, HttpRequestError> {
-    parse_client_head(input, eof, limits, false)
+    parse_client_head(input, eof, limits, false, false)
 }
 fn parse_client_head(
     input: &[u8],
     eof: bool,
     limits: HttpRequestLimits,
     informational: bool,
+    head_request: bool,
 ) -> Result<Option<HttpClientHead<'_>>, HttpRequestError> {
     limits.validate()?;
     let mut work = limits.work;
@@ -62,10 +64,7 @@ fn parse_client_head(
     let status = u16::from(status_line[9] - b'0') * 100
         + u16::from(status_line[10] - b'0') * 10
         + u16::from(status_line[11] - b'0');
-    if !(100..=599).contains(&status)
-        || matches!(status, 101 | 204 | 304)
-        || (status < 200 && !informational)
-    {
+    if !(100..=599).contains(&status) || status == 101 || (status < 200 && !informational) {
         return Err(fail("unsupported", 9));
     }
     let mut headers = Vec::new();
@@ -110,7 +109,7 @@ fn parse_client_head(
             return Err(fail("unsupported", start));
         }
         if name.eq_ignore_ascii_case("content-length") {
-            if status < 200 {
+            if status < 200 || status == 204 {
                 return Err(fail("framing", start));
             }
             if length.is_some() || value.is_empty() || !value.iter().all(u8::is_ascii_digit) {
@@ -123,7 +122,10 @@ fn parse_client_head(
                     .and_then(|n| n.checked_add(usize::from(*b - b'0')))
                     .ok_or_else(|| fail("framing", start))?;
             }
-            if n > limits.body_bytes {
+            if status == 205 && n != 0 {
+                return Err(fail("framing", start));
+            }
+            if !head_request && status != 304 && n > limits.body_bytes {
                 return Err(fail("limit", start));
             }
             length = Some(n);
@@ -131,7 +133,7 @@ fn parse_client_head(
         headers.try_reserve(1).map_err(|_| fail("limit", start))?;
         headers.push((name, value));
     }
-    let body_length = if status < 200 {
+    let body_length = if head_request || status < 200 || matches!(status, 204 | 304) {
         0
     } else {
         length.ok_or_else(|| fail("framing", offset))?
@@ -161,7 +163,7 @@ impl<'a> HttpClientResponse<'a> {
     }
 }
 /// Validate exactly one fixed-length final GET response.
-/// Completion depends on Content-Length and does not require peer EOF.
+/// Completion uses Content-Length or status-specific bodyless framing, without EOF.
 /// Extra bytes refuse. A socket caller must enforce its cumulative exchange
 /// deadline and work budget across repeated invocations.
 pub fn parse_http_client_response(
@@ -169,7 +171,15 @@ pub fn parse_http_client_response(
     eof: bool,
     limits: HttpRequestLimits,
 ) -> Result<Option<HttpClientResponse<'_>>, HttpRequestError> {
-    let Some(head) = parse_http_client_head(input, eof, limits)? else {
+    parse_client_response(input, eof, limits, false)
+}
+fn parse_client_response(
+    input: &[u8],
+    eof: bool,
+    limits: HttpRequestLimits,
+    head_request: bool,
+) -> Result<Option<HttpClientResponse<'_>>, HttpRequestError> {
+    let Some(head) = parse_client_head(input, eof, limits, false, head_request)? else {
         return Ok(None);
     };
     let end = head
@@ -200,6 +210,7 @@ pub struct HttpClientBuffer {
     scan: usize,
     head_start: usize,
     informational: usize,
+    head_request: bool,
     end: Option<usize>,
     failure: Option<HttpRequestError>,
 }
@@ -215,9 +226,17 @@ impl HttpClientBuffer {
             scan: 0,
             head_start: 0,
             informational: 0,
+            head_request: false,
             end: None,
             failure: None,
         })
+    }
+    /// Create an accumulator for a HEAD request, whose response has no body.
+    /// The caller must ensure that the actual request method was HEAD.
+    pub fn for_head(limits: HttpRequestLimits) -> Result<Self, HttpRequestError> {
+        let mut buffer = Self::new(limits)?;
+        buffer.head_request = true;
+        Ok(buffer)
     }
     /// Append one fragment and validate the accumulated response.
     /// Failures are sticky. Completion is terminal and requires no EOF.
@@ -275,6 +294,7 @@ impl HttpClientBuffer {
                         true,
                         self.limits,
                         true,
+                        self.head_request,
                     )
                     .map_err(|mut error| {
                         error.offset += self.head_start;
@@ -318,12 +338,16 @@ impl HttpClientBuffer {
         if !self.complete {
             return Ok(None);
         }
-        parse_http_client_response(&self.bytes[self.head_start..], true, self.limits).map_err(
-            |mut error| {
-                error.offset += self.head_start;
-                error
-            },
+        parse_client_response(
+            &self.bytes[self.head_start..],
+            true,
+            self.limits,
+            self.head_request,
         )
+        .map_err(|mut error| {
+            error.offset += self.head_start;
+            error
+        })
     }
 }
 
@@ -366,10 +390,12 @@ impl HttpClientReader {
         limits: HttpRequestLimits,
         deadline: std::time::Instant,
         request: Vec<u8>,
+        head_request: bool,
     ) -> Result<Self, super::HostError> {
         let mut reader = Self::new(stream, limits, 0)?;
         reader.deadline = deadline;
         reader.request = request;
+        reader.buffer.head_request = head_request;
         Ok(reader)
     }
     /// Attempt one nonblocking read. Terminal outcomes release the stream even
@@ -456,11 +482,12 @@ impl HttpClientReader {
     }
 }
 
-// Construct an origin-form GET without permitting caller-controlled framing.
-pub(super) fn client_get_request(
+// Construct an origin-form GET or HEAD without caller-controlled framing.
+pub(super) fn client_request(
     port: u16,
     target: &str,
     maximum: usize,
+    head_request: bool,
 ) -> Result<Vec<u8>, super::HostError> {
     if port == 0
         || !target.starts_with('/')
@@ -472,11 +499,12 @@ pub(super) fn client_get_request(
     {
         return Err(super::HostError {
             code: "input",
-            message: "bounded origin-form GET target required".into(),
+            message: "bounded origin-form client target required".into(),
         });
     }
     let suffix = format!(" HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
-    let length = 4 + target.len() + suffix.len();
+    let method = if head_request { "HEAD " } else { "GET " };
+    let length = method.len() + target.len() + suffix.len();
     if length > maximum {
         return Err(super::HostError {
             code: "limit",
@@ -490,7 +518,7 @@ pub(super) fn client_get_request(
             code: "limit",
             message: "client request allocation refused".into(),
         })?;
-    bytes.extend_from_slice(b"GET ");
+    bytes.extend_from_slice(method.as_bytes());
     bytes.extend_from_slice(target.as_bytes());
     bytes.extend_from_slice(suffix.as_bytes());
     Ok(bytes)

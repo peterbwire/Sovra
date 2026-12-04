@@ -84,7 +84,10 @@ For Linux checked-data programs, the
 documents transferring an explicitly granted outbound socket into a bounded
 response reader. Polls return Null while pending, then status, headers and a
 Base64 body. Decode binary data with `std::bytes_from_base64`; convert to text
-only when the application expects UTF-8. Use `http.get` to construct and send a bounded GET under the same exchange
-deadline, then poll the returned handle. Raw callers can still transfer a
+only when the application expects UTF-8. Use `http.get` or `http.head` to construct
+and send a bounded GET or HEAD under one exchange deadline, then poll the returned
+handle. HEAD returns headers and an empty body, even when Content-Length describes
+a larger representation. The local `stdlib/http-client` package provides
+`start_get`, `start_head`, `poll`, `close` and typed response helpers. Raw callers can still transfer a
 response-only handle after sending their own request. The health probe exercises this API through Linux CLI and standalone native
 launches. Custom request bodies/headers and other-host qualification remain open.

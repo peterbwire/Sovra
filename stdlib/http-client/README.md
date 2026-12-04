@@ -4,6 +4,8 @@ Add a local dependency pointing to this directory and use `http::client`.
 The checked data profile is required.
 
 - `start_get(port, target)` returns the execution-owned handle as JsonValue Int.
+- `start_head(port, target)` returns the same kind of handle for a HEAD request;
+  its completed response contains headers and an empty body.
 - `poll(handle)` returns Null while pending, then the host response object.
 - `close(handle)` releases a pending exchange explicitly.
 

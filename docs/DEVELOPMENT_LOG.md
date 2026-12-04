@@ -12548,3 +12548,66 @@ publication, checks original wire offsets after an informational prefix and
 for trailing bytes, verifies sticky error behavior, and proves informational
 heads consume one cumulative work allowance. No implementation change was
 needed for these cases.
+
+2026-12-04 G14 bodyless client responses: recorded acceptance in
+`docs/design/G14_BODYLESS_CLIENT.md` before implementation. GET 204/304 now
+complete with an empty body at the head terminator. 204 rejects Content-Length;
+304 retains an optional checked decimal length as metadata without charging
+body storage. Transfer encoding, duplicates, overflow and buffered trailing bytes
+still refuse. Every-split tests cover direct and informational-prefixed responses
+with a zero body allowance and original trailing-error offsets. Fourteen focused
+tests passed after granting socket access; the initial restricted run had 13
+passes and one OS permission failure. Independent CLI/native acceptance passed
+all eight response cases, including positive 204/304, metadata larger than the
+body limit, malformed lengths and completion while the peer remains open.
+The native test removes application source and clears PATH before execution.
+
+2026-12-04 G14 Reset Content framing correction: a new regression demonstrated
+that the client accepted Content-Length: 1 on status 205. The test failed before
+the fix. Nonzero 205 lengths now return framing errors, matching the server's
+existing no-content restriction; this profile requires explicit zero length.
+All 15 HTTP client tests pass after the fix. Final source/native integration and
+strict all-target/all-feature Clippy are being rerun. This adds no language
+syntax, dependency or network authority. HEAD, chunked/close-delimited responses,
+remote grants/DNS/TLS and broader platform qualification remain separate work.
+
+2026-12-04 G14 constructed HEAD implementation: added the acceptance contract
+`docs/design/G14_HEAD_CLIENT.md`, then implemented additive `http.head` and the
+Sovra package's `start_head`. The host constructs the method and retains it in
+response custody; raw response-only transfer stays GET-only. HEAD optional
+lengths are validated metadata, never body read sizes. Split-point tests prove
+empty-body completion, informational prefixes, trailing refusal and unchanged
+GET interpretation. Constructed GET/HEAD host tests cover exact request bytes,
+short writes, wrong-owner access, denied grants, invalid targets, exhausted
+budgets and drain refusal. All 16 client and 35 network-host tests pass; the
+Sovra package consumer passes 11 tests. Final strict all-target/all-feature
+Clippy and formatting pass. CLI/native method acceptance and Rust 1.74 checks
+are still running; their results will be recorded separately. The earlier
+bodyless/205 final-native session result was unavailable after the user turn,
+so the new integration run covers both GET and HEAD from the final implementation.
+
+2026-12-04 G14 bodyless/HEAD final validation: both independent-peer integration
+tests passed in 251.59 seconds. Each exercises CLI and standalone native launches;
+the peer verifies GET versus HEAD request bytes and stays open until client
+closure. Ten GET and seven HEAD cases run in each mode (34 launches total).
+Native application sources are removed and PATH cleared before launch; copied
+library files remain in the fixture, so this is not a dependency-tree deletion
+claim. Bodyless metadata, 205 framing, wrong application status/body and malformed
+lengths are covered. Final commands and results:
+
+- `cargo test --offline --locked --test http_client_v4 --test network_host_v4 --test http_request_v4 --test http_response_v4`: 76 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_ -- --test-threads=1 --nocapture`: 2 passed, 11 unrelated tests filtered out.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 11 passed.
+- `python3 scripts/test-http-client-library.py`: independent GET CLI peer checks passed.
+- `cargo fmt --all -- --check`: passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `node scripts/check-doc-links.mjs`: 352 Markdown files / 1,876 local links passed.
+
+Socket checks used explicit sandbox network access. Full G14 qualification,
+non-Linux execution, full repository regression and external URL/heading checks
+were not run in this slice. No new dependency, syntax or broader network grant
+was introduced. Next implementation priority is bounded chunked client responses
+using the existing decoder while preserving response custody and aggregate
+limits. Close-delimited responses, remote/DNS/TLS and broad G14 milestones remain
+open; these results do not establish production readiness.

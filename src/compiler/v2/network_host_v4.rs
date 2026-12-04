@@ -286,7 +286,7 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" | "net.connect" => &["version", "op", "port"],
-                "http.get" => &["version", "op", "port", "target"],
+                "http.get" | "http.head" => &["version", "op", "port", "target"],
                 "net.drain_for" => &["version", "op", "milliseconds"],
                 "net.yield"
                 | "net.drain"
@@ -356,7 +356,7 @@ impl NetworkHostV4 {
         if op == "net.drain" {
             return Ok(Ok(J::Int(self.begin_drain() as i64)));
         }
-        if matches!(op, "net.listen" | "net.connect" | "http.get") && self.draining {
+        if matches!(op, "net.listen" | "net.connect" | "http.get" | "http.head") && self.draining {
             return Ok(Err(error(
                 "draining",
                 "network listener admission is draining",
@@ -380,7 +380,8 @@ impl NetworkHostV4 {
             checkpoint()?;
             return Ok(Ok(J::Null));
         }
-        if op == "http.get" {
+        if matches!(op, "http.get" | "http.head") {
+            let head_request = op == "http.head";
             let port = match get("port") {
                 Ok(J::Int(n)) => match u16::try_from(*n) {
                     Ok(port) => port,
@@ -392,10 +393,11 @@ impl NetworkHostV4 {
                 Ok(J::String(target)) => target,
                 _ => return Ok(Err(error("input", "client target String required"))),
             };
-            let bytes = match super::http_client_v4::client_get_request(
+            let bytes = match super::http_client_v4::client_request(
                 port,
                 target,
                 self.http.request.head_bytes,
+                head_request,
             ) {
                 Ok(bytes) => bytes,
                 Err(e) => return Ok(Err(e)),
@@ -425,6 +427,7 @@ impl NetworkHostV4 {
                         self.http.request,
                         deadline,
                         bytes,
+                        head_request,
                     )?;
                     self.owners.insert(
                         handle,

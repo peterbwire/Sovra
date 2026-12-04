@@ -1020,7 +1020,14 @@ fn oversized_health_response_is_refused_before_peer_eof() {
 }
 
 #[test]
-fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
+fn typed_client_accepts_fixed_and_bodyless_responses_without_eof_in_cli_and_native() {
+    typed_client_response_cases(false);
+}
+#[test]
+fn typed_client_head_preserves_method_without_eof_in_cli_and_native() {
+    typed_client_response_cases(true);
+}
+fn typed_client_response_cases(head_request: bool) {
     use std::io::{BufRead, BufReader, Read, Write};
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
@@ -1035,9 +1042,29 @@ fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
     )
     .unwrap();
 
+    // This test consumer also accepts bodyless statuses; the health app still
+    // requires 200 and its exact JSON body.
+    let source = include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port);
+    assert!(source.contains("let valid = status == 200"));
+    let source = if head_request {
+        source
+            .replace("start_get", "start_head")
+            .lines()
+            .map(|line| {
+                if line.contains("let valid = status == 200") {
+                    "            let valid = status == 200 && std::bytes_len(body) == 0;"
+                } else {
+                    line
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    } else {
+        source
+    };
     std::fs::write(
         app.join("main.svr"),
-        include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port),
+        source.replace("let valid = status == 200", "let valid = ((status == 204 || status == 205 || status == 304) && std::bytes_len(body) == 0) || status == 200"),
     )
     .unwrap();
     let policy = f.root.join("client.json");
@@ -1059,11 +1086,33 @@ fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
         if native {
             std::fs::remove_dir_all(&app).unwrap();
         }
-        for (status, body, success) in [
-            (200, "{\"ok\":true}", true),
-            (201, "{\"ok\":true}", false),
-            (200, "{\"ok\":null}", false),
-        ] {
+        let get_cases = [
+            (200, "content-length: 11\r\n", "{\"ok\":true}", true),
+            (201, "content-length: 11\r\n", "{\"ok\":true}", false),
+            (200, "content-length: 11\r\n", "{\"ok\":null}", false),
+            (204, "", "", true),
+            (205, "content-length: 0\r\n", "", true),
+            (205, "content-length: 1\r\n", "", false),
+            (304, "", "", true),
+            (304, "content-length: 999999\r\n", "", true),
+            (204, "content-length: 0\r\n", "", false),
+            (304, "content-length: -1\r\n", "", false),
+        ];
+        let head_cases = [
+            (200, "", "", true),
+            (200, "content-length: 999999\r\n", "", true),
+            (201, "content-length: 999999\r\n", "", false),
+            (204, "", "", true),
+            (205, "content-length: 0\r\n", "", true),
+            (304, "content-length: 999999\r\n", "", true),
+            (200, "content-length: -1\r\n", "", false),
+        ];
+        let cases = if head_request {
+            &head_cases[..]
+        } else {
+            &get_cases[..]
+        };
+        for &(status, length, body, success) in cases {
             let mut command = if native {
                 let mut c = Command::new(&exe);
                 c.env_clear()
@@ -1099,7 +1148,14 @@ fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
             peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
             {
                 let mut lines = BufReader::new(&peer).lines();
-                assert_eq!(lines.next().unwrap().unwrap(), "GET /health HTTP/1.1");
+                assert_eq!(
+                    lines.next().unwrap().unwrap(),
+                    if head_request {
+                        "HEAD /health HTTP/1.1"
+                    } else {
+                        "GET /health HTTP/1.1"
+                    }
+                );
                 assert!(lines.any(|line| line.unwrap().is_empty()));
             }
             peer.write_all(
@@ -1107,10 +1163,8 @@ fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
             )
             .unwrap();
             // Different reason phrase, casing, order and a binary header value.
-            peer.write_all(
-                format!("HTTP/1.1 {status} Result\r\ncontent-length: 11\r\nX-Extra: ").as_bytes(),
-            )
-            .unwrap();
+            peer.write_all(format!("HTTP/1.1 {status} Result\r\n{length}X-Extra: ").as_bytes())
+                .unwrap();
             peer.write_all(b"\xff\r\n\r\n").unwrap();
             peer.write_all(body.as_bytes()).unwrap();
             // The peer write half stays open: completion must depend on framing.
