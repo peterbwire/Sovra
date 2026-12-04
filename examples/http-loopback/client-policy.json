@@ -1,1 +1,17 @@
-{"version":4,"connect_ports":[47123],"limits":{"streams":1,"bytes":4096,"milliseconds":3000}}
+{
+  "version": 4,
+  "connect_ports": [
+    47123
+  ],
+  "limits": {
+    "streams": 1,
+    "bytes": 4096,
+    "milliseconds": 3000
+  },
+  "http": {
+    "milliseconds": 3000,
+    "io_operations": 512,
+    "head_bytes": 1024,
+    "body_bytes": 11
+  }
+}

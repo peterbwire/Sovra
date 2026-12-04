@@ -165,3 +165,107 @@ fn response_status_and_exact_limits_remain_explicit() {
         parse_http_client_response(malformed, true, HttpRequestLimits::DEFAULT).unwrap_err();
     assert_eq!((error.code, error.offset), ("syntax", 17));
 }
+
+#[test]
+fn incremental_response_has_cumulative_and_sticky_limits() {
+    let wire = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nab";
+    for split in 0..wire.len() {
+        let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+        assert!(!buffer.feed(&wire[..split], false).unwrap());
+        assert!(buffer.feed(&wire[split..], false).unwrap());
+        assert_eq!(buffer.response().unwrap().unwrap().body(), b"ab");
+        assert_eq!(buffer.feed(b"x", false).unwrap_err().code, "input");
+        assert!(buffer.response().is_err());
+    }
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits {
+        work: 2,
+        ..HttpRequestLimits::DEFAULT
+    })
+    .unwrap();
+    assert!(!buffer.feed(b"H", false).unwrap());
+    let error = buffer.feed(b"T", false).unwrap_err();
+    assert_eq!(error.code, "limit");
+    assert_eq!(buffer.feed(wire, true).unwrap_err(), error);
+}
+
+#[test]
+fn response_buffer_handles_bytewise_reads_and_sticky_truncation() {
+    let wire = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nab";
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    for (index, byte) in wire.iter().enumerate() {
+        assert_eq!(
+            buffer.feed(&[*byte], false).unwrap(),
+            index + 1 == wire.len()
+        );
+    }
+    assert_eq!(buffer.response().unwrap().unwrap().body(), b"ab");
+    let mut short = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    assert!(!short.feed(&wire[..wire.len() - 1], false).unwrap());
+    let error = short.feed(&[], true).unwrap_err();
+    assert_eq!(error.code, "truncated");
+    assert_eq!(short.feed(b"b", false).unwrap_err(), error);
+    let mut small = HttpClientBuffer::new(HttpRequestLimits {
+        head_bytes: 1,
+        body_bytes: 1,
+        ..HttpRequestLimits::DEFAULT
+    })
+    .unwrap();
+    assert_eq!(small.feed(wire, false).unwrap_err().code, "limit");
+    assert!(small.response().is_err());
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn reader_completes_without_eof_and_releases_on_timeout_and_cancel() {
+    use std::{
+        io::Write,
+        net::TcpListener,
+        time::{Duration, Instant},
+    };
+    let peer = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut net = LoopbackNetwork::default();
+    net.grant_connect_port(peer.local_addr().unwrap().port())
+        .unwrap();
+    let connect = || {
+        let stream = net
+            .connect(peer.local_addr().unwrap().port(), || Ok::<_, ()>(()))
+            .unwrap()
+            .unwrap();
+        let (remote, _) = peer.accept().unwrap();
+        (stream, remote)
+    };
+    let (stream, mut remote) = connect();
+    let mut reader = HttpClientReader::new(stream, HttpRequestLimits::DEFAULT, 1000).unwrap();
+    remote
+        .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+        .unwrap();
+    let end = Instant::now() + Duration::from_secs(2);
+    while !reader.poll(|| Ok::<_, ()>(())).unwrap().unwrap() {
+        assert!(Instant::now() < end);
+    }
+    assert!(reader.response().unwrap().unwrap().body().is_empty());
+    assert_eq!(net.usage(), (0, 0));
+    let (stream, _remote) = connect();
+    let mut reader = HttpClientReader::new(stream, HttpRequestLimits::DEFAULT, 0).unwrap();
+    assert_eq!(
+        reader.poll(|| Ok::<_, ()>(())).unwrap().unwrap_err().code,
+        "timeout"
+    );
+    assert_eq!(net.usage(), (0, 0));
+    let (stream, _remote) = connect();
+    let mut reader = HttpClientReader::new(stream, HttpRequestLimits::DEFAULT, 1000).unwrap();
+    assert_eq!(reader.poll(|| Err("cancel")).unwrap_err(), "cancel");
+    assert_eq!(net.usage(), (0, 0));
+}
+
+#[test]
+fn fragmented_large_body_charges_new_bytes_without_reparsing_head() {
+    let mut buffer = HttpClientBuffer::new(HttpRequestLimits::DEFAULT).unwrap();
+    assert!(!buffer
+        .feed(b"HTTP/1.1 200 OK\r\nContent-Length: 65536\r\n\r\n", false)
+        .unwrap());
+    for i in 0..65536 {
+        assert_eq!(buffer.feed(b"x", false).unwrap(), i == 65535);
+    }
+    assert_eq!(buffer.response().unwrap().unwrap().body().len(), 65536);
+}

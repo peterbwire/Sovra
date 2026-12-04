@@ -1,9 +1,9 @@
 # G14 reusable HTTP client
 
-The next A09 milestone is a bounded HTTP response reader for an explicitly
-granted loopback connection. The current health probe compares one complete
-ASCII response. This milestone allows applications to inspect status, headers
-and binary body independently.
+The bounded A09 HTTP response reader supports explicitly granted loopback
+connections. The health probe now uses structured status and body checks.
+Applications can inspect status, headers and binary body independently.
+The delivery sequence below records the design; implemented scope follows.
 
 ## Delivery order
 
@@ -64,17 +64,63 @@ one Content-Length. It borrows field bytes, returns the body offset and size,
 and uses the existing lowerable HTTP head/line/header/body/work limits.
 Incomplete heads return no metadata. EOF during a head is truncation.
 Informational, upgrade and bodyless response statuses currently refuse.
-Body assembly, exchange deadlines and Sovra exposure remain follow-up stages.
+Body assembly, response deadlines and the source host boundary are implemented below.
 The parser tests are included in the G14 qualification command.
 
 The complete-frame API now borrows the exact binary body after validating its
 declared length. It returns incomplete until all declared bytes arrive, reports
 truncation at EOF, and rejects extra bytes at the first trailing offset.
 An empty body completes at the end of its head. Neither completion path waits
-for EOF. Per-exchange socket deadlines and cumulative retry work remain the
-responsibility of the planned response owner.
+for EOF. The response owner below enforces socket deadlines and cumulative input work.
 
 Boundary regressions verify exact head, line, header and body admission.
 Reducing each relevant limit below the valid frame refuses with a limit error.
 Unsupported informational/bodyless status profiles remain explicit refusals;
 malformed status syntax and invalid field names retain fixed wire offsets.
+
+The incremental `HttpClientBuffer` admits fragmented input against the
+aggregate head/body ceiling and a cumulative work allowance. Failures are sticky
+and completion is terminal. An incremental delimiter cursor scans new head
+bytes; the complete head is validated once and its frame length retained.
+Feeds charge new bytes plus one unit per call and reserve three head-length
+units for head validation. Body fragments do not reparse the head. The response
+accessor separately revalidates the completed borrowed view under parser limits.
+
+The trusted `HttpClientReader` owns an outbound stream after request
+transmission and uses a single monotonic response deadline capped at 30 seconds.
+Each poll attempts one nonblocking read of at most 4096 bytes, narrowed to the
+stream byte ceiling. Completion, error and cancellation drop the stream
+reservation. Tests exercise completion while the peer remains open,
+zero-deadline refusal, cancellation cleanup and a 64 KiB body fed one byte at a
+time. The source host boundary below exposes these Rust APIs; verified request-method
+custody and the wider protocol stages above remain open.
+
+## Source host boundary
+
+The additive [version-four client response operations](../reference/http-client-v4.md)
+now transfer outbound handles into exclusive response readers and return
+status, byte-preserving headers and body through the existing checked JSON host
+boundary. Poll count, parser limits and one response deadline are bounded.
+GET is currently a caller declaration after raw writes, not a verified request
+history. Automatic request construction and full exchange ownership remain open.
+
+
+The health probe now uses the source host operations and checks status/body
+independently of wire header formatting. Linux integration tests cover its CLI
+and standalone generated executable against both the reference Sovra server and
+an independent peer, including completion while the peer write half remains open.
+Native launch removes the source package and clears PATH. Independent cases
+also reject unexpected status and body content. A declared body above the probe
+policy limit fails before body delivery or EOF. This qualifies the bounded
+loopback consumer; automatic requests, remote transport and full HTTP remain open.
+
+
+## Constructed GET ownership
+
+`http.get` now validates a bounded origin-form target before connecting to an
+explicitly granted loopback port. It constructs the request with a derived Host
+field and fixed close semantics, retains short-write progress and uses one
+deadline and poll budget across connect/send/receive. The health probe uses this
+path. Existing response-only transfer remains available without changing its
+caller-declared GET contract. The current milestone does not add arbitrary
+headers/bodies, remote transport, TLS, retries or redirect following.

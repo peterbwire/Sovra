@@ -12286,3 +12286,88 @@ authenticated CLI/native cases use the same app, policy and client. The native
 launch removes the source project and clears the tool search path. The client
 is included in the Cargo source package. See
 [G14 qualification](G14_QUALIFICATION.md) for scope. A02 is next.
+
+## 2026-12-03 — G14 bounded HTTP client read optimization
+
+The response accumulator now scans for the head delimiter incrementally and
+retains the validated frame length. New body fragments no longer reparse the
+head or charge all previously received body bytes. Input bytes, feed calls and
+head validation retain cumulative work limits and sticky failure. The completed
+response accessor still validates its borrowed view under parser limits.
+Socket polling reads up to 4096 bytes per syscall, narrowed by stream limits,
+while preserving the original response deadline and terminal owner cleanup.
+
+Validation: all 50 tests across http_client_v4, network_v4, network_host_v4 and
+network_policy_v4 passed on Linux; strict all-target/all-feature Clippy passed.
+The added regression completes a 64 KiB body delivered one byte per feed.
+General HTTP client source exposure remains open. Next: define the checked
+host response operation and request-method custody before wiring source and
+standalone native consumers. This does not complete G14 or qualify other OSes.
+
+## 2026-12-03 — G14 checked HTTP client response host operations
+
+Added strict version-four start/poll operations for outbound GET response
+readers. Exclusive handle transfer prevents raw or server I/O from racing
+response parsing. Pending polls return Null; completion returns Int status,
+ordered name/Base64-value header pairs and a Base64 body. Completion and
+terminal polling paths consume the handle. Poll attempts use the configured
+HTTP I/O budget; the response deadline is narrowed by HTTP/network limits.
+GET is a caller declaration after raw writes, not verified request history.
+
+Validation: 53 focused HTTP/network tests passed on Linux, including real
+checked Sovra source receiving a binary response and host budget, cancellation,
+timeout and explicit-close cleanup. Strict all-target/all-feature Clippy passed.
+The first test run exposed a fixture configuring limits after socket creation;
+the fixture now configures policy before creating owners. API and course
+documentation record scope and unsupported protocol cases.
+
+Next: migrate the health probe and qualify independent installed CLI/native
+consumers. Automatic request construction, full exchange custody, wider HTTP
+protocol coverage and other OS qualification remain open; G14 is incomplete.
+
+## 2026-12-03 — G14 structured health probe and native client acceptance
+
+Migrated the Sovra health probe from an exact ASCII wire comparison to the
+checked response start/poll API. It checks status 200 and the expected decoded
+body, yields between pending polls and retains cleanup without overwriting an
+exchange result when the reader already consumed its handle. Its external
+policy bounds heads to 1024 bytes, bodies to 11 bytes, polls to 512 and response
+time to three seconds.
+
+Validation: all three focused health integration tests passed on Linux.
+The real Sovra server serves CLI and native clients. An independent peer tests
+header casing/order, an arbitrary byte header value and a different reason
+phrase while keeping its write half open. Both CLI and native clients succeed
+on the valid response and reject wrong status or body. Native launches remove
+the source project and clear PATH. Oversized declared bodies fail before peer
+EOF. Strict all-target/all-feature Clippy and whitespace checks passed.
+Example, API, course and design documentation now reflect the verified scope.
+
+Next: bounded request construction and ownership across request transmission
+and response reading. Broader protocol, remote/TLS and other-host qualification
+remain open under G14.
+
+## 2026-12-03 — G14 constructed GET exchange ownership
+
+Added strict version-four http.get with explicit port and bounded origin-form
+target. Validation precedes connection. The host derives Host from the granted
+loopback endpoint and owns a fixed GET/Connection-close request, retained short
+writes and response parsing. One deadline begins before connect; one poll budget
+covers sending and receiving. Invalid targets, absent grants, zero budgets and
+drain refuse before connection. Existing response-only transfer is preserved.
+
+The health probe now uses http.get. The checklist marks the bounded constructed
+GET/response host milestone complete and explicitly retains reusable Sovra
+library work and wider protocol support as open.
+
+Validation on Linux: 55 focused HTTP/network tests passed, followed by three
+constructed-GET tests (two repeated plus a new shared deadline/budget regression).
+All three health integration tests passed, including real Sovra server and
+independent-peer CLI/native launches with source removed and PATH cleared.
+Strict all-target/all-feature Clippy and whitespace checks passed. Partial
+seven-byte writes, exact wire output, raw-handle isolation, request injection
+refusal and preflight no-connection behavior have dedicated coverage.
+
+Next: reusable Sovra client library above this host contract. Additional methods,
+request headers/bodies, broader response framing, remote/TLS transport and
+other-host qualification remain open. G14 is not complete.

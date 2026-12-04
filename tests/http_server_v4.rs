@@ -991,7 +991,8 @@ fn oversized_health_response_is_refused_before_peer_eof() {
     let mut headers = BufReader::new(&peer).lines();
     assert_eq!(headers.next().unwrap().unwrap(), "GET /health HTTP/1.1");
     assert!(headers.any(|line| line.unwrap().is_empty()));
-    peer.write_all(&[b'x'; 128]).unwrap();
+    peer.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 12\r\n\r\n")
+        .unwrap();
     // Keep the write half open. Waiting for another chunk would hit the
     // client's three-second read timeout and miss this two-second deadline.
     let deadline = Instant::now() + Duration::from_secs(2);
@@ -1005,5 +1006,107 @@ fn oversized_health_response_is_refused_before_peer_eof() {
             "client waited after exceeding its byte budget"
         );
         std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port().to_string();
+    let f = Fixture::new();
+    let app = f.root.join("app");
+    std::fs::write(
+        app.join("main.svr"),
+        include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port),
+    )
+    .unwrap();
+    let policy = f.root.join("client.json");
+    std::fs::write(
+        &policy,
+        include_str!("../examples/http-loopback/client-policy.json").replace("47123", &port),
+    )
+    .unwrap();
+    let exe = f.root.join("independent-health-client");
+    assert!(f
+        .cli("build")
+        .args(["--emit", "exe", "--output"])
+        .arg(&exe)
+        .arg(&app)
+        .status()
+        .unwrap()
+        .success());
+    for native in [false, true] {
+        if native {
+            std::fs::remove_dir_all(&app).unwrap();
+        }
+        for (status, body, success) in [
+            (200, "{\"ok\":true}", true),
+            (201, "{\"ok\":true}", false),
+            (200, "{\"ok\":null}", false),
+        ] {
+            let mut command = if native {
+                let mut c = Command::new(&exe);
+                c.env_clear()
+                    .env("PATH", "/nonexistent")
+                    .current_dir(&f.root);
+                c
+            } else {
+                let mut c = f.cli("run");
+                c.arg(&app);
+                c
+            };
+            let mut process = Process(Some(
+                command
+                    .arg("--host-policy")
+                    .arg(&policy)
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .spawn()
+                    .unwrap(),
+            ));
+            let deadline = Instant::now() + Duration::from_secs(8);
+            let mut peer = loop {
+                match listener.accept() {
+                    Ok((peer, _)) => break peer,
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        assert!(Instant::now() < deadline);
+                        assert!(process.0.as_mut().unwrap().try_wait().unwrap().is_none());
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(e) => panic!("{e}"),
+                }
+            };
+            peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            {
+                let mut lines = BufReader::new(&peer).lines();
+                assert_eq!(lines.next().unwrap().unwrap(), "GET /health HTTP/1.1");
+                assert!(lines.any(|line| line.unwrap().is_empty()));
+            }
+            // Different reason phrase, casing, order and a binary header value.
+            peer.write_all(
+                format!("HTTP/1.1 {status} Result\r\ncontent-length: 11\r\nX-Extra: ").as_bytes(),
+            )
+            .unwrap();
+            peer.write_all(b"\xff\r\n\r\n").unwrap();
+            peer.write_all(body.as_bytes()).unwrap();
+            // The peer write half stays open: completion must depend on framing.
+            let mut byte = [0];
+            assert_eq!(peer.read(&mut byte).unwrap(), 0);
+            let deadline = Instant::now() + Duration::from_secs(2);
+            loop {
+                if let Some(result) = process.0.as_mut().unwrap().try_wait().unwrap() {
+                    assert_eq!(
+                        result.success(),
+                        success,
+                        "native={native}, status={status}, body={body}"
+                    );
+                    break;
+                }
+                assert!(Instant::now() < deadline);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
     }
 }

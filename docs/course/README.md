@@ -76,3 +76,15 @@ Public cross-platform UI contracts, a registry and WebAssembly remain planned.
 Formatter imports/application syntax and
 non-Windows writes remain deferred. Native Windows deployment qualification
 remains pending. Scanner success is not proof of runnable code.
+
+### Experimental HTTP client responses
+
+For Linux checked-data programs, the
+[version-four HTTP client response guide](../reference/http-client-v4.md)
+documents transferring an explicitly granted outbound socket into a bounded
+response reader. Polls return Null while pending, then status, headers and a
+Base64 body. Decode binary data with `std::bytes_from_base64`; convert to text
+only when the application expects UTF-8. Use `http.get` to construct and send a bounded GET under the same exchange
+deadline, then poll the returned handle. Raw callers can still transfer a
+response-only handle after sending their own request. The health probe exercises this API through Linux CLI and standalone native
+launches. Custom request bodies/headers and other-host qualification remain open.

@@ -359,7 +359,8 @@ Master directive additions (proposed; see backlog IDs):
 
 - [x] A01 qualified authenticated SIGINT/SIGTERM shutdown with a pending verifier for Linux CLI and project-free native launches. See [signal evidence](reference/http-signal-launch-v4.md).
 - [x] Exercise the [loopback client](design/G14_LOOPBACK_CLIENT.md) against the Sovra HTTP server through both CLI and project-free native execution in the Linux G14 suite (A09).
-- [ ] Implement the [bounded HTTP response reader](design/G14_HTTP_CLIENT.md) and a reusable Sovra client in A09, beginning with the pure response parser.
+- [x] Implement the [bounded HTTP response reader and constructed GET host API](design/G14_HTTP_CLIENT.md), with checked Sovra access and Linux CLI/native health-client acceptance (A09).
+- [ ] Build a reusable Sovra client library above the host API and extend HTTP protocol support beyond the bounded loopback GET/Content-Length profile (A09).
 - [ ] Add outbound TCP/UDP, HTTP clients, WebSockets, reusable routing/middleware, database/configuration/background-task services and distributed-service foundations through reviewed bounded APIs (A08/A09).
 - [ ] Approve structured task/channel/synchronization/async/supervision semantics; distinguish general concurrency from the current cooperative connection pool (A08).
 - [ ] Use audited TLS/crypto implementations; qualify remote grants, credential issuance/storage/rotation/revocation and deployment rather than treating verifier delegation as a complete identity system (A09).

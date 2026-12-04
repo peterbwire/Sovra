@@ -58,6 +58,7 @@ fn token() -> Result<i64, HostError> {
 enum Owner {
     Listener(LoopbackListener),
     Outbound(LoopbackStream),
+    ClientResponse(Box<super::HttpClientReader>, usize),
     Stream {
         stream: LoopbackStream,
         accepted: std::time::Instant,
@@ -285,6 +286,7 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" | "net.connect" => &["version", "op", "port"],
+                "http.get" => &["version", "op", "port", "target"],
                 "net.drain_for" => &["version", "op", "milliseconds"],
                 "net.yield"
                 | "net.drain"
@@ -295,6 +297,8 @@ impl NetworkHostV4 {
                 | "http.poll_head" | "http.poll_body" | "http.poll_response" => {
                     &["version", "op", "handle"]
                 }
+                "http.start_client_response" => &["version", "op", "handle", "method"],
+                "http.poll_client_response" => &["version", "op", "handle"],
                 "net.read" | "net.try_read" => &["version", "op", "handle", "maximum"],
                 "net.write" | "net.try_write" => &["version", "op", "handle", "data"],
                 "http.respond" | "http.start_response" => {
@@ -352,7 +356,7 @@ impl NetworkHostV4 {
         if op == "net.drain" {
             return Ok(Ok(J::Int(self.begin_drain() as i64)));
         }
-        if matches!(op, "net.listen" | "net.connect") && self.draining {
+        if matches!(op, "net.listen" | "net.connect" | "http.get") && self.draining {
             return Ok(Err(error(
                 "draining",
                 "network listener admission is draining",
@@ -375,6 +379,59 @@ impl NetworkHostV4 {
             std::thread::sleep(std::time::Duration::from_millis(1));
             checkpoint()?;
             return Ok(Ok(J::Null));
+        }
+        if op == "http.get" {
+            let port = match get("port") {
+                Ok(J::Int(n)) => match u16::try_from(*n) {
+                    Ok(port) => port,
+                    Err(_) => return Ok(Err(error("input", "invalid client port"))),
+                },
+                _ => return Ok(Err(error("input", "client port Int required"))),
+            };
+            let target = match get("target") {
+                Ok(J::String(target)) => target,
+                _ => return Ok(Err(error("input", "client target String required"))),
+            };
+            let bytes = match super::http_client_v4::client_get_request(
+                port,
+                target,
+                self.http.request.head_bytes,
+            ) {
+                Ok(bytes) => bytes,
+                Err(e) => return Ok(Err(e)),
+            };
+            let milliseconds = self.http.milliseconds.min(self.limits.milliseconds);
+            if milliseconds == 0 {
+                return Ok(Err(error("timeout", "client exchange deadline exhausted")));
+            }
+            if self.http.io_operations == 0 {
+                return Ok(Err(error("limit", "client exchange poll budget exhausted")));
+            }
+            let deadline =
+                std::time::Instant::now() + std::time::Duration::from_millis(milliseconds);
+            let handle = match token() {
+                Ok(handle) => handle,
+                Err(e) => return Ok(Err(e)),
+            };
+            return Ok(self
+                .network
+                .connect(port, &mut checkpoint)?
+                .and_then(|stream| {
+                    if std::time::Instant::now() >= deadline {
+                        return Err(error("timeout", "client exchange deadline exceeded"));
+                    }
+                    let reader = super::HttpClientReader::with_request(
+                        stream,
+                        self.http.request,
+                        deadline,
+                        bytes,
+                    )?;
+                    self.owners.insert(
+                        handle,
+                        Owner::ClientResponse(Box::new(reader), self.http.io_operations),
+                    );
+                    Ok(J::Int(handle))
+                }));
         }
         if matches!(op, "net.listen" | "net.connect") {
             let port = match get("port").and_then(|v| match v {
@@ -412,6 +469,10 @@ impl NetworkHostV4 {
                 Some(Owner::Outbound(stream) | Owner::Stream { stream, .. }) => {
                     stream.close().map(|_| J::Null)
                 }
+                Some(Owner::ClientResponse(owner, _)) => {
+                    drop(owner);
+                    Ok(J::Null)
+                }
                 Some(Owner::Http(owner)) => owner.close().map(|_| J::Null),
                 Some(Owner::PendingHead(owner)) => owner.close().map(|_| J::Null),
                 Some(Owner::PendingBody(owner)) => owner.close().map(|_| J::Null),
@@ -419,6 +480,62 @@ impl NetworkHostV4 {
                 Some(Owner::PendingRefusal(owner)) => owner.close().map(|_| J::Null),
                 Some(Owner::PendingVerification(owner)) => owner.close().map(|_| J::Null),
                 None => Err(error("input", "stale or foreign network handle")),
+            });
+        }
+        if op == "http.start_client_response" {
+            if !matches!(get("method"), Ok(J::String(method)) if method == "GET") {
+                return Ok(Err(error(
+                    "unsupported",
+                    "client response requires declared GET",
+                )));
+            }
+            if !matches!(self.owners.get(&handle), Some(Owner::Outbound(_))) {
+                return Ok(Err(error(
+                    "input",
+                    "client response requires outbound stream",
+                )));
+            }
+            let Some(Owner::Outbound(stream)) = self.owners.remove(&handle) else {
+                unreachable!()
+            };
+            return Ok(super::HttpClientReader::new(
+                stream,
+                self.http.request,
+                self.http.milliseconds.min(self.limits.milliseconds),
+            )
+            .map(|reader| {
+                self.owners.insert(
+                    handle,
+                    Owner::ClientResponse(Box::new(reader), self.http.io_operations),
+                );
+                J::Null
+            }));
+        }
+        if op == "http.poll_client_response" {
+            if !matches!(self.owners.get(&handle), Some(Owner::ClientResponse(..))) {
+                return Ok(Err(error(
+                    "input",
+                    "client response poll requires pending reader",
+                )));
+            }
+            let Some(Owner::ClientResponse(mut reader, remaining)) = self.owners.remove(&handle)
+            else {
+                unreachable!()
+            };
+            if remaining == 0 {
+                return Ok(Err(error("limit", "client response poll limit exceeded")));
+            }
+            return Ok(match reader.poll(&mut checkpoint)? {
+                Err(e) => Err(e),
+                Ok(false) => {
+                    self.owners
+                        .insert(handle, Owner::ClientResponse(reader, remaining - 1));
+                    Ok(J::Null)
+                }
+                Ok(true) => {
+                    checkpoint()?;
+                    client_response_value(&reader)
+                }
             });
         }
         if (op == "http.poll_head" || op == "http.poll_body")
@@ -799,6 +916,10 @@ impl NetworkHostV4 {
                 Owner::PendingResponse(owner) => owner.close(),
                 Owner::PendingRefusal(owner) => owner.close(),
                 Owner::PendingVerification(owner) => owner.close(),
+                Owner::ClientResponse(owner, _) => {
+                    drop(owner);
+                    Ok(())
+                }
                 Owner::Listener(_) => Ok(()),
             };
             if let Err(mut e) = closed {
@@ -849,4 +970,27 @@ fn decode(value: &J, maximum: usize) -> Result<Vec<u8>, HostError> {
     RuntimeBytesV2::from_base64(text, limits, &mut fuel, &mut work)
         .map(|v| v.as_slice().to_vec())
         .map_err(|_| error("input", "strict bounded Base64 required"))
+}
+
+// Header values and bodies use Base64 so arbitrary HTTP octets survive JSON.
+fn client_response_value(reader: &super::HttpClientReader) -> Result<J, HostError> {
+    let response = reader
+        .response()
+        .map_err(|e| error(e.code, e.message))?
+        .ok_or_else(|| error("input", "client response incomplete"))?;
+    let mut headers = Vec::new();
+    for (name, value) in &response.head().headers {
+        headers.push(J::Array(vec![
+            J::String((*name).into()),
+            J::String(super::http_exchange_v4::encode(value)?),
+        ]));
+    }
+    Ok(J::Object(vec![
+        ("status".into(), J::Int(response.head().status.into())),
+        ("headers".into(), J::Array(headers)),
+        (
+            "body".into(),
+            J::String(super::http_exchange_v4::encode(response.body())?),
+        ),
+    ]))
 }

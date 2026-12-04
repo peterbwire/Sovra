@@ -53,7 +53,7 @@ measure worst-case scheduler delay.
 
 The experimental v4 policy now accepts `connect_ports`, and the
 [health client](../../examples/http-loopback/client/main.svr) uses `net.connect`
-with existing raw read/write/close operations. Draining refuses new connections.
+with raw request writes followed by checked client response polling. Draining refuses new connections.
 Outbound handles are distinct from accepted server streams and cannot enter
 HTTP request processing.
 
