@@ -12751,3 +12751,45 @@ were not checked. Trailer retention and integrity verification remain unsupporte
 this slice deliberately requires an explicit discard choice. Next bounded client
 work is additional request methods/bodies, with acceptance recorded before
 implementation. Remote/DNS/TLS and broader G14 milestones remain open.
+
+2026-12-04 G14 binary POST client: recorded the acceptance contract in
+`docs/design/G14_POST_CLIENT.md` before editing. Added strict http.post with
+version/op/port/target/body and the reusable Sovra start_post(port,target,Bytes)
+helper. Canonical Base64 body decoding is bounded before connection. The host
+constructs POST, Host, Connection: close, Content-Length and a fixed binary
+Content-Type; callers cannot inject framing or headers. Immutable queued bytes
+reuse the existing short-write path, pre-connect deadline and send/read poll
+budget. Empty bodies work with a zero body allowance. POST follows non-HEAD
+response rules and default trailer refusal; no automatic retry or redirect.
+
+Host tests independently compare all request bytes with seven-byte writes,
+including a ten-byte binary body at its exact limit and an empty body at zero.
+Malformed/noncanonical/oversized bodies, bad targets and ungranted ports fail
+before connection. POST shares the GET deadline/poll exhaustion tests and
+releases ownership on failure. Test development corrected a nonexistent default
+constructor and a mistakenly zero-valued binary-body fixture limit; final reruns
+pass. No product regression was identified by those fixture failures.
+
+The independent-peer POST integration test passed in 97.63 seconds. Eighteen
+response cases run through CLI and standalone native execution (36 launches).
+The peer reads and verifies POST, exact Content-Length/Content-Type and bytes
+0/255, then tests fixed/chunked/EOF/bodyless responses and default trailer refusal.
+Native startup removes app source and clears PATH; copied libraries remain in
+the fixture. Commands/results:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: final 63 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_binary_post_in_cli_and_native -- --nocapture`: 1 passed; 14 other tests filtered out.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 13 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `python3 scripts/test-http-client-library.py`: existing independent GET checks passed.
+
+Socket tests used explicit sandbox network access. Full repository/G14
+qualification and other-OS/native GET/HEAD reruns were not performed in this
+slice; focused Rust GET/HEAD wire regressions did run. Next bounded request work
+is controlled content types/JSON convenience, with arbitrary headers, streaming,
+remote/DNS/TLS and larger G14 goals remaining open.
+
+Final POST formatting check (`cargo fmt --all -- --check`) passed. Local link
+validation passed for 356 Markdown files and 1,881 local links; external URLs
+and heading fragments were not checked.

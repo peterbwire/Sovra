@@ -1021,17 +1021,21 @@ fn oversized_health_response_is_refused_before_peer_eof() {
 
 #[test]
 fn typed_client_accepts_fixed_and_bodyless_responses_without_eof_in_cli_and_native() {
-    typed_client_response_cases(false, false);
+    typed_client_response_cases(false, false, false);
 }
 #[test]
 fn typed_client_head_preserves_method_without_eof_in_cli_and_native() {
-    typed_client_response_cases(true, false);
+    typed_client_response_cases(true, false, false);
 }
 #[test]
 fn typed_client_explicit_trailer_discard_in_cli_and_native() {
-    typed_client_response_cases(false, true);
+    typed_client_response_cases(false, true, false);
 }
-fn typed_client_response_cases(head_request: bool, discard_trailers: bool) {
+#[test]
+fn typed_client_binary_post_in_cli_and_native() {
+    typed_client_response_cases(false, false, true);
+}
+fn typed_client_response_cases(head_request: bool, discard_trailers: bool, post_request: bool) {
     use std::io::{BufRead, BufReader, Read, Write};
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
@@ -1050,6 +1054,16 @@ fn typed_client_response_cases(head_request: bool, discard_trailers: bool) {
     // requires 200 and its exact JSON body.
     let source = include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port);
     assert!(source.contains("let valid = status == 200"));
+    let source = if post_request {
+        source.replace(
+            &format!("http::client::start_get({port}, \"/health\")?"),
+            &format!(
+                "http::client::start_post({port}, \"/health\", std::bytes_from_base64(\"AP8=\")?)?"
+            ),
+        )
+    } else {
+        source
+    };
     let source = if discard_trailers {
         source.replace("start_get", "start_get_discarding_trailers")
     } else {
@@ -1184,16 +1198,35 @@ fn typed_client_response_cases(head_request: bool, discard_trailers: bool) {
             };
             peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
             {
-                let mut lines = BufReader::new(&peer).lines();
-                assert_eq!(
-                    lines.next().unwrap().unwrap(),
-                    if head_request {
-                        "HEAD /health HTTP/1.1"
-                    } else {
-                        "GET /health HTTP/1.1"
+                let mut reader = BufReader::new(&peer);
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                let method = if head_request {
+                    "HEAD"
+                } else if post_request {
+                    "POST"
+                } else {
+                    "GET"
+                };
+                assert_eq!(line, format!("{method} /health HTTP/1.1\r\n"));
+                let mut headers = Vec::new();
+                loop {
+                    line.clear();
+                    assert!(reader.read_line(&mut line).unwrap() > 0);
+                    if line == "\r\n" {
+                        break;
                     }
-                );
-                assert!(lines.any(|line| line.unwrap().is_empty()));
+                    headers.push(line.clone());
+                }
+                if post_request {
+                    assert!(headers.contains(&"Content-Length: 2\r\n".to_string()));
+                    assert!(
+                        headers.contains(&"Content-Type: application/octet-stream\r\n".to_string())
+                    );
+                    let mut body = [0; 2];
+                    reader.read_exact(&mut body).unwrap();
+                    assert_eq!(body, [0, 255]);
+                }
             }
             peer.write_all(
                 b"HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 103 Early Hints\r\nLink: </asset>\r\n\r\n",

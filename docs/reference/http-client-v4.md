@@ -105,7 +105,7 @@ handles informational heads as described below. Status 101, unsupported transfer
 codings, missing required or duplicate
 lengths, malformed fields, truncation and buffered trailing bytes fail closed.
 Bytes arriving after completion are discarded when the connection closes;
-there is no connection reuse. DNS, remote hosts, TLS, custom request headers/bodies,
+there is no connection reuse. DNS, remote hosts, TLS, custom request headers,
 redirect following and automatic retries remain unimplemented here.
 
 Rust host and checked Sovra VM tests cover binary response delivery and owner
@@ -216,3 +216,35 @@ trailers may be discarded. Declaration values cost 32 work units per byte and
 name count is limited by the HTTP header ceiling. Declaration errors identify
 the start of the final head; trailer errors retain their original wire offsets.
 Default mode retains its existing treatment of declarations as ordinary headers.
+
+
+## Bounded binary POST
+
+```json
+{"version":4,"op":"http.post","port":47123,"target":"/upload","body":"AP8="}
+```
+
+This sends bytes 0 and 255. The Sovra package exposes
+`start_post(port, target, body: std::Bytes)`, using canonical Base64 at the host
+boundary. The host validates the body against `http.request.body_bytes` before
+connecting. Empty bodies are admitted, including with a zero body allowance.
+The same existing limit continues to bound received response bodies.
+
+POST uses the GET target rules and exact port grants. The host supplies Host,
+Connection: close, Content-Length from decoded bytes and fixed Content-Type:
+application/octet-stream. Callers cannot provide arbitrary headers, content types
+or transfer coding. The generated head must fit the HTTP head-byte ceiling;
+body bytes are bounded separately. Decoding and queue construction may temporarily
+hold two bounded body copies in addition to the input JSON value.
+
+The immutable queued request advances through the existing partial-write path.
+One deadline captured before connect covers the exchange; one poll budget covers
+sending and receiving. Request-body transmission never resets either. Normal non-HEAD response framing
+applies, including fixed-length, chunked and close-delimited bodies. Nonempty
+trailers refuse by default, and the GET-specific discard option is not accepted
+on POST. Completion/failure/close/cancellation retain the existing owner cleanup.
+No redirect following or automatic retry is performed; callers must account for
+POST side effects themselves if retrying after an uncertain result.
+
+Custom content types, streaming uploads, other methods, remote hosts and TLS
+remain separate G14 work.

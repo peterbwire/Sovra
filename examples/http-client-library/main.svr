@@ -156,3 +156,17 @@ fn test_denied_trailer_discard_get() {
         std::Result::Err(error) => {}
     }
 }
+
+fn test_denied_post() {
+    let body = std::bytes_from_base64("AP8=");
+    match body {
+        std::Result::Ok(bytes) => {
+            let result = http::client::start_post(47123, "/health", bytes);
+            match result {
+                std::Result::Ok(value) => { let failed = 1 / 0; },
+                std::Result::Err(error) => {}
+            }
+        },
+        std::Result::Err(error) => { let failed = 1 / 0; }
+    }
+}

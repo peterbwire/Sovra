@@ -15,6 +15,13 @@ mod client {
         return call("{\"version\":4,\"op\":\"http.get\",\"discard_trailers\":true,\"port\":" +
             std::to_string(port) + ",\"target\":" + encoded + "}");
     }
+    // POST sends bounded binary bytes with host-owned Content-Length framing.
+    export fn start_post(port: Int, target: String, body: std::Bytes) -> std::Result<std::JsonValue, std::Error> {
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.post\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
     // HEAD returns response headers and an empty body without downloading content.
     export fn start_head(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
         let encoded = std::json_stringify(std::JsonValue::String(target))?;

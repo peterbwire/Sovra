@@ -97,3 +97,11 @@ merging metadata or verifying digests. Responses without an
 explicit length or transfer coding wait for peer EOF, under the same bounds.
 EOF delimiting cannot detect an accidentally shortened body. Custom request
 bodies/headers and other-host qualification remain open.
+
+
+For a bounded binary upload, the same HTTP package provides
+`start_post(port, target, body: std::Bytes)`. It uses the existing poll/close
+operations and returns the same typed response value. The host supplies
+Content-Length and application/octet-stream; custom content types and streaming
+uploads remain planned. POST is never automatically retried, since a failed
+exchange may already have caused a server-side effect.

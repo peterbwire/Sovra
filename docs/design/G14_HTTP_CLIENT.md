@@ -142,3 +142,7 @@ Constructed GET now offers explicit bounded trailer discard under the
 [client trailer contract](G14_CLIENT_TRAILER_DISCARD.md). Default clients still
 refuse nonempty trailers; retained metadata and integrity verification remain
 separate work.
+
+The [binary POST contract](G14_POST_CLIENT.md) adds immutable bounded request
+bodies under host-owned framing and the existing exchange owner. Custom content
+types, arbitrary headers and streaming uploads remain separate work.

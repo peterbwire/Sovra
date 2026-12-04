@@ -694,12 +694,13 @@ impl HttpClientReader {
     }
 }
 
-// Construct an origin-form GET or HEAD without caller-controlled framing.
+// Construct an origin-form GET, HEAD or bounded binary POST without caller framing.
 pub(super) fn client_request(
     port: u16,
     target: &str,
     maximum: usize,
     head_request: bool,
+    body: Option<&[u8]>,
 ) -> Result<Vec<u8>, super::HostError> {
     if port == 0
         || !target.starts_with('/')
@@ -714,8 +715,23 @@ pub(super) fn client_request(
             message: "bounded origin-form client target required".into(),
         });
     }
-    let suffix = format!(" HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
-    let method = if head_request { "HEAD " } else { "GET " };
+    let framing = body
+        .map(|body| {
+            format!(
+                "Content-Length: {}\r\nContent-Type: application/octet-stream\r\n",
+                body.len()
+            )
+        })
+        .unwrap_or_default();
+    let suffix =
+        format!(" HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n{framing}\r\n");
+    let method = if body.is_some() {
+        "POST "
+    } else if head_request {
+        "HEAD "
+    } else {
+        "GET "
+    };
     let length = method.len() + target.len() + suffix.len();
     if length > maximum {
         return Err(super::HostError {
@@ -725,7 +741,7 @@ pub(super) fn client_request(
     }
     let mut bytes = Vec::new();
     bytes
-        .try_reserve_exact(length)
+        .try_reserve_exact(length + body.map_or(0, <[u8]>::len))
         .map_err(|_| super::HostError {
             code: "limit",
             message: "client request allocation refused".into(),
@@ -733,5 +749,8 @@ pub(super) fn client_request(
     bytes.extend_from_slice(method.as_bytes());
     bytes.extend_from_slice(target.as_bytes());
     bytes.extend_from_slice(suffix.as_bytes());
+    if let Some(body) = body {
+        bytes.extend_from_slice(body);
+    }
     Ok(bytes)
 }

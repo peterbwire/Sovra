@@ -289,6 +289,7 @@ impl NetworkHostV4 {
                 "http.get" if fields.iter().any(|(key, _)| key == "discard_trailers") => {
                     &["version", "op", "port", "target", "discard_trailers"]
                 }
+                "http.post" => &["version", "op", "port", "target", "body"],
                 "http.get" | "http.head" => &["version", "op", "port", "target"],
                 "net.drain_for" => &["version", "op", "milliseconds"],
                 "net.yield"
@@ -359,7 +360,11 @@ impl NetworkHostV4 {
         if op == "net.drain" {
             return Ok(Ok(J::Int(self.begin_drain() as i64)));
         }
-        if matches!(op, "net.listen" | "net.connect" | "http.get" | "http.head") && self.draining {
+        if matches!(
+            op,
+            "net.listen" | "net.connect" | "http.get" | "http.head" | "http.post"
+        ) && self.draining
+        {
             return Ok(Err(error(
                 "draining",
                 "network listener admission is draining",
@@ -383,7 +388,7 @@ impl NetworkHostV4 {
             checkpoint()?;
             return Ok(Ok(J::Null));
         }
-        if matches!(op, "http.get" | "http.head") {
+        if matches!(op, "http.get" | "http.head" | "http.post") {
             let head_request = op == "http.head";
             let discard_trailers = match fields.iter().find(|(key, _)| key == "discard_trailers") {
                 None => false,
@@ -401,11 +406,22 @@ impl NetworkHostV4 {
                 Ok(J::String(target)) => target,
                 _ => return Ok(Err(error("input", "client target String required"))),
             };
+            let body = if op == "http.post" {
+                match get("body").and_then(|value| {
+                    super::http_exchange_v4::decode(value, self.http.request.body_bytes)
+                }) {
+                    Ok(bytes) => Some(bytes),
+                    Err(e) => return Ok(Err(e)),
+                }
+            } else {
+                None
+            };
             let bytes = match super::http_client_v4::client_request(
                 port,
                 target,
                 self.http.request.head_bytes,
                 head_request,
+                body.as_deref(),
             ) {
                 Ok(bytes) => bytes,
                 Err(e) => return Ok(Err(e)),

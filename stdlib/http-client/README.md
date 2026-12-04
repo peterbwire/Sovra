@@ -9,6 +9,8 @@ The checked data profile is required.
 - `start_get_discarding_trailers(port, target)` explicitly validates and discards
   bounded trailers. It does not retain metadata or verify digests/signatures.
   Ordinary `start_get` continues to reject nonempty trailers.
+- `start_post(port, target, body: std::Bytes)` sends a bounded binary POST with
+  host-owned Content-Length and application/octet-stream Content-Type.
 - `poll(handle)` returns Null while pending, then the host response object.
 - `close(handle)` releases a pending exchange explicitly.
 
