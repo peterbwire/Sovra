@@ -12431,3 +12431,87 @@ packet, paired fixtures and reproducible automated evidence. Further benchmark
 expansion is deferred. G14 resumes at the reusable Sovra HTTP client library
 over the constructed GET host contract. Comparative review benefit remains
 unmeasured. The existing no-publication instruction remains active.
+
+2026-12-04 G14 library foundation: added stdlib/http-client as a local Sovra
+package exposing start_get, poll and close over the version-four host. Target
+JSON encoding uses the existing serializer. A separate package consumer passes
+experimental checked-data Check and Test (one denied-operation test). Successful
+network exchange through this package and health-probe migration remain pending.
+
+2026-12-04 G14 library integration: migrated the health probe to the local
+http-client dependency for start_get, poll and close. Temporary integration
+fixtures now copy the real package files and install its dependency path.
+Source Check passed. All three Linux health integration tests passed, including
+successful exchanges against the Sovra server and independent-peer CLI/native
+cases with varied headers, bad status/body, completion without EOF and oversized
+response refusal. Native launches remove the app source and clear PATH.
+Strict Clippy for the modified integration-test target and whitespace checks
+passed. Additional-platform qualification and higher-level typed responses
+remain open. Changes are local.
+
+2026-12-04 G14 typed client fields: added status and binary body helpers to the
+Sovra HTTP library. Four consumer tests pass, covering denied GET, status/binary
+body extraction and missing fields. Initial test syntax used direct call
+scrutinees unsupported by this profile; local result bindings corrected it.
+Whole-response validation, header helpers and broader malformed-field tests
+remain open. No compiler semantics changed.
+
+2026-12-04 G14 typed-field refusal coverage: the library consumer now has seven
+passing tests. Added wrong-type/missing status and body cases, status range
+refusal at 199/600, admission at 200/599, malformed/noncanonical Base64 refusal,
+empty-body success and binary 0xff preservation without UTF-8 decoding.
+Experimental checked-data source Check and Test pass. Header access and
+whole-response validation remain open.
+
+2026-12-04 G14 header accessor: added header_at returning Header<Bytes> with
+ordered duplicate-name and binary-value preservation. Nine consumer tests pass,
+including bounds, missing headers, malformed pairs, wrong types and Base64
+refusal. The exported record uses a generic value parameter accepted by the
+current package profile. Selected-entry shape/encoding validation does not
+revalidate complete response protocol semantics. Whole-response validation
+remains open. Changes are local.
+
+2026-12-04 G14 response-value validation: added a Sovra library validate helper
+checking status/body and every header pair, including malformed later entries.
+Experimental package Check passes and all ten consumer tests pass. Extra fields
+are accepted. Validation covers public value shape and Base64 encoding; host
+protocol validation and exchange limits retain their existing responsibility.
+Successful validation returns true and refusals propagate Result errors.
+Changes remain local.
+
+2026-12-04 G14 typed health consumer: replaced application-local field/text
+decoding with library validate/status/body calls. Source Check and all ten
+library consumer tests pass. The new independent TCP-peer CLI script passes
+success, wrong-status and wrong-body cases with a binary header and peer write
+half kept open. The client closes on complete framing. Native acceptance was
+previously qualified for the package transport but was not rerun for this typed
+consumer edit. Changes remain local.
+
+2026-12-04 G14 typed library qualification: all three health CLI/native
+integration tests passed after migration to validate/status/body. Native
+launches remove app source and clear PATH. All ten library consumer tests pass.
+Strict Clippy for the integration-test target passes. Updated the G14 checklist
+to close the bounded local library milestone while retaining broader protocol
+and additional-platform criteria. Changes remain local.
+
+2026-12-04 G14 qualification integration: added HTTP library Check/Test and the
+independent typed-client CLI script to the qualifier after its compiler build.
+Fixed Cargo source packaging to include stdlib, required by the new integration
+test include_str fixtures. Cargo package --list confirms library/consumer files.
+All ten source consumer tests, independent CLI checks and 18 qualifier harness
+tests pass. The complete frozen-source qualification was not rerun.
+
+2026-12-04 G14 source-archive verification: cargo package --offline --locked
+--allow-dirty --no-verify succeeded. Explicit cargo check of http_server_v4 from
+the extracted archive succeeded. The existing compiler checked the extracted
+health probe and passed all ten extracted client-library tests. This verifies
+relative dependency paths and include_str inputs from the distribution archive.
+Full archive runtime and other-platform qualification remain open.
+
+2026-12-04 G14 library checkpoint: strict offline all-target/all-feature Clippy
+and cargo fmt checks pass. The health probe Check and ten library source tests
+pass after a readability-only helper indentation cleanup. Consolidated the
+bounded library, consumer integration, qualification stages and source-packaging
+fix on local branch compiler/g14-http-client-library. Prior CLI/native and
+archive verification evidence is recorded above. Next protocol scope remains
+bounded informational response handling under the existing client design.

@@ -1,0 +1,55 @@
+# Experimental Sovra HTTP client package
+
+Add a local dependency pointing to this directory and use `http::client`.
+The checked data profile is required.
+
+- `start_get(port, target)` returns the execution-owned handle as JsonValue Int.
+- `poll(handle)` returns Null while pending, then the host response object.
+- `close(handle)` releases a pending exchange explicitly.
+
+The package JSON-encodes targets before calling the version-four host.
+Connection grants, request validation, budgets, deadlines and cleanup are
+enforced by that host. Applications drive polling and pacing and decode response
+fields according to docs/reference/http-client-v4.md. Host errors propagate
+through Result. Completion consumes the handle.
+
+The consumer in examples/http-client-library checks package resolution and
+denied execution without a network grant. The health probe in
+examples/http-loopback/client uses this package for start, poll and close.
+The Linux health integration tests copy the actual package into their fixture
+and exercise the reference server and an independent peer through CLI/native
+launches. Applications must retain the package dependency when building.
+
+Typed field helpers are also available. status(response) returns Result<Int,Error>
+for a status in 200 through 599. body(response) returns Result<Bytes,Error>
+using strict Base64 decoding. Missing or incorrectly typed fields return
+http_response_value. Base64 errors retain the existing codec error.
+These helpers validate their individual fields. The header_at and validate
+helpers below provide header access and response-value validation.
+
+Consumer tests cover status boundaries 200/599, out-of-range 199/600, missing
+and incorrectly typed fields, malformed/noncanonical Base64, empty bodies and
+binary 0xff preservation. Run from the repository root:
+
+```sh
+target/debug/svr test --experimental-generics --experimental-data examples/http-client-library
+```
+
+header_at(response, index) returns Result<Header<Bytes>,Error> for a zero-based
+wire-order entry. Duplicate names and original spelling are retained, and the
+value is decoded as binary bytes. Missing headers, invalid indexes, malformed
+pairs and invalid Base64 return errors. This accessor validates the selected
+pair's shape and encoding. HTTP field-name/value protocol validation remains
+the host parser's responsibility. It does not validate other entries.
+
+validate(response) returns Result<Bool,Error>, succeeding with true after checking
+status, decoding the body and validating the shape and Base64 value of every
+header pair. Missing fields and malformed later entries return an error.
+Extra object fields are allowed. The helper validates the public value shape
+and codecs. Network framing, field syntax, byte limits and deadlines are
+enforced by the HTTP host before publication. Manually constructed JSON values
+do not acquire protocol-validity guarantees by calling this helper.
+
+The health probe now uses validate/status/body instead of local field decoders.
+Run python3 scripts/test-http-client-library.py for independent TCP-peer CLI
+checks of successful status/body handling and application-level rejection.

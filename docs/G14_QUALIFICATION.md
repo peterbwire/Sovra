@@ -211,3 +211,25 @@ the native project before launch and verifies listener reuse and child cleanup.
 The target already belongs to the G14 qualification suite. The focused run and
 its prerequisites are described in [signal launch](reference/http-signal-launch-v4.md).
 A02 still requires a fresh aggregate run on the selected revision.
+
+## Local HTTP library qualification stages
+
+The qualifier now runs checked-data Check/Test for examples/http-client-library
+and the independent typed-client CLI script after building svr. The consumer
+contains ten field/refusal tests. The CLI script exercises success, wrong status,
+wrong body and completion without peer EOF. Existing http_server_v4 health
+tests retain CLI/native integration. Cargo source packaging includes stdlib
+so packaged integration tests can resolve their included library fixtures.
+
+These stages were run individually on Linux alongside all 18 qualifier harness
+tests. The entire frozen-source qualification was not rerun for this change.
+
+Source-archive verification on 2026-12-04 created the Cargo archive offline,
+extracted it under target/http-package-check, and successfully ran cargo check
+for http_server_v4 against that extracted manifest. The archive contained 1060
+files. The checkout compiler also checked the extracted health-client package
+and passed all ten extracted library-consumer tests using archive-relative
+dependencies. This establishes source inclusion and dependency resolution for
+those checks. Cargo's automatic package verification was disabled in favor of
+the explicit extracted-manifest check. Complete archive runtime/platform
+qualification remains open.

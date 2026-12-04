@@ -124,3 +124,12 @@ deadline and poll budget across connect/send/receive. The health probe uses this
 path. Existing response-only transfer remains available without changing its
 caller-declared GET contract. The current milestone does not add arbitrary
 headers/bodies, remote transport, TLS, retries or redirect following.
+
+## Reusable Sovra package
+
+The local stdlib/http-client package exposes constructed GET start, polling and
+explicit close through the existing host operations. Typed helpers provide
+status, binary body, indexed headers and validation of response-value fields.
+The health probe consumes the package. A separate consumer exercises valid
+values, missing/wrong types, bounds, duplicate headers and malformed Base64.
+Broader protocol support and additional-platform qualification remain open.

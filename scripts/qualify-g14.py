@@ -245,6 +245,14 @@ def main():
         ('msrv', ['cargo', '+1.74.0', 'check', '--locked', '--all-targets']),
         ('build-cli', ['cargo', '+stable', 'build', '--locked', '--bin', 'svr', '--target-dir', str(ROOT / 'target')]),
     ]
+    compiler = str(ROOT / 'target/debug/svr')
+    commands += [
+        ('http-library-check', [compiler, 'check', '--experimental-generics',
+                                '--experimental-data', 'examples/http-client-library']),
+        ('http-library-test', [compiler, 'test', '--experimental-generics',
+                               '--experimental-data', 'examples/http-client-library']),
+        ('http-library-cli', ['python3', 'scripts/test-http-client-library.py']),
+    ]
     if args.windows_compile:
         commands.append(('windows-compile', ['cargo', '+stable', 'check', '--locked', '--all-targets', '--target', 'x86_64-pc-windows-gnu']))
     commands += [(name, ['node', 'scripts/' + name + '.mjs']) for name in NODE]

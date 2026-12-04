@@ -849,11 +849,13 @@ for file in sorted(out.rglob('*')):
 #[test]
 fn sovra_health_client_runs_as_source_and_standalone() {
     let f = Fixture::new();
+    install_client_library(&f);
     let client = f.root.join("client");
     std::fs::create_dir(&client).unwrap();
     std::fs::write(
         client.join("sovra.toml"),
-        include_str!("../examples/http-loopback/client/sovra.toml"),
+        include_str!("../examples/http-loopback/client/sovra.toml")
+            .replace("../../../stdlib/http-client", "../http-library"),
     )
     .unwrap();
     for (path, template) in [
@@ -952,7 +954,15 @@ fn oversized_health_response_is_refused_before_peer_eof() {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
     let f = Fixture::new();
+    install_client_library(&f);
     let app = f.root.join("app");
+    std::fs::write(
+        app.join("sovra.toml"),
+        include_str!("../examples/http-loopback/client/sovra.toml")
+            .replace("../../../stdlib/http-client", "../http-library"),
+    )
+    .unwrap();
+
     std::fs::write(
         app.join("main.svr"),
         include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port),
@@ -1016,7 +1026,15 @@ fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
     listener.set_nonblocking(true).unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
     let f = Fixture::new();
+    install_client_library(&f);
     let app = f.root.join("app");
+    std::fs::write(
+        app.join("sovra.toml"),
+        include_str!("../examples/http-loopback/client/sovra.toml")
+            .replace("../../../stdlib/http-client", "../http-library"),
+    )
+    .unwrap();
+
     std::fs::write(
         app.join("main.svr"),
         include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port),
@@ -1108,5 +1126,23 @@ fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
                 std::thread::sleep(Duration::from_millis(5));
             }
         }
+    }
+}
+
+fn install_client_library(f: &Fixture) {
+    let directory = f.root.join("http-library");
+    std::fs::create_dir(&directory).unwrap();
+    for (name, contents) in [
+        (
+            "sovra.toml",
+            include_str!("../stdlib/http-client/sovra.toml"),
+        ),
+        ("main.svr", include_str!("../stdlib/http-client/main.svr")),
+        (
+            "client.svr",
+            include_str!("../stdlib/http-client/client.svr"),
+        ),
+    ] {
+        std::fs::write(directory.join(name), contents).unwrap();
     }
 }

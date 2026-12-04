@@ -1,0 +1,155 @@
+mod client {
+    fn call(input: String) -> std::Result<std::JsonValue, std::Error> {
+        let request = std::json_parse(input)?;
+        return std::host_call(request);
+    }
+    // JSON encoding preserves target bytes without permitting JSON injection.
+    export fn start_get(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"http.get\",\"port\":" +
+            std::to_string(port) + ",\"target\":" + encoded + "}");
+    }
+    // Null means pending. Completion consumes the execution-owned handle.
+    export fn poll(handle: Int) -> std::Result<std::JsonValue, std::Error> {
+        return call("{\"version\":4,\"op\":\"http.poll_client_response\",\"handle\":" +
+            std::to_string(handle) + "}");
+    }
+    export fn close(handle: Int) -> std::Result<std::JsonValue, std::Error> {
+        return call("{\"version\":4,\"op\":\"net.close\",\"handle\":" +
+            std::to_string(handle) + "}");
+    }
+
+    fn invalid_response() -> std::Error {
+        return std::Error { code: "http_response_value", message: "invalid HTTP response field", offset: std::Option::<Int>::None() };
+    }
+    fn field(value: std::JsonValue, key: String) -> std::JsonValue {
+        match value {
+            std::JsonValue::Object(items) => {
+                let found = std::map_get(items, key);
+                match found {
+                    std::Option::Some(item) => { return item; },
+                    std::Option::None() => { return std::JsonValue::Null(); }
+                }
+            },
+            std::JsonValue::Null() => { return std::JsonValue::Null(); },
+            std::JsonValue::Bool(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::Int(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::Float(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::String(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::Array(items) => { return std::JsonValue::Null(); }
+        }
+    }
+
+    export fn status(response: std::JsonValue) -> std::Result<Int, std::Error> {
+        let value = field(response, "status");
+        match value {
+            std::JsonValue::Int(code) => {
+                if code >= 200 && code <= 599 {
+                    return std::Result::<Int, std::Error>::Ok(code);
+                }
+            },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::String(item) => {},
+            std::JsonValue::Array(items) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<Int, std::Error>::Err(invalid_response());
+    }
+    export fn body(response: std::JsonValue) -> std::Result<std::Bytes, std::Error> {
+        let value = field(response, "body");
+        match value {
+            std::JsonValue::String(encoded) => { return std::bytes_from_base64(encoded); },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::Array(items) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<std::Bytes, std::Error>::Err(invalid_response());
+    }
+
+    export struct Header<T> { name: String, value: T }
+    export fn header_at(response: std::JsonValue, index: Int) -> std::Result<Header<std::Bytes>, std::Error> {
+        let value = field(response, "headers");
+        match value {
+            std::JsonValue::Array(items) => {
+                if index >= 0 && index < std::array_len(items) {
+                    return decode_header(items[index]);
+                }
+            },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::String(item) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<Header<std::Bytes>,std::Error>::Err(invalid_response());
+    }
+    fn decode_header(value: std::JsonValue) -> std::Result<Header<std::Bytes>,std::Error> {
+        match value {
+            std::JsonValue::Array(pair) => {
+                if std::array_len(pair) == 2 {
+                    let first = pair[0];
+                    match first {
+                        std::JsonValue::String(name) => {
+                            let second = pair[1];
+                            match second {
+                                std::JsonValue::String(encoded) => {
+                                    let bytes = std::bytes_from_base64(encoded)?;
+                                    return std::Result::<Header<std::Bytes>,std::Error>::Ok(Header::<std::Bytes> { name: name, value: bytes });
+                                },
+                                std::JsonValue::Null() => {},
+                                std::JsonValue::Bool(item) => {},
+                                std::JsonValue::Int(item) => {},
+                                std::JsonValue::Float(item) => {},
+                                std::JsonValue::Array(items) => {},
+                                std::JsonValue::Object(items) => {}
+                            }
+                        },
+                        std::JsonValue::Null() => {},
+                        std::JsonValue::Bool(item) => {},
+                        std::JsonValue::Int(item) => {},
+                        std::JsonValue::Float(item) => {},
+                        std::JsonValue::Array(items) => {},
+                        std::JsonValue::Object(items) => {}
+                    }
+                }
+            },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::String(item) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<Header<std::Bytes>,std::Error>::Err(invalid_response());
+    }
+
+    // Validate the public response fields and every header pair.
+    export fn validate(response: std::JsonValue) -> std::Result<Bool,std::Error> {
+        let code = status(response)?;
+        let bytes = body(response)?;
+        let value = field(response, "headers");
+        match value {
+            std::JsonValue::Array(items) => {
+                let mut index = 0;
+                while index < std::array_len(items) {
+                    let header = decode_header(items[index])?;
+                    index = index + 1;
+                }
+                return std::Result::<Bool,std::Error>::Ok(true);
+            },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::String(item) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<Bool,std::Error>::Err(invalid_response());
+    }
+}

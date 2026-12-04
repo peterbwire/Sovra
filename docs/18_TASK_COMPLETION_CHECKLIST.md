@@ -355,8 +355,9 @@ Implemented evidence:
 
 ## G14 — Resources, networking, HTTP and server lifecycle (active, partial)
 
-Current handoff (2026-12-04): resume the reusable Sovra HTTP client library above
-the constructed GET/response host API. The bounded Task Manager reviewability
+Current handoff (2026-12-04): the local Sovra HTTP client library now exposes
+GET start/poll/close and typed status/body/header/value checks above the host API.
+Continue broader response-protocol support after this bounded library qualification. The bounded Task Manager reviewability
 pilot is closed locally with automated evidence retained in
 [its results](../benchmarks/review-pilot/RESULTS.md). Comparative reviewer speed
 and missed-bug rates remain unmeasured. Further benchmark expansion is deferred.
@@ -367,7 +368,8 @@ Master directive additions (proposed; see backlog IDs):
 - [x] A01 qualified authenticated SIGINT/SIGTERM shutdown with a pending verifier for Linux CLI and project-free native launches. See [signal evidence](reference/http-signal-launch-v4.md).
 - [x] Exercise the [loopback client](design/G14_LOOPBACK_CLIENT.md) against the Sovra HTTP server through both CLI and project-free native execution in the Linux G14 suite (A09).
 - [x] Implement the [bounded HTTP response reader and constructed GET host API](design/G14_HTTP_CLIENT.md), with checked Sovra access and Linux CLI/native health-client acceptance (A09).
-- [ ] Build a reusable Sovra client library above the host API and extend HTTP protocol support beyond the bounded loopback GET/Content-Length profile (A09).
+- [x] Build the bounded local Sovra HTTP client package above the host API, with typed response helpers and real health-probe integration (A09).
+- [ ] Extend HTTP protocol support beyond the bounded loopback GET/Content-Length profile and qualify additional hosts (A09).
 - [ ] Add outbound TCP/UDP, HTTP clients, WebSockets, reusable routing/middleware, database/configuration/background-task services and distributed-service foundations through reviewed bounded APIs (A08/A09).
 - [ ] Approve structured task/channel/synchronization/async/supervision semantics; distinguish general concurrency from the current cooperative connection pool (A08).
 - [ ] Use audited TLS/crypto implementations; qualify remote grants, credential issuance/storage/rotation/revocation and deployment rather than treating verifier delegation as a complete identity system (A09).
