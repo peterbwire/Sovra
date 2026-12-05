@@ -13123,3 +13123,26 @@ cases now pass in CLI/native client modes. Focused final Clippy and Rust 1.74
 checks of http_server_v4, formatting, documentation links and diff whitespace
 also passed after the fixture correction. No runs are pending for this slice.
 Work is committed locally, not pushed or merged.
+
+2026-12-05 G14 library qualification evidence: recorded acceptance in
+`docs/design/G14_LIBRARY_QUALIFICATION.md`. The runner already executed the real
+HTTP package tests but previously accepted a zero exit code with zero tests.
+A new regression demonstrated that false success before the fix (19 tests run,
+one expected regression failure). The runner now requires a positive summary,
+zero failures, equal passed/total counts and matching unique PASS names. Missing,
+duplicate, contradictory and unknown output refuses; evidence and coverage_valid
+are retained, and later stages stop on invalid output. No fixed test-count
+threshold or independent source-inventory guarantee is introduced.
+
+Validation:
+
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 21 passed after the fix, including persisted evidence, zero-test rejection and malformed-output cases. The final regression also verifies coverage_valid:false and the retained failure reason.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 26 passed. The new library_results parser accepted this actual log and returned the same 26 unique names and counts.
+- `node scripts/check-doc-links.mjs`: 365 Markdown files / 1,894 local links passed; external URLs and heading fragments excluded.
+- `git diff --check`: passed.
+
+Only Python runner/tests and documentation changed. Rust/native regressions and
+full frozen-source G14 qualification were not rerun; this is qualification-runner
+hardening, not a new full acceptance result. G14 remains partial. Next work is
+refreshing restricted-profile evidence and prioritizing remaining client/server
+capabilities (streaming, remote/DNS/TLS and wider server requirements remain open).

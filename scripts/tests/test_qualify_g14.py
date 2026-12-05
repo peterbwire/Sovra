@@ -45,6 +45,37 @@ class QualificationTests(unittest.TestCase):
         self.assertEqual(report['runs'][0]['exit_code'], 7)
         self.assertFalse((self.out / 'never.log').exists())
 
+    def test_library_zero_exit_without_tests_cannot_qualify(self):
+        report = self.run_case([
+            ('http-library-test', [sys.executable, '-c', 'print("0 passed; 0 failed; 0 total")']),
+            ('never', [sys.executable, '-c', 'print("unexpected")']),
+        ])
+        self.assertFalse(report['success'])
+        self.assertFalse(report['runs'][0]['coverage_valid'])
+        self.assertIn('HTTP library test evidence', report['failure'])
+        self.assertFalse((self.out / 'never.log').exists())
+
+    def test_library_evidence_retains_names_and_positive_counts(self):
+        output = 'PASS test_empty\nPASS test_unicode\n2 passed; 0 failed; 2 total'
+        report = self.run_case([('http-library-test', [sys.executable, '-c', f'print({output!r})'])])
+        self.assertTrue(report['success'])
+        record = report['runs'][0]
+        self.assertTrue(record['coverage_valid'])
+        self.assertEqual(record['library_tests'], dict(
+            passed=2, failed=0, total=2, tests=['test_empty', 'test_unicode']))
+
+    def test_library_parser_refuses_missing_duplicate_failed_and_inconsistent_evidence(self):
+        valid = 'PASS test_one\n1 passed; 0 failed; 1 total'
+        for output in ['', '1 passed; 0 failed; 1 total',
+                       'PASS test_one', valid + '\n' + valid,
+                       'PASS test_one\nPASS test_one\n2 passed; 0 failed; 2 total',
+                       'PASS test_one\n1 passed; 1 failed; 2 total',
+                       'PASS test_one\n2 passed; 0 failed; 2 total',
+                       'PASS test_one\n1 passed; 0 failed; 2 total',
+                       valid + '\nSKIP test_two', valid + '\nPASS test_two']:
+            with self.subTest(output=output), self.assertRaises(ValueError):
+                Q.library_results(output)
+
     def test_missing_command_is_retained(self):
         report = self.run_case([('missing', [str(self.root / 'not-a-command')])])
         self.assertFalse(report['success'])

@@ -57,7 +57,13 @@ a fresh CLI build and four Node security/language/catalog/documentation checks.
 The optional Windows stage adds compile checking only. No test-count threshold
 substitutes for coverage: every required Rust target must appear exactly once
 with positive passing counts, no failures, no ignored tests and no filtering.
-A missing or cfg-disabled target cannot pass qualification.
+A missing or cfg-disabled target cannot pass qualification. The HTTP library
+stage also requires a positive summary with zero failures, equal passed/total
+counts and matching unique PASS test names. Missing, duplicate, contradictory or
+unexpected output fails even when the command exits zero. Parsed names/counts
+and coverage validity are retained in verification.json; later stages stop on
+invalid evidence. This validates the observed report, not an independent source
+test inventory. See [library evidence criteria](design/G14_LIBRARY_QUALIFICATION.md).
 
 The Rust suite includes owned sockets, network host/policy, actual network CLI/
 native clients, fixed/chunked framing, validated-discard trailers, Continue,

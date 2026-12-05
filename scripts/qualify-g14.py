@@ -165,6 +165,28 @@ def execute(command, log, cwd, env, timeout):
     return record
 
 
+def library_results(text):
+    """Validate the CLI's complete text test report, without a fixed test count."""
+    names = []
+    summary = None
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        passed = re.fullmatch(r'PASS (test_[A-Za-z0-9_]+)', line)
+        counts = re.fullmatch(r'(\d+) passed; (\d+) failed; (\d+) total', line)
+        if passed and summary is None:
+            names.append(passed.group(1))
+        elif counts and summary is None:
+            summary = tuple(map(int, counts.groups()))
+        else:
+            raise ValueError('unexpected or duplicate library test output')
+    if (summary is None or summary[0] <= 0 or summary[1] != 0
+            or summary[0] != summary[2] or len(names) != summary[0]
+            or len(set(names)) != len(names)):
+        raise ValueError('missing, failed or inconsistent library tests')
+    return dict(passed=summary[0], failed=summary[1], total=summary[2], tests=names)
+
+
 def qualify(root, out, commands, env, timeout=1200):
     """Write progress after every stage, failing closed on source drift or partial coverage."""
     out.mkdir(parents=True, exist_ok=False)
@@ -201,6 +223,14 @@ def qualify(root, out, commands, env, timeout=1200):
                     record['coverage_valid'] = False
                 if not record['coverage_valid']:
                     report['failure'] = 'missing, skipped or partial Rust target coverage'
+            if name == 'http-library-test' and record['exit_code'] == 0:
+                try:
+                    record['library_tests'] = library_results(
+                        (out / (name + '.log')).read_text(errors='replace'))
+                    record['coverage_valid'] = True
+                except ValueError:
+                    record['coverage_valid'] = False
+                    report['failure'] = 'missing, failed or inconsistent HTTP library test evidence'
             if record['source_sha256_end'] != report['source_sha256']:
                 report['failure'] = 'source changed during ' + name
             if record['exit_code'] != 0:
