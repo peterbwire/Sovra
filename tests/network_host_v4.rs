@@ -1412,6 +1412,7 @@ fn constructed_body_methods_own_short_writes_and_response_under_one_handle() {
         None,
         Some("application/json"),
         Some("application/octet-stream"),
+        Some("text/plain"),
     ] {
         for (operation, method, length, encoded_length, empty_post) in [
             ("http.get", "GET", "0", "MA==", false),
@@ -1767,6 +1768,12 @@ fn post_content_type_is_a_closed_preflight_choice() {
             r#""text/plain""#,
             r#""application/json; charset=utf-8""#,
             r#""Application/Json""#,
+            r#""Text/Plain""#,
+            r#""text/plain; charset=utf-8""#,
+            r#""text/*""#,
+            r#""text/plain,application/json""#,
+            r#"" text/plain""#,
+            r#""text/plain\r\nHost: other""#,
             r#""application/json\r\nX-Injected: yes""#,
         ] {
             let input = format!(
@@ -1828,6 +1835,12 @@ fn accept_option_is_strict_bounded_and_composes_with_existing_fields() {
             r#""*/*""#,
             r#""application/json;q=1""#,
             r#""Application/Json""#,
+            r#""Text/Plain""#,
+            r#""text/plain; charset=utf-8""#,
+            r#""text/*""#,
+            r#""text/plain,application/json""#,
+            r#"" text/plain""#,
+            r#""text/plain\r\nHost: other""#,
             r#""application/json\r\nHost: other""#,
         ] {
             let input = format!(
@@ -1856,7 +1869,7 @@ fn accept_option_is_strict_bounded_and_composes_with_existing_fields() {
         );
     }
     let composed = format!(
-        r#"{{"version":4,"op":"http.get","port":{port},"target":"/","discard_trailers":true,"accept":"application/json"}}"#
+        r#"{{"version":4,"op":"http.get","port":{port},"target":"/","discard_trailers":true,"accept":"text/plain"}}"#
     );
     assert_eq!(call(&mut host(), &composed).unwrap_err().code, "authority");
     assert_eq!(

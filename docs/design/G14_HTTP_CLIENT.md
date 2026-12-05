@@ -161,3 +161,6 @@ arbitrary-header capability.
 
 [Bounded DELETE and OPTIONS](G14_DELETE_OPTIONS_CLIENT.md) reuse bodyless request
 construction and ordinary non-HEAD response handling. OPTIONS * remains unsupported.
+
+[Plain-text Accept](G14_TEXT_ACCEPT.md) extends the closed response negotiation
+choices without changing request body types or decoding responses.

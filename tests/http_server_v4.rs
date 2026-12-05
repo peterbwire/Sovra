@@ -1063,6 +1063,10 @@ fn typed_client_accept_json_post_in_cli_and_native() {
     );
 }
 #[test]
+fn typed_client_accept_text_in_cli_and_native() {
+    typed_client_response_cases(false, false, false, false, "GET", Some("text/plain"));
+}
+#[test]
 fn typed_client_delete_in_cli_and_native() {
     typed_client_response_cases(false, false, false, false, "DELETE", None);
 }

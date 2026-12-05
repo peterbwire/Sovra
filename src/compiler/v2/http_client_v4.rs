@@ -722,8 +722,12 @@ pub(super) fn client_request(
             message: "supported request content type required".into(),
         });
     }
-    if accept.is_some_and(|value| !matches!(value, "application/json" | "application/octet-stream"))
-    {
+    if accept.is_some_and(|value| {
+        !matches!(
+            value,
+            "application/json" | "application/octet-stream" | "text/plain"
+        )
+    }) {
         return Err(super::HostError {
             code: "input",
             message: "supported Accept value required".into(),

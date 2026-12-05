@@ -122,7 +122,7 @@ or Merge Patch formats, and no method is automatically retried.
 
 Use `start_get_with_accept(port,target,accept)` or
 `start_post_json_with_accept(port,target,value,accept)` for bounded format
-negotiation. The only choices are application/json and application/octet-stream.
+negotiation. The choices are application/json, application/octet-stream and text/plain.
 Accept is advisory: inspect the actual response instead of assuming the requested
 format. Existing helpers send no Accept header.
 

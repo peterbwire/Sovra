@@ -361,7 +361,7 @@ The response reader also handles bounded informational prefixes and bodyless
 204/304 responses, bounded chunked GET bodies with empty trailers, and bounded
 close-delimited GET bodies that publish only at peer EOF. Constructed GET now
 permits explicit bounded trailer discard; defaults still reject nonempty trailers.
-Constructed methods also support a closed JSON/binary Accept choice. DELETE and
+Constructed methods also support a closed JSON/binary/plain-text Accept choice. DELETE and
 OPTIONS send no body and use ordinary response framing; OPTIONS * is unsupported.
 205 requires explicit zero-length framing. Continue broader
 response-protocol support (trailer retention/integrity, controlled headers and remaining methods/media types) and refresh

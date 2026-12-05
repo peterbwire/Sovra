@@ -303,7 +303,7 @@ headers, streaming, remote transport and TLS remain separate work.
 ## Controlled Accept negotiation
 
 All constructed GET/HEAD/POST/PUT/PATCH/DELETE/OPTIONS operations optionally accept an `accept`
-String equal to `application/json` or `application/octet-stream`. Omission emits
+String equal to `application/json`, `application/octet-stream` or `text/plain`. Omission emits
 no Accept header. Lists, parameters, wildcard values, case variants, controls and
 non-Strings refuse before connection. Other host operations reject the field.
 
@@ -341,3 +341,9 @@ may contain bodies. No automatic retry, redirect, capability probe, Allow/CORS
 interpretation or deletion confirmation is performed. Callers decide whether to
 issue a DELETE and interpret the returned status. Partial writes, aggregate
 budgets, deadlines, drain refusal and terminal cleanup remain shared.
+
+Plain-text negotiation uses the existing `start_get_with_accept(port,target,"text/plain")`
+helper (or the JSON POST Accept helper). It does not decode the response as text
+or enable text/plain request Content-Type. Inspect the actual response and use
+explicit UTF-8 conversion only when appropriate. Parameters such as charset=utf-8
+remain unsupported in Accept. See [acceptance criteria](../design/G14_TEXT_ACCEPT.md).

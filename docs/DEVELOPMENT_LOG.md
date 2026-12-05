@@ -12974,3 +12974,32 @@ response cases in each of CLI and native modes, totaling 72 launches. Peers
 check the actual method; cases include body-bearing fixed/chunked/EOF responses,
 bodyless statuses, informational prefixes and rejected framing/trailers.
 `git diff --check` passed. Changes remain local; nothing was pushed or merged.
+
+2026-12-05 G14 plain-text Accept: acceptance was recorded before implementation
+in `docs/design/G14_TEXT_ACCEPT.md`. Extended both host preflight and constructed
+request validation to accept exact text/plain alongside JSON and binary. Existing
+helpers and omission behavior remain unchanged. Accept remains advisory; response
+bytes/metadata are preserved without text decoding. Request content_type still
+rejects text/plain. No dependencies, authority or language semantics changed.
+
+Validation:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 40 host and 26 client tests passed. Exact text/plain wire output is covered across seven methods, including short writes, conflicting response Content-Type preservation, invalid values, head capacity and GET trailer-discard composition.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 22 passed.
+- `node scripts/check-doc-links.mjs`: 361 Markdown files and 1,887 local links passed. External URLs and heading fragments were not checked.
+
+`cargo test --offline --locked --test http_server_v4 typed_client_accept_text_in_cli_and_native -- --nocapture`
+passed (1 test, 22 filtered out). It exercises eighteen response cases in each
+of CLI and native execution (36 launches), checking the exact Accept header.
+Native execution removes the app source and clears PATH; copied dependencies
+remain. `git diff --check` passed. Changes are local and unpushed.
+
+Full repository/G14
+qualification and other platforms were not rerun. Socket checks use sandbox
+network access. G14 remains partial: broader controlled headers, request media,
+streaming, trailer retention/integrity, remote/DNS/TLS and server requirements
+remain open. Next work should address bounded request media without introducing
+arbitrary header injection or implicit response conversion.
