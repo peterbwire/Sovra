@@ -139,3 +139,11 @@ For plain text, use `start_post_text(port,target,text)` (or `start_put_text` /
 text/plain; charset=utf-8. A lambda character occupies two bytes; limits and
 Content-Length use that byte count. Empty text is allowed, newlines are preserved,
 and no response text conversion is implied. These remain bounded loopback APIs.
+
+
+For a server configured with explicit Origin admission, use
+`start_get_with_origin(port,target,"https://client.example")`. The server still
+checks its own policy. Origin describes the caller's declared context; it does
+not authenticate that caller or change the plaintext loopback transport.
+Paths, credentials and opaque null are unsupported. No automatic CORS preflight
+is performed; existing helpers continue omitting Origin.

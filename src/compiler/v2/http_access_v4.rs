@@ -138,7 +138,7 @@ impl HttpAccessPolicy {
         }
     }
 }
-fn valid_origin(value: &[u8]) -> bool {
+pub(super) fn valid_origin(value: &[u8]) -> bool {
     if value.len() > 256 {
         return false;
     }

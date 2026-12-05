@@ -26,6 +26,12 @@ mod client {
         return call("{\"version\":4,\"op\":\"http.get\",\"port\":" + std::to_string(port) +
             ",\"target\":" + encoded_target + ",\"accept\":" + encoded_accept + "}");
     }
+    export fn start_get_with_origin(port: Int, target: String, origin: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_origin = std::json_stringify(std::JsonValue::String(origin))?;
+        return call("{\"version\":4,\"op\":\"http.get\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"origin\":" + encoded_origin + "}");
+    }
     export fn start_post_json_with_accept(port: Int, target: String, value: std::JsonValue, accept: String) -> std::Result<std::JsonValue, std::Error> {
         let text = std::json_stringify(value)?;
         let body = std::bytes_from_text(text)?;

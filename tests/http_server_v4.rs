@@ -1076,7 +1076,19 @@ fn typed_client_options_in_cli_and_native() {
 }
 #[test]
 fn typed_client_text_post_in_cli_and_native() {
-    typed_client_response_cases_with_text(false, false, true, false, "POST", None, true);
+    typed_client_response_cases_with_text(false, false, true, false, "POST", (None, None), true);
+}
+#[test]
+fn typed_client_origin_in_cli_and_native() {
+    typed_client_response_cases_with_text(
+        false,
+        false,
+        false,
+        false,
+        "GET",
+        (None, Some("https://client.example")),
+        false,
+    );
 }
 fn typed_client_response_cases(
     head_request: bool,
@@ -1092,7 +1104,7 @@ fn typed_client_response_cases(
         post_request,
         json_post,
         body_method,
-        accept,
+        (accept, None),
         false,
     );
 }
@@ -1102,10 +1114,11 @@ fn typed_client_response_cases_with_text(
     post_request: bool,
     json_post: bool,
     body_method: &str,
-    accept: Option<&str>,
+    headers: (Option<&str>, Option<&str>),
     text_post: bool,
 ) {
     use std::io::{BufRead, BufReader, Read, Write};
+    let (accept, origin) = headers;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
@@ -1153,6 +1166,14 @@ fn typed_client_response_cases_with_text(
         source.replace(
             "start_get",
             &format!("start_{}", body_method.to_ascii_lowercase()),
+        )
+    } else {
+        source
+    };
+    let source = if let Some(origin) = origin {
+        source.replace(
+            &format!("start_get({port}, \"/health\")?"),
+            &format!("start_get_with_origin({port}, \"/health\", \"{origin}\")?"),
         )
     } else {
         source
@@ -1336,6 +1357,15 @@ fn typed_client_response_cases_with_text(
                     assert_eq!(accept_headers, vec![&format!("Accept: {value}\r\n")]);
                 } else {
                     assert!(accept_headers.is_empty());
+                }
+                let origin_headers: Vec<_> = headers
+                    .iter()
+                    .filter(|line| line.starts_with("Origin:"))
+                    .collect();
+                if let Some(origin) = origin {
+                    assert_eq!(origin_headers, vec![&format!("Origin: {origin}\r\n")]);
+                } else {
+                    assert!(origin_headers.is_empty());
                 }
                 if post_request {
                     let expected = if text_post {

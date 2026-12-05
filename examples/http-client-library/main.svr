@@ -277,3 +277,11 @@ fn test_denied_patch_text() {
         std::Result::Err(error) => {}
     }
 }
+
+fn test_denied_get_with_origin() {
+    let result = http::client::start_get_with_origin(47123, "/health", "https://client.example");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}

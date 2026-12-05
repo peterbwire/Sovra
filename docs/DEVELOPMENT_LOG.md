@@ -13040,3 +13040,40 @@ Remaining focused checks passed:
 - `node scripts/check-doc-links.mjs`: 362 Markdown files / 1,889 local links; external URLs and heading fragments excluded.
 
 Changes are committed locally; nothing was pushed or merged.
+
+2026-12-05 G14 explicit client Origin: acceptance recorded before implementation
+in `docs/design/G14_CLIENT_ORIGIN.md`. All constructed methods now accept optional
+bounded Origin metadata using the unchanged server validator. Omission remains
+header-free. The object ceiling is eight fields to compose Origin with Accept
+and body content_type; exact schemas and duplicate checks remain. The request
+builder independently validates Origin and charges its line to the head limit.
+The Sovra package adds start_get_with_origin. No dependencies, language semantics,
+transport, grants, credentials or automatic CORS behavior were introduced.
+
+`cargo test --offline --locked --test network_host_v4 --test http_client_v4`
+passed 42 host and 26 client tests. Wire cases cover omitted/explicit Origin on
+all seven methods, all Accept choices and binary/empty bodies under short writes.
+Additional tests reject malformed/mistyped/oversized/duplicate Origin, enforce
+head capacity and authority, and compose GET trailer discard without connecting
+on refusal. Course, package, reference and G14 handoff documentation are updated.
+
+Final verification passed:
+
+- `cargo test --offline --locked --test http_server_v4 typed_client_origin_in_cli_and_native -- --nocapture`: 1 passed, 24 filtered out; eighteen response cases in each mode (36 launches), checking exactly one Origin header. Native startup removes app source and clears PATH; copied dependencies remain.
+- `cargo test --offline --locked --test http_access_v4`: 10 passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 26 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check` and `git diff --check`: passed.
+- `node scripts/check-doc-links.mjs`: 363 Markdown files / 1,891 local links passed; external URLs and heading fragments excluded.
+
+Socket tests used sandbox network access. Native coverage specifically exercises
+the GET helper; the other methods have focused Rust wire coverage. Work remains
+local and unpushed.
+
+Full repository/G14
+qualification and other OS runs are not repeated. G14 remains partial; broader
+headers, streaming, trailer retention/integrity, remote networking/DNS/TLS and
+wider server capabilities remain open. Next bounded work should exercise these
+client headers against configured server admission, keeping Origin distinct from
+authentication and transport security.

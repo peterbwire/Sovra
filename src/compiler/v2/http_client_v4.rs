@@ -695,6 +695,12 @@ impl HttpClientReader {
 }
 
 // Construct a closed set of origin-form methods with host-owned body framing.
+#[derive(Debug, Default)]
+pub(super) struct ClientRequestHeaders<'a> {
+    pub accept: Option<&'a str>,
+    pub origin: Option<&'a str>,
+}
+
 pub(super) fn client_request(
     port: u16,
     target: &str,
@@ -702,7 +708,7 @@ pub(super) fn client_request(
     method: &str,
     body: Option<&[u8]>,
     content_type: &str,
-    accept: Option<&str>,
+    headers: ClientRequestHeaders<'_>,
 ) -> Result<Vec<u8>, super::HostError> {
     if !matches!(
         (method, body.is_some()),
@@ -728,6 +734,13 @@ pub(super) fn client_request(
         return Err(super::HostError {
             code: "input",
             message: "UTF-8 text request body required".into(),
+        });
+    }
+    let ClientRequestHeaders { accept, origin } = headers;
+    if origin.is_some_and(|value| !super::http_access_v4::valid_origin(value.as_bytes())) {
+        return Err(super::HostError {
+            code: "input",
+            message: "bounded serialized Origin required".into(),
         });
     }
     if accept.is_some_and(|value| {
@@ -765,8 +778,11 @@ pub(super) fn client_request(
     let accept_line = accept
         .map(|value| format!("Accept: {value}\r\n"))
         .unwrap_or_default();
+    let origin_line = origin
+        .map(|value| format!("Origin: {value}\r\n"))
+        .unwrap_or_default();
     let suffix = format!(
-        " HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n{accept_line}{framing}\r\n"
+        " HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n{accept_line}{origin_line}{framing}\r\n"
     );
     let length = method.len() + 1 + target.len() + suffix.len();
     if length > maximum {

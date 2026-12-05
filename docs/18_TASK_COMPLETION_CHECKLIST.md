@@ -363,6 +363,8 @@ close-delimited GET bodies that publish only at peer EOF. Constructed GET now
 permits explicit bounded trailer discard; defaults still reject nonempty trailers.
 Constructed methods also support a closed JSON/binary/plain-text Accept choice. DELETE and
 OPTIONS send no body and use ordinary response framing; OPTIONS * is unsupported.
+Constructed requests now support bounded explicit Origin metadata using the
+existing server validator, without changing transport or authority.
 205 requires explicit zero-length framing. Continue broader
 response-protocol support (trailer retention/integrity, controlled headers and remaining methods/media types) and refresh
 restricted-profile qualification. The bounded Task Manager reviewability

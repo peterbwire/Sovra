@@ -312,7 +312,7 @@ non-Strings refuse before connection. Other host operations reject the field.
 ```
 
 The option composes with GET's discard_trailers and body methods' content_type.
-Request objects remain bounded to seven fields with exact per-operation schemas
+Request objects remain bounded to eight fields with exact per-operation schemas
 and duplicate refusal. The host emits one Accept line, charged to the generated
 head-byte limit; callers cannot inject Host, framing, cookies or credentials.
 Grants, body limits, deadlines, poll custody and no-retry behavior are unchanged.
@@ -362,3 +362,21 @@ with a String. Helpers encode UTF-8 bytes without JSON quoting. Accept remains
 independent; text requests do not force text responses or automatic decoding.
 The existing lifecycle, explicit grants and no-retry policy apply.
 See [acceptance criteria](../design/G14_TEXT_REQUESTS.md).
+
+
+## Explicit client Origin
+
+All constructed methods optionally accept `origin`, a String of at most 256 bytes
+using the existing server Origin syntax: http://authority or https://authority,
+without path, query, fragment, credentials, controls or opaque null. Exact bytes
+are preserved. Invalid values refuse before connection; duplicates and fields on
+unrelated host operations refuse. The generated line consumes the head budget.
+Origin composes with Accept, body content_type and GET trailer discard.
+
+`start_get_with_origin(port,target,origin)` JSON-encodes an explicit Origin.
+Other methods can use the same host option directly. Omission emits no header.
+Origin is caller-supplied metadata, not authenticated identity, a CORS grant or
+proof of TLS. An https Origin still travels over the currently supported
+plaintext loopback connection; explicit destination port grants remain required.
+No automatic browser preflight or CORS enforcement is added.
+See [acceptance criteria](../design/G14_CLIENT_ORIGIN.md).

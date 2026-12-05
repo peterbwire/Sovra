@@ -23,6 +23,8 @@ The checked data profile is required.
   requests; their responses may contain bodies. OPTIONS requires a path, not `*`.
 - `start_post_text` / `start_put_text` / `start_patch_text` take a String and send
   bounded UTF-8 bytes as text/plain; charset=utf-8, with byte-based framing.
+- `start_get_with_origin(port,target,origin)` sends a bounded serialized Origin.
+  This is caller metadata; it does not authenticate the caller or enable TLS.
 - `poll(handle)` returns Null while pending, then the host response object.
 - `close(handle)` releases a pending exchange explicitly.
 
