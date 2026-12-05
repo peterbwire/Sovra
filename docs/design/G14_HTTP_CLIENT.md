@@ -158,3 +158,6 @@ additional headers and remaining methods stay open.
 [Controlled Accept negotiation](G14_ACCEPT_HEADER.md) is available across the
 constructed methods. It is advisory and introduces no response conversion or
 arbitrary-header capability.
+
+[Bounded DELETE and OPTIONS](G14_DELETE_OPTIONS_CLIENT.md) reuse bodyless request
+construction and ordinary non-HEAD response handling. OPTIONS * remains unsupported.

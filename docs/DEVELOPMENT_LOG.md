@@ -12937,3 +12937,40 @@ All five methods and both media choices have focused Rust wire coverage; native
 coverage specifically exercises GET and JSON POST helpers. External links and
 heading fragments were not checked. Arbitrary/authentication headers, remaining
 methods, streaming, remote/DNS/TLS and wider G14 requirements remain open.
+
+2026-12-05 G14 bounded DELETE/OPTIONS: acceptance recorded in
+`docs/design/G14_DELETE_OPTIONS_CLIENT.md` before implementation. Added exact
+http.delete/http.options schemas and start_delete/start_options Sovra helpers.
+Both construct bodyless origin-form requests with optional closed Accept and
+reuse non-HEAD response handling, port grants, partial writes, shared deadlines,
+poll budgets, drain refusal and terminal cleanup. Bodies, content_type,
+discard_trailers and OPTIONS * refuse before connection. No automatic retry,
+redirect, Allow/CORS interpretation, dependency or language-semantic change.
+Reference, package, course and G14 handoff documentation now describe the limits.
+
+Validation completed:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 40 host and 26 client tests passed. Coverage includes exact wire methods, omitted/both Accept choices, short writes, strict schemas, preflight limits, authority, drain, timeout and consumed-owner cleanup.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 22 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/test-http-client-library.py`: independent GET regression passed.
+- `node scripts/check-doc-links.mjs`: 360 Markdown files / 1,885 local links passed; external URLs and heading fragments not checked.
+- `cargo test --offline --locked --test http_server_v4 typed_client_delete_in_cli_and_native -- --nocapture`: 1 passed, 21 filtered out (105.61 seconds).
+
+Socket tests used sandbox network access. Native fixtures remove the application
+source and clear PATH; the copied library dependency remains. Full repository,
+full G14 qualification and other OS runs were not repeated. G14 remains partial;
+controlled additional headers/media, trailer retention/integrity, streaming,
+remote networking/DNS/TLS and wider server requirements remain open. Next bounded
+work should address the remaining client capability gaps under the existing G14
+completion contract.
+
+Final OPTIONS acceptance also passed:
+`cargo test --offline --locked --test http_server_v4 typed_client_options_in_cli_and_native -- --nocapture`
+(1 passed, 21 filtered out). Together DELETE and OPTIONS exercised eighteen
+response cases in each of CLI and native modes, totaling 72 launches. Peers
+check the actual method; cases include body-bearing fixed/chunked/EOF responses,
+bodyless statuses, informational prefixes and rejected framing/trailers.
+`git diff --check` passed. Changes remain local; nothing was pushed or merged.

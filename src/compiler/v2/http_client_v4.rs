@@ -706,7 +706,7 @@ pub(super) fn client_request(
 ) -> Result<Vec<u8>, super::HostError> {
     if !matches!(
         (method, body.is_some()),
-        ("GET" | "HEAD", false) | ("POST" | "PUT" | "PATCH", true)
+        ("GET" | "HEAD" | "DELETE" | "OPTIONS", false) | ("POST" | "PUT" | "PATCH", true)
     ) {
         return Err(super::HostError {
             code: "input",

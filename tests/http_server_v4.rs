@@ -1062,6 +1062,14 @@ fn typed_client_accept_json_post_in_cli_and_native() {
         Some("application/octet-stream"),
     );
 }
+#[test]
+fn typed_client_delete_in_cli_and_native() {
+    typed_client_response_cases(false, false, false, false, "DELETE", None);
+}
+#[test]
+fn typed_client_options_in_cli_and_native() {
+    typed_client_response_cases(false, false, false, false, "OPTIONS", None);
+}
 fn typed_client_response_cases(
     head_request: bool,
     discard_trailers: bool,
@@ -1104,6 +1112,14 @@ fn typed_client_response_cases(
     let source = if post_request {
         source.replace(
             "start_post",
+            &format!("start_{}", body_method.to_ascii_lowercase()),
+        )
+    } else {
+        source
+    };
+    let source = if matches!(body_method, "DELETE" | "OPTIONS") {
+        source.replace(
+            "start_get",
             &format!("start_{}", body_method.to_ascii_lowercase()),
         )
     } else {
@@ -1265,7 +1281,7 @@ fn typed_client_response_cases(
                 reader.read_line(&mut line).unwrap();
                 let method = if head_request {
                     "HEAD"
-                } else if post_request {
+                } else if post_request || matches!(body_method, "DELETE" | "OPTIONS") {
                     body_method
                 } else {
                     "GET"

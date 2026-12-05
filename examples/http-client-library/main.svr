@@ -237,3 +237,19 @@ fn test_denied_json_post_with_accept() {
         std::Result::Err(error) => {}
     }
 }
+
+fn test_denied_delete() {
+    let result = http::client::start_delete(47123, "/health");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_options() {
+    let result = http::client::start_options(47123, "/health");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}

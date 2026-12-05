@@ -1415,6 +1415,8 @@ fn constructed_body_methods_own_short_writes_and_response_under_one_handle() {
     ] {
         for (operation, method, length, encoded_length, empty_post) in [
             ("http.get", "GET", "0", "MA==", false),
+            ("http.delete", "DELETE", "0", "MA==", false),
+            ("http.options", "OPTIONS", "0", "MA==", false),
             ("http.head", "HEAD", "999999", "OTk5OTk5", false),
             ("http.post", "POST", "0", "MA==", false),
             ("http.post", "POST", "0", "MA==", true),
@@ -1540,7 +1542,7 @@ fn constructed_body_methods_own_short_writes_and_response_under_one_handle() {
 }
 #[test]
 fn constructed_get_and_head_preflight_refuse_without_connecting() {
-    for operation in ["http.get", "http.head"] {
+    for operation in ["http.get", "http.head", "http.delete", "http.options"] {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         listener.set_nonblocking(true).unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -1611,7 +1613,14 @@ fn constructed_get_and_head_preflight_refuse_without_connecting() {
 }
 #[test]
 fn constructed_get_and_post_share_poll_budget_and_deadline_across_send_and_receive() {
-    for operation in ["http.get", "http.post", "http.put", "http.patch"] {
+    for operation in [
+        "http.get",
+        "http.post",
+        "http.put",
+        "http.patch",
+        "http.delete",
+        "http.options",
+    ] {
         for deadline_case in [false, true] {
             let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
             let port = listener.local_addr().unwrap().port();
@@ -1771,7 +1780,7 @@ fn post_content_type_is_a_closed_preflight_choice() {
             );
             assert_eq!(call(&mut host(), &input).unwrap_err().code, "authority");
         }
-        for operation in ["http.get", "http.head"] {
+        for operation in ["http.get", "http.head", "http.delete", "http.options"] {
             let input = format!(
                 r#"{{"version":4,"op":"{operation}","port":{port},"target":"/","content_type":"application/json"}}"#
             );
@@ -1802,8 +1811,13 @@ fn accept_option_is_strict_bounded_and_composes_with_existing_fields() {
         "http.post",
         "http.put",
         "http.patch",
+        "http.delete",
+        "http.options",
     ] {
-        let body = if matches!(op, "http.get" | "http.head") {
+        let body = if matches!(
+            op,
+            "http.get" | "http.head" | "http.delete" | "http.options"
+        ) {
             ""
         } else {
             r#", "body":"", "content_type":"application/json""#
@@ -1866,6 +1880,37 @@ fn accept_option_is_strict_bounded_and_composes_with_existing_fields() {
         })
         .unwrap();
     assert_eq!(call(&mut allowed, &composed).unwrap_err().code, "limit");
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    assert_eq!(allowed.usage(), (0, 0));
+}
+
+#[test]
+fn delete_and_options_refuse_bodies_special_targets_and_extra_options() {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let policy = format!(r#"{{"version":4,"connect_ports":[{port}]}}"#);
+    let DataHostPolicy::Network(mut allowed) =
+        DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+    else {
+        panic!()
+    };
+    for operation in ["http.delete", "http.options"] {
+        for extra in [
+            r#", "body":"""#,
+            r#", "content_type":"application/json""#,
+            r#", "discard_trailers":true"#,
+        ] {
+            let input =
+                format!(r#"{{"version":4,"op":"{operation}","port":{port},"target":"/"{extra}}}"#);
+            assert_eq!(call(&mut allowed, &input).unwrap_err().code, "input");
+        }
+        let input = format!(r#"{{"version":4,"op":"{operation}","port":{port},"target":"*"}}"#);
+        assert_eq!(call(&mut allowed, &input).unwrap_err().code, "input");
+    }
     assert_eq!(
         listener.accept().unwrap_err().kind(),
         std::io::ErrorKind::WouldBlock

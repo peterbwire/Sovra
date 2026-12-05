@@ -9,6 +9,16 @@ mod client {
         return call("{\"version\":4,\"op\":\"http.get\",\"port\":" +
             std::to_string(port) + ",\"target\":" + encoded + "}");
     }
+    export fn start_delete(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"http.delete\",\"port\":" +
+            std::to_string(port) + ",\"target\":" + encoded + "}");
+    }
+    export fn start_options(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"http.options\",\"port\":" +
+            std::to_string(port) + ",\"target\":" + encoded + "}");
+    }
     // Ask for a representation; callers still inspect the actual response.
     export fn start_get_with_accept(port: Int, target: String, accept: String) -> std::Result<std::JsonValue, std::Error> {
         let encoded_target = std::json_stringify(std::JsonValue::String(target))?;

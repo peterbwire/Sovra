@@ -297,7 +297,9 @@ impl NetworkHostV4 {
                 "http.post" | "http.put" | "http.patch" => {
                     &["version", "op", "port", "target", "body"]
                 }
-                "http.get" | "http.head" => &["version", "op", "port", "target"],
+                "http.get" | "http.head" | "http.delete" | "http.options" => {
+                    &["version", "op", "port", "target"]
+                }
                 "net.drain_for" => &["version", "op", "milliseconds"],
                 "net.yield"
                 | "net.drain"
@@ -324,7 +326,13 @@ impl NetworkHostV4 {
             };
             let has_accept = matches!(
                 op,
-                "http.get" | "http.head" | "http.post" | "http.put" | "http.patch"
+                "http.get"
+                    | "http.head"
+                    | "http.delete"
+                    | "http.options"
+                    | "http.post"
+                    | "http.put"
+                    | "http.patch"
             ) && fields.iter().any(|(key, _)| key == "accept");
             if fields.len() != allowed.len() + usize::from(has_accept) {
                 return Err(error("input", "request field count mismatch"));
@@ -377,6 +385,8 @@ impl NetworkHostV4 {
                 | "net.connect"
                 | "http.get"
                 | "http.head"
+                | "http.delete"
+                | "http.options"
                 | "http.post"
                 | "http.put"
                 | "http.patch"
@@ -407,10 +417,18 @@ impl NetworkHostV4 {
         }
         if matches!(
             op,
-            "http.get" | "http.head" | "http.post" | "http.put" | "http.patch"
+            "http.get"
+                | "http.head"
+                | "http.delete"
+                | "http.options"
+                | "http.post"
+                | "http.put"
+                | "http.patch"
         ) {
             let method = match op {
                 "http.head" => "HEAD",
+                "http.delete" => "DELETE",
+                "http.options" => "OPTIONS",
                 "http.post" => "POST",
                 "http.put" => "PUT",
                 "http.patch" => "PATCH",

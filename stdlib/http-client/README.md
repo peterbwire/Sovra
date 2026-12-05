@@ -19,6 +19,8 @@ The checked data profile is required.
 - `start_get_with_accept` and `start_post_json_with_accept` request either
   application/json or application/octet-stream. Accept does not guarantee the
   response format; callers still inspect the response.
+- `start_delete(port, target)` / `start_options(port, target)` send bodyless
+  requests; their responses may contain bodies. OPTIONS requires a path, not `*`.
 - `poll(handle)` returns Null while pending, then the host response object.
 - `close(handle)` releases a pending exchange explicitly.
 

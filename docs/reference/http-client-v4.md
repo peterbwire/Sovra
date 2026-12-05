@@ -302,7 +302,7 @@ headers, streaming, remote transport and TLS remain separate work.
 
 ## Controlled Accept negotiation
 
-All constructed GET/HEAD/POST/PUT/PATCH operations optionally accept an `accept`
+All constructed GET/HEAD/POST/PUT/PATCH/DELETE/OPTIONS operations optionally accept an `accept`
 String equal to `application/json` or `application/octet-stream`. Omission emits
 no Accept header. Lists, parameters, wildcard values, case variants, controls and
 non-Strings refuse before connection. Other host operations reject the field.
@@ -326,3 +326,18 @@ Accept is advisory. Servers may return another representation or a status such
 as 406; the host neither rejects a differing response Content-Type nor converts
 its body. Callers still inspect status, headers and bytes. Arbitrary request
 headers, weighted media lists and authentication headers remain unsupported.
+
+
+## Bounded DELETE and OPTIONS
+
+`http.delete` and `http.options` take version, op, port and an origin-form target,
+plus optional closed `accept`. They send no request body and reject `body`,
+`content_type` and `discard_trailers`. OPTIONS `*` is unsupported; use a path such
+as `/health`. Port grants and generated-head limits apply before connection.
+
+Use `start_delete(port,target)` or `start_options(port,target)`, then the existing
+poll/close and response accessors. Responses follow ordinary non-HEAD framing and
+may contain bodies. No automatic retry, redirect, capability probe, Allow/CORS
+interpretation or deletion confirmation is performed. Callers decide whether to
+issue a DELETE and interpret the returned status. Partial writes, aggregate
+budgets, deadlines, drain refusal and terminal cleanup remain shared.

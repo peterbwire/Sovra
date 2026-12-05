@@ -125,3 +125,10 @@ Use `start_get_with_accept(port,target,accept)` or
 negotiation. The only choices are application/json and application/octet-stream.
 Accept is advisory: inspect the actual response instead of assuming the requested
 format. Existing helpers send no Accept header.
+
+
+Use `start_delete(port,target)` and `start_options(port,target)` for bodyless
+requests to a path. Poll and inspect the status and body as with GET: these
+methods do not imply an empty response. OPTIONS `*`, automatic capability probes
+and retries are unsupported. DELETE can change remote state; the application
+chooses when to send it. These helpers retain explicit loopback port authority.
