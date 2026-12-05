@@ -13003,3 +13003,40 @@ network access. G14 remains partial: broader controlled headers, request media,
 streaming, trailer retention/integrity, remote/DNS/TLS and server requirements
 remain open. Next work should address bounded request media without introducing
 arbitrary header injection or implicit response conversion.
+
+2026-12-05 G14 UTF-8 text requests: recorded acceptance before code in
+`docs/design/G14_TEXT_REQUESTS.md`. POST/PUT/PATCH now accept exact
+text/plain; charset=utf-8 with bounded canonical Base64 bytes. Request construction
+validates UTF-8 before connecting. New start_post_text/start_put_text/
+start_patch_text helpers encode String bytes without JSON quoting. Empty bodies,
+Unicode and newlines are preserved; framing and limits use byte counts. Existing
+JSON/binary behavior, independent Accept, grants and owned lifecycle are retained.
+No dependencies or language-semantic changes were introduced.
+
+The first focused run exposed a stale test expecting the newly supported charset
+value to fail. It was changed to an unsupported ASCII charset; the revised run
+passed 26 client and 41 host tests. The new real-peer test covers all three
+methods, empty and Unicode/CRLF bodies, seven-byte writes, exact wire output,
+byte-limit refusal, invalid UTF-8 without connection and explicit owner cleanup.
+
+Validation completed:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 67 passed after the expectation update.
+- `cargo test --offline --locked --test http_server_v4 typed_client_text_post_in_cli_and_native -- --nocapture`: 1 passed, 23 filtered out, 103.33 seconds. Eighteen response cases per mode (36 launches) verify text POST's two-byte lambda body, exact charset and Content-Length, plus existing response success/refusal paths.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+
+Native fixtures remove app source and clear PATH; copied library dependencies
+remain. Native success specifically covers POST; all three methods have Rust
+wire coverage. Full repository/G14 qualification and other OS runs were not
+repeated. Socket tests used sandbox network access. G14 remains partial; next
+work is additional controlled client headers, with streaming, trailer retention,
+remote/DNS/TLS and wider server requirements still open.
+
+Remaining focused checks passed:
+
+- `cargo +1.74.0 check --offline --locked --all-targets`.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 25 passed, including all three new helper calls without authority.
+- `cargo fmt --all -- --check` and `git diff --check`.
+- `node scripts/check-doc-links.mjs`: 362 Markdown files / 1,889 local links; external URLs and heading fragments excluded.
+
+Changes are committed locally; nothing was pushed or merged.

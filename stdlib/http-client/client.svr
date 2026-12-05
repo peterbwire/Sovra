@@ -57,6 +57,13 @@ mod client {
         return call("{\"version\":4,\"op\":\"http.post\",\"content_type\":\"application/json\",\"port\":" + std::to_string(port) +
             ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
     }
+    export fn start_post_text(port: Int, target: String, text: String) -> std::Result<std::JsonValue, std::Error> {
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.post\",\"content_type\":\"text/plain; charset=utf-8\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
     // PUT sends bounded binary bytes with host-owned Content-Length framing.
     export fn start_put(port: Int, target: String, body: std::Bytes) -> std::Result<std::JsonValue, std::Error> {
         let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
@@ -73,6 +80,13 @@ mod client {
         return call("{\"version\":4,\"op\":\"http.put\",\"content_type\":\"application/json\",\"port\":" + std::to_string(port) +
             ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
     }
+    export fn start_put_text(port: Int, target: String, text: String) -> std::Result<std::JsonValue, std::Error> {
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.put\",\"content_type\":\"text/plain; charset=utf-8\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
     // PATCH sends bounded binary bytes with host-owned Content-Length framing.
     export fn start_patch(port: Int, target: String, body: std::Bytes) -> std::Result<std::JsonValue, std::Error> {
         let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
@@ -87,6 +101,13 @@ mod client {
         let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
         let encoded_body = std::bytes_to_base64(body)?;
         return call("{\"version\":4,\"op\":\"http.patch\",\"content_type\":\"application/json\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
+    export fn start_patch_text(port: Int, target: String, text: String) -> std::Result<std::JsonValue, std::Error> {
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.patch\",\"content_type\":\"text/plain; charset=utf-8\",\"port\":" + std::to_string(port) +
             ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
     }
     // HEAD returns response headers and an empty body without downloading content.

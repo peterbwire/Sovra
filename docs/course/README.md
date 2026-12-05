@@ -110,7 +110,7 @@ exchange may already have caused a server-side effect.
 For JSON APIs, use `start_post_json(port, target, value: std::JsonValue)` instead
 of assembling JSON text yourself. It uses the strict serializer, UTF-8 bytes and
 application/json, with byte-based Content-Length. The host accepts only the
-binary and JSON content-type choices; arbitrary headers and other media types
+binary, JSON and explicit UTF-8 text content-type choices; arbitrary headers and other media types
 remain unsupported.
 
 
@@ -132,3 +132,10 @@ requests to a path. Poll and inspect the status and body as with GET: these
 methods do not imply an empty response. OPTIONS `*`, automatic capability probes
 and retries are unsupported. DELETE can change remote state; the application
 chooses when to send it. These helpers retain explicit loopback port authority.
+
+
+For plain text, use `start_post_text(port,target,text)` (or `start_put_text` /
+`start_patch_text`). The String is sent as UTF-8, without JSON quotes, under
+text/plain; charset=utf-8. A lambda character occupies two bytes; limits and
+Content-Length use that byte count. Empty text is allowed, newlines are preserved,
+and no response text conversion is implied. These remain bounded loopback APIs.

@@ -253,10 +253,10 @@ remain separate G14 work.
 
 ## Controlled content type and JSON POST
 
-`http.post` optionally accepts `content_type`, a String equal to either
-`application/octet-stream` or `application/json`. Omission keeps binary behavior.
-All other values, parameters (including charset), case variants, non-String
-values and control characters refuse before connection. GET and HEAD do not
+`http.post` optionally accepts `content_type`, a String equal to
+`application/octet-stream`, `application/json` or `text/plain; charset=utf-8`.
+Omission keeps binary behavior. Other values, parameter variants, case variants,
+non-String values and control characters refuse before connection. GET and HEAD do not
 accept the option. This is a closed choice, not an arbitrary header interface.
 
 ```json
@@ -282,7 +282,7 @@ network authority.
 `http.put` and `http.patch` use the same required version/op/port/target/body
 fields and optional closed content_type choice as POST. Bodies are canonical
 Base64; an empty body must still be supplied explicitly. The host constructs the
-actual PUT or PATCH method, Content-Length and selected binary/JSON Content-Type.
+actual PUT or PATCH method, Content-Length and selected binary/JSON/UTF-8 text Content-Type.
 GET/HEAD remain bodyless request constructors; no arbitrary method string is
 accepted through the public host API.
 
@@ -344,6 +344,21 @@ budgets, deadlines, drain refusal and terminal cleanup remain shared.
 
 Plain-text negotiation uses the existing `start_get_with_accept(port,target,"text/plain")`
 helper (or the JSON POST Accept helper). It does not decode the response as text
-or enable text/plain request Content-Type. Inspect the actual response and use
+or choose a request Content-Type. Inspect the actual response and use
 explicit UTF-8 conversion only when appropriate. Parameters such as charset=utf-8
 remain unsupported in Accept. See [acceptance criteria](../design/G14_TEXT_ACCEPT.md).
+
+
+## Bounded UTF-8 text request bodies
+
+POST/PUT/PATCH support exact `content_type: "text/plain; charset=utf-8"` with
+canonical Base64 body bytes. Invalid UTF-8 refuses before connection. Empty
+bodies, Unicode and newlines are preserved; Content-Length and limits count
+UTF-8 bytes. Bare text/plain and other charset/parameter variants refuse.
+Existing binary and JSON behavior is unchanged.
+
+Use `start_post_text(port,target,text)`, `start_put_text` or `start_patch_text`
+with a String. Helpers encode UTF-8 bytes without JSON quoting. Accept remains
+independent; text requests do not force text responses or automatic decoding.
+The existing lifecycle, explicit grants and no-retry policy apply.
+See [acceptance criteria](../design/G14_TEXT_REQUESTS.md).

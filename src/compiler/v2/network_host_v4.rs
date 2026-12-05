@@ -456,7 +456,9 @@ impl NetworkHostV4 {
                 Some((_, J::String(value)))
                     if matches!(
                         value.as_str(),
-                        "application/octet-stream" | "application/json"
+                        "application/octet-stream"
+                            | "application/json"
+                            | "text/plain; charset=utf-8"
                     ) =>
                 {
                     value.as_str()

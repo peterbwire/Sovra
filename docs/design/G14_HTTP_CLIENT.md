@@ -164,3 +164,6 @@ construction and ordinary non-HEAD response handling. OPTIONS * remains unsuppor
 
 [Plain-text Accept](G14_TEXT_ACCEPT.md) extends the closed response negotiation
 choices without changing request body types or decoding responses.
+
+[UTF-8 text requests](G14_TEXT_REQUESTS.md) add bounded String helpers for
+POST/PUT/PATCH with explicit charset and byte-based framing.

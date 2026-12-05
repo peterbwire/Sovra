@@ -715,11 +715,19 @@ pub(super) fn client_request(
     }
     if !matches!(
         content_type,
-        "application/octet-stream" | "application/json"
+        "application/octet-stream" | "application/json" | "text/plain; charset=utf-8"
     ) {
         return Err(super::HostError {
             code: "input",
             message: "supported request content type required".into(),
+        });
+    }
+    if content_type == "text/plain; charset=utf-8"
+        && body.is_some_and(|bytes| std::str::from_utf8(bytes).is_err())
+    {
+        return Err(super::HostError {
+            code: "input",
+            message: "UTF-8 text request body required".into(),
         });
     }
     if accept.is_some_and(|value| {

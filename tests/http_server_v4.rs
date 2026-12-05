@@ -1074,6 +1074,10 @@ fn typed_client_delete_in_cli_and_native() {
 fn typed_client_options_in_cli_and_native() {
     typed_client_response_cases(false, false, false, false, "OPTIONS", None);
 }
+#[test]
+fn typed_client_text_post_in_cli_and_native() {
+    typed_client_response_cases_with_text(false, false, true, false, "POST", None, true);
+}
 fn typed_client_response_cases(
     head_request: bool,
     discard_trailers: bool,
@@ -1081,6 +1085,25 @@ fn typed_client_response_cases(
     json_post: bool,
     body_method: &str,
     accept: Option<&str>,
+) {
+    typed_client_response_cases_with_text(
+        head_request,
+        discard_trailers,
+        post_request,
+        json_post,
+        body_method,
+        accept,
+        false,
+    );
+}
+fn typed_client_response_cases_with_text(
+    head_request: bool,
+    discard_trailers: bool,
+    post_request: bool,
+    json_post: bool,
+    body_method: &str,
+    accept: Option<&str>,
+    text_post: bool,
 ) {
     use std::io::{BufRead, BufReader, Read, Write};
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
@@ -1100,7 +1123,12 @@ fn typed_client_response_cases(
     // requires 200 and its exact JSON body.
     let source = include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port);
     assert!(source.contains("let valid = status == 200"));
-    let source = if json_post {
+    let source = if text_post {
+        source.replace(
+            &format!("http::client::start_get({port}, \"/health\")?"),
+            &format!("http::client::start_post_text({port}, \"/health\", \"λ\")?"),
+        )
+    } else if json_post {
         source.replace(&format!("http::client::start_get({port}, \"/health\")?"),
             &format!("http::client::start_post_json({port}, \"/health\", std::JsonValue::String(\"λ\"))?"))
     } else if post_request {
@@ -1310,13 +1338,17 @@ fn typed_client_response_cases(
                     assert!(accept_headers.is_empty());
                 }
                 if post_request {
-                    let expected = if json_post {
+                    let expected = if text_post {
+                        "λ".as_bytes()
+                    } else if json_post {
                         "\"λ\"".as_bytes()
                     } else {
                         &[0, 255]
                     };
                     assert!(headers.contains(&format!("Content-Length: {}\r\n", expected.len())));
-                    let media = if json_post {
+                    let media = if text_post {
+                        "text/plain; charset=utf-8"
+                    } else if json_post {
                         "application/json"
                     } else {
                         "application/octet-stream"

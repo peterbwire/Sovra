@@ -1769,7 +1769,7 @@ fn post_content_type_is_a_closed_preflight_choice() {
             r#""application/json; charset=utf-8""#,
             r#""Application/Json""#,
             r#""Text/Plain""#,
-            r#""text/plain; charset=utf-8""#,
+            r#""text/plain; charset=ascii""#,
             r#""text/*""#,
             r#""text/plain,application/json""#,
             r#"" text/plain""#,
@@ -1929,4 +1929,85 @@ fn delete_and_options_refuse_bodies_special_targets_and_extra_options() {
         std::io::ErrorKind::WouldBlock
     );
     assert_eq!(allowed.usage(), (0, 0));
+}
+
+#[test]
+fn utf8_text_requests_preserve_bytes_and_refuse_invalid_or_over_limit_before_connect() {
+    for operation in ["http.post", "http.put", "http.patch"] {
+        for (encoded, body) in [("", ""), ("zrsNCg==", "λ\r\n")] {
+            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+            listener.set_nonblocking(true).unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let policy =
+                format!(r#"{{"version":4,"connect_ports":[{port}],"limits":{{"bytes":7}}}}"#);
+            let DataHostPolicy::Network(mut host) =
+                DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+            else {
+                panic!()
+            };
+            let input = |body: &str| {
+                format!(
+                    r#"{{"version":4,"op":"{operation}","port":{port},"target":"/","body":"{body}","content_type":"text/plain; charset=utf-8","accept":"text/plain"}}"#
+                )
+            };
+            assert_eq!(call(&mut host, &input("/w==")).unwrap_err().code, "input");
+            host.set_http_limits(HttpExchangeLimits {
+                request: HttpRequestLimits {
+                    body_bytes: body.len().saturating_sub(1),
+                    ..HttpRequestLimits::DEFAULT
+                },
+                ..HttpExchangeLimits::DEFAULT
+            })
+            .unwrap();
+            if !body.is_empty() {
+                assert!(call(&mut host, &input(encoded)).is_err());
+            }
+            assert_eq!(
+                listener.accept().unwrap_err().kind(),
+                std::io::ErrorKind::WouldBlock
+            );
+            assert_eq!(host.usage(), (0, 0));
+            host.set_http_limits(HttpExchangeLimits {
+                request: HttpRequestLimits {
+                    body_bytes: body.len(),
+                    ..HttpRequestLimits::DEFAULT
+                },
+                ..HttpExchangeLimits::DEFAULT
+            })
+            .unwrap();
+            let JsonValue::Int(handle) = call(&mut host, &input(encoded)).unwrap() else {
+                panic!()
+            };
+            let (mut peer, _) = listener.accept().unwrap();
+            peer.set_nonblocking(true).unwrap();
+            let method = operation
+                .strip_prefix("http.")
+                .unwrap()
+                .to_ascii_uppercase();
+            let expected = format!("{method} / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\nAccept: text/plain\r\nContent-Length: {}\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{body}", body.len());
+            let mut received = Vec::new();
+            for _ in 0..512 {
+                assert_eq!(
+                    call(&mut host, &client_poll(handle)).unwrap(),
+                    JsonValue::Null
+                );
+                let mut bytes = [0; 512];
+                match peer.read(&mut bytes) {
+                    Ok(n) => received.extend_from_slice(&bytes[..n]),
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+                    Err(e) => panic!("{e}"),
+                }
+                if received.len() == expected.len() {
+                    break;
+                }
+            }
+            assert_eq!(received, expected.as_bytes());
+            call(
+                &mut host,
+                &format!(r#"{{"version":4,"op":"net.close","handle":{handle}}}"#),
+            )
+            .unwrap();
+            assert_eq!(host.usage(), (0, 0));
+        }
+    }
 }

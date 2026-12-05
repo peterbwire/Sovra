@@ -21,6 +21,8 @@ The checked data profile is required.
   response format; callers still inspect the response.
 - `start_delete(port, target)` / `start_options(port, target)` send bodyless
   requests; their responses may contain bodies. OPTIONS requires a path, not `*`.
+- `start_post_text` / `start_put_text` / `start_patch_text` take a String and send
+  bounded UTF-8 bytes as text/plain; charset=utf-8, with byte-based framing.
 - `poll(handle)` returns Null while pending, then the host response object.
 - `close(handle)` releases a pending exchange explicitly.
 
