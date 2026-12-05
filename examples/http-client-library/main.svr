@@ -222,3 +222,18 @@ fn test_denied_json_patch() {
         std::Result::Err(error) => {}
     }
 }
+
+fn test_denied_get_with_accept() {
+    let result = http::client::start_get_with_accept(47123, "/health", "application/json");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+fn test_denied_json_post_with_accept() {
+    let result = http::client::start_post_json_with_accept(47123, "/health", std::JsonValue::Null(), "application/json");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}

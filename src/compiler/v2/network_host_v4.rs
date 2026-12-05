@@ -266,7 +266,7 @@ impl NetworkHostV4 {
     ) -> Result<Result<J, HostError>, E> {
         checkpoint()?;
         let fields = match request {
-            J::Object(fields) if fields.len() <= 6 => fields,
+            J::Object(fields) if fields.len() <= 7 => fields,
             _ => return Ok(Err(error("input", "bounded request object required"))),
         };
         let get = |name: &str| {
@@ -322,11 +322,15 @@ impl NetworkHostV4 {
                     ))
                 }
             };
-            if fields.len() != allowed.len() {
+            let has_accept = matches!(
+                op,
+                "http.get" | "http.head" | "http.post" | "http.put" | "http.patch"
+            ) && fields.iter().any(|(key, _)| key == "accept");
+            if fields.len() != allowed.len() + usize::from(has_accept) {
                 return Err(error("input", "request field count mismatch"));
             }
             for (index, (key, _)) in fields.iter().enumerate() {
-                if !allowed.contains(&key.as_str())
+                if !(allowed.contains(&key.as_str()) || (has_accept && key == "accept"))
                     || fields[..index].iter().any(|(other, _)| other == key)
                 {
                     return Err(error("input", "unknown or duplicate request field"));
@@ -446,6 +450,18 @@ impl NetworkHostV4 {
                     )))
                 }
             };
+            let accept = match fields.iter().find(|(key, _)| key == "accept") {
+                None => None,
+                Some((_, J::String(value)))
+                    if matches!(
+                        value.as_str(),
+                        "application/json" | "application/octet-stream"
+                    ) =>
+                {
+                    Some(value.as_str())
+                }
+                _ => return Ok(Err(error("input", "supported Accept String required"))),
+            };
             let body = if matches!(op, "http.post" | "http.put" | "http.patch") {
                 match get("body").and_then(|value| {
                     super::http_exchange_v4::decode(value, self.http.request.body_bytes)
@@ -463,6 +479,7 @@ impl NetworkHostV4 {
                 method,
                 body.as_deref(),
                 content_type,
+                accept,
             ) {
                 Ok(bytes) => bytes,
                 Err(e) => return Ok(Err(e)),

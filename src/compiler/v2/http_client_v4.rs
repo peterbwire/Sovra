@@ -702,6 +702,7 @@ pub(super) fn client_request(
     method: &str,
     body: Option<&[u8]>,
     content_type: &str,
+    accept: Option<&str>,
 ) -> Result<Vec<u8>, super::HostError> {
     if !matches!(
         (method, body.is_some()),
@@ -719,6 +720,13 @@ pub(super) fn client_request(
         return Err(super::HostError {
             code: "input",
             message: "supported request content type required".into(),
+        });
+    }
+    if accept.is_some_and(|value| !matches!(value, "application/json" | "application/octet-stream"))
+    {
+        return Err(super::HostError {
+            code: "input",
+            message: "supported Accept value required".into(),
         });
     }
     if port == 0
@@ -742,8 +750,12 @@ pub(super) fn client_request(
             )
         })
         .unwrap_or_default();
-    let suffix =
-        format!(" HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n{framing}\r\n");
+    let accept_line = accept
+        .map(|value| format!("Accept: {value}\r\n"))
+        .unwrap_or_default();
+    let suffix = format!(
+        " HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n{accept_line}{framing}\r\n"
+    );
     let length = method.len() + 1 + target.len() + suffix.len();
     if length > maximum {
         return Err(super::HostError {

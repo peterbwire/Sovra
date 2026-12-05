@@ -1021,31 +1021,46 @@ fn oversized_health_response_is_refused_before_peer_eof() {
 
 #[test]
 fn typed_client_accepts_fixed_and_bodyless_responses_without_eof_in_cli_and_native() {
-    typed_client_response_cases(false, false, false, false, "POST");
+    typed_client_response_cases(false, false, false, false, "POST", None);
 }
 #[test]
 fn typed_client_head_preserves_method_without_eof_in_cli_and_native() {
-    typed_client_response_cases(true, false, false, false, "POST");
+    typed_client_response_cases(true, false, false, false, "POST", None);
 }
 #[test]
 fn typed_client_explicit_trailer_discard_in_cli_and_native() {
-    typed_client_response_cases(false, true, false, false, "POST");
+    typed_client_response_cases(false, true, false, false, "POST", None);
 }
 #[test]
 fn typed_client_binary_post_in_cli_and_native() {
-    typed_client_response_cases(false, false, true, false, "POST");
+    typed_client_response_cases(false, false, true, false, "POST", None);
 }
 #[test]
 fn typed_client_json_post_in_cli_and_native() {
-    typed_client_response_cases(false, false, true, true, "POST");
+    typed_client_response_cases(false, false, true, true, "POST", None);
 }
 #[test]
 fn typed_client_put_in_cli_and_native() {
-    typed_client_response_cases(false, false, true, false, "PUT");
+    typed_client_response_cases(false, false, true, false, "PUT", None);
 }
 #[test]
 fn typed_client_patch_in_cli_and_native() {
-    typed_client_response_cases(false, false, true, true, "PATCH");
+    typed_client_response_cases(false, false, true, true, "PATCH", None);
+}
+#[test]
+fn typed_client_accept_get_in_cli_and_native() {
+    typed_client_response_cases(false, false, false, false, "POST", Some("application/json"));
+}
+#[test]
+fn typed_client_accept_json_post_in_cli_and_native() {
+    typed_client_response_cases(
+        false,
+        false,
+        true,
+        true,
+        "POST",
+        Some("application/octet-stream"),
+    );
 }
 fn typed_client_response_cases(
     head_request: bool,
@@ -1053,6 +1068,7 @@ fn typed_client_response_cases(
     post_request: bool,
     json_post: bool,
     body_method: &str,
+    accept: Option<&str>,
 ) {
     use std::io::{BufRead, BufReader, Read, Write};
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
@@ -1090,6 +1106,23 @@ fn typed_client_response_cases(
             "start_post",
             &format!("start_{}", body_method.to_ascii_lowercase()),
         )
+    } else {
+        source
+    };
+    let source = if let Some(accept) = accept {
+        if post_request {
+            source
+                .replace("start_post_json(", "start_post_json_with_accept(")
+                .replace(
+                    "std::JsonValue::String(\"λ\"))?",
+                    &format!("std::JsonValue::String(\"λ\"), \"{accept}\")?"),
+                )
+        } else {
+            source.replace(
+                &format!("start_get({port}, \"/health\")?"),
+                &format!("start_get_with_accept({port}, \"/health\", \"{accept}\")?"),
+            )
+        }
     } else {
         source
     };
@@ -1246,6 +1279,15 @@ fn typed_client_response_cases(
                         break;
                     }
                     headers.push(line.clone());
+                }
+                let accept_headers: Vec<_> = headers
+                    .iter()
+                    .filter(|line| line.starts_with("Accept:"))
+                    .collect();
+                if let Some(value) = accept {
+                    assert_eq!(accept_headers, vec![&format!("Accept: {value}\r\n")]);
+                } else {
+                    assert!(accept_headers.is_empty());
                 }
                 if post_request {
                     let expected = if json_post {

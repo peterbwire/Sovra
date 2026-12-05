@@ -12886,3 +12886,54 @@ Native acceptance specifically covers binary PUT and JSON PATCH; focused Rust
 wire tests cover binary/empty bodies for both, while source tests cover all four
 new helpers. No JSON Patch/Merge Patch interpretation is claimed. Next bounded
 work is controlled request headers; wider G14 goals remain open.
+
+2026-12-05 G14 controlled Accept implementation: recorded acceptance in
+`docs/design/G14_ACCEPT_HEADER.md` before editing. Constructed GET/HEAD/POST/PUT/
+PATCH optionally accept a closed application/json or application/octet-stream
+choice; omission emits no Accept line. Host request objects now have a seven-
+field ceiling to accommodate body/content_type/accept together, while exact
+per-operation schemas and duplicate checks remain. Accept composes with GET
+trailer discard; other operations reject it. Preflight and request construction
+both validate the choice, and the generated line consumes the head-byte limit.
+
+The Sovra library exposes start_get_with_accept and start_post_json_with_accept.
+Both JSON-encode the choice before host validation. No framing, credential or
+arbitrary header map is introduced. Accept is advisory; response type/body are
+returned without conversion or automatic rejection based on the requested type.
+
+Focused tests pass 26 client and 39 host tests (65 total), parameterizing omitted
+Accept and both choices across all five methods and binary/empty body cases.
+They verify exact short-write wire output, opposite response Content-Type
+acceptance, strict invalid/duplicate-field refusal, authority isolation, option
+composition and header-byte preflight limits. A duplicate-field test initially
+hit the strict JSON parser before the host; it was corrected to construct a
+JsonValue object directly so host rejection is independently exercised.
+All twenty Sovra package tests, strict Clippy, Rust 1.74 all-target checking,
+formatting, independent GET checks and local links pass. Final CLI/native
+Accept-specific consumer checks are still running. No dependency, language
+syntax or network authority change was introduced.
+
+2026-12-05 G14 Accept final acceptance: independent GET and JSON POST CLI/native
+checks both passed in 267.34 seconds, each running eighteen response cases in
+both execution modes (72 launches). Peers verify exactly one Accept header,
+method/body framing and JSON UTF-8 bytes. GET requests application/json; JSON
+POST requests application/octet-stream while retaining application/json request
+Content-Type. Focused host wire tests explicitly return the opposite response
+Content-Type and verify it is preserved. Native startup removes app source and
+clears PATH; copied dependencies remain in the fixture. Validation:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 65 passed; host target rerun after the advisory-response assertions: 39 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_accept_ -- --test-threads=1 --nocapture`: 2 passed, 18 filtered out.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 20 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed; final changed host-test target also passed targeted all-feature Clippy.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+- `node scripts/check-doc-links.mjs`: 359 Markdown files / 1,884 local links passed.
+
+Socket checks used sandbox network access. Full repository/G14 qualification,
+other operating systems and other native Accept combinations were not rerun.
+All five methods and both media choices have focused Rust wire coverage; native
+coverage specifically exercises GET and JSON POST helpers. External links and
+heading fragments were not checked. Arbitrary/authentication headers, remaining
+methods, streaming, remote/DNS/TLS and wider G14 requirements remain open.

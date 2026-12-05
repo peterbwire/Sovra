@@ -9,6 +9,22 @@ mod client {
         return call("{\"version\":4,\"op\":\"http.get\",\"port\":" +
             std::to_string(port) + ",\"target\":" + encoded + "}");
     }
+    // Ask for a representation; callers still inspect the actual response.
+    export fn start_get_with_accept(port: Int, target: String, accept: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_accept = std::json_stringify(std::JsonValue::String(accept))?;
+        return call("{\"version\":4,\"op\":\"http.get\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"accept\":" + encoded_accept + "}");
+    }
+    export fn start_post_json_with_accept(port: Int, target: String, value: std::JsonValue, accept: String) -> std::Result<std::JsonValue, std::Error> {
+        let text = std::json_stringify(value)?;
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_accept = std::json_stringify(std::JsonValue::String(accept))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.post\",\"content_type\":\"application/json\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\",\"accept\":" + encoded_accept + "}");
+    }
     // Explicit opt-in: validate and discard trailers without verifying integrity fields.
     export fn start_get_discarding_trailers(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
         let encoded = std::json_stringify(std::JsonValue::String(target))?;

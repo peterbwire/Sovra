@@ -16,6 +16,9 @@ The checked data profile is required.
 - `start_put` / `start_patch` send bounded Bytes bodies under the same rules.
 - `start_put_json` / `start_patch_json` serialize JsonValue bodies as ordinary
   application/json; this is not JSON Patch or Merge Patch support.
+- `start_get_with_accept` and `start_post_json_with_accept` request either
+  application/json or application/octet-stream. Accept does not guarantee the
+  response format; callers still inspect the response.
 - `poll(handle)` returns Null while pending, then the host response object.
 - `close(handle)` releases a pending exchange explicitly.
 

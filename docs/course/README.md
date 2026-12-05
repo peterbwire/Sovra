@@ -118,3 +118,10 @@ PUT and PATCH use `start_put` / `start_patch` for Bytes, or `start_put_json` /
 `start_patch_json` for JsonValue bodies. They share the POST limits and lifecycle.
 Supply empty bodies explicitly. Generic JSON PATCH does not implement JSON Patch
 or Merge Patch formats, and no method is automatically retried.
+
+
+Use `start_get_with_accept(port,target,accept)` or
+`start_post_json_with_accept(port,target,value,accept)` for bounded format
+negotiation. The only choices are application/json and application/octet-stream.
+Accept is advisory: inspect the actual response instead of assuming the requested
+format. Existing helpers send no Accept header.

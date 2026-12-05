@@ -298,3 +298,31 @@ Drain refuses new exchanges. Nonempty response trailers still refuse for these
 methods. No retry or redirect is automatic, including for PUT: application-level
 side effects and retry decisions belong to the caller. Controlled additional
 headers, streaming, remote transport and TLS remain separate work.
+
+
+## Controlled Accept negotiation
+
+All constructed GET/HEAD/POST/PUT/PATCH operations optionally accept an `accept`
+String equal to `application/json` or `application/octet-stream`. Omission emits
+no Accept header. Lists, parameters, wildcard values, case variants, controls and
+non-Strings refuse before connection. Other host operations reject the field.
+
+```json
+{"version":4,"op":"http.get","port":47123,"target":"/health","accept":"application/json"}
+```
+
+The option composes with GET's discard_trailers and body methods' content_type.
+Request objects remain bounded to seven fields with exact per-operation schemas
+and duplicate refusal. The host emits one Accept line, charged to the generated
+head-byte limit; callers cannot inject Host, framing, cookies or credentials.
+Grants, body limits, deadlines, poll custody and no-retry behavior are unchanged.
+
+The Sovra package provides `start_get_with_accept(port,target,accept)` and
+`start_post_json_with_accept(port,target,value,accept)`. Other constructed methods
+can select the same option through std::host_call. Helpers JSON-encode the choice;
+the host enforces the closed set. Existing helpers preserve omission behavior.
+
+Accept is advisory. Servers may return another representation or a status such
+as 406; the host neither rejects a differing response Content-Type nor converts
+its body. Callers still inspect status, headers and bytes. Arbitrary request
+headers, weighted media lists and authentication headers remain unsupported.

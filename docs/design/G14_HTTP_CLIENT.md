@@ -154,3 +154,7 @@ additional media types and streaming remain open.
 The [PUT/PATCH extension](G14_PUT_PATCH_CLIENT.md) reuses bounded body construction
 and response custody while preserving the actual request method. Controlled
 additional headers and remaining methods stay open.
+
+[Controlled Accept negotiation](G14_ACCEPT_HEADER.md) is available across the
+constructed methods. It is advisory and introduces no response conversion or
+arbitrary-header capability.
