@@ -147,3 +147,10 @@ checks its own policy. Origin describes the caller's declared context; it does
 not authenticate that caller or change the plaintext loopback transport.
 Paths, credentials and opaque null are unsupported. No automatic CORS preflight
 is performed; existing helpers continue omitting Origin.
+
+
+Origin admission is exact: `https://client.example`, `http://client.example`
+and `https://client.example:443` are distinct policy entries. A matching Origin
+also needs an allowed destination Host. Missing Origin requires the explicit
+allow_missing_origin policy choice. A rejected request returns 403 before the
+application handler receives it; inspect the client response status accordingly.

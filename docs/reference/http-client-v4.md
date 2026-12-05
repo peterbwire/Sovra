@@ -380,3 +380,14 @@ proof of TLS. An https Origin still travels over the currently supported
 plaintext loopback connection; explicit destination port grants remain required.
 No automatic browser preflight or CORS enforcement is added.
 See [acceptance criteria](../design/G14_CLIENT_ORIGIN.md).
+
+
+### Server admission integration
+
+Constructed clients are tested against the real Sovra server host with exact
+Origin admission. A matching Origin succeeds; absence succeeds only when the
+server allows it. Different origin, scheme, host case or explicit default port
+is denied without normalization, and matching Origin does not bypass a denied
+Host. Denials produce 403 before a request is published to application code;
+client and server ownership is released. This is policy enforcement, not caller
+authentication. See [integration acceptance](../design/G14_ORIGIN_ADMISSION_ACCEPTANCE.md).

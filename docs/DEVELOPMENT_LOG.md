@@ -13077,3 +13077,49 @@ headers, streaming, trailer retention/integrity, remote networking/DNS/TLS and
 wider server capabilities remain open. Next bounded work should exercise these
 client headers against configured server admission, keeping Origin distinct from
 authentication and transport security.
+
+2026-12-05 G14 Origin admission integration: acceptance recorded before editing
+in `docs/design/G14_ORIGIN_ADMISSION_ACCEPTANCE.md`. Added actual constructed
+client/server host coverage for eight cases: exact Origin success, explicitly
+allowed absence, denied absence, mismatched origin/scheme/case/default port and
+wrong destination Host. Denials return 403 without application request publication;
+success returns the expected body. Server/client resource usage returns to zero.
+No runtime/compiler or policy behavior changes were needed.
+
+The reference-app fixture now has a separate Origin-enabled test using the real
+Sovra library helper and server admission policy, alongside the original no-Origin
+test. Both exercise CLI and native clients against the CLI Sovra HTTP application.
+Course, reference and G14 checklist documentation explain exact policy matching.
+
+Completed validation:
+
+- `cargo test --offline --locked --test network_host_v4 constructed_origin_client_obeys_actual_server_admission`: 1 passed, 42 filtered out (eight scenarios).
+- `cargo test --offline --locked --test network_host_v4 --test http_access_v4 --test http_client_v4`: 43 host, 10 access and 26 client tests passed (79 total).
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check` and `git diff --check`: passed.
+- `node scripts/check-doc-links.mjs`: 364 Markdown files / 1,893 local links passed. External URLs and heading fragments excluded.
+
+CLI/native reference checks are running. Socket checks use sandbox network
+access. Full repository/G14 qualification and other OS checks are not repeated.
+Native client execution removes client app source and clears PATH, but copied
+library dependencies and the server application remain. These checks do not
+qualify a native server or production authentication/TLS. G14 remains partial;
+next work is remaining controlled client capabilities and restricted-profile
+qualification, with streaming, remote/DNS/TLS and wider server requirements open.
+
+The first Origin reference-app run failed because the new fixture inserted a
+second http_access object into a policy that already contained one. The strict
+JSON parser rejected the duplicate before startup (E3125). Fixed only the fixture:
+assert the expected existing Origin/missing-Origin configuration, then change
+allow_missing_origin from true to false. The original no-Origin CLI/native test
+passed (1 test, 25 filtered out, 104.74 seconds). The corrected Origin test is
+being rerun; no parser relaxation or runtime workaround was introduced.
+
+Corrected final acceptance passed:
+`cargo test --offline --locked --test http_server_v4 sovra_origin_client_passes_server_admission_as_source_and_standalone -- --nocapture`
+(1 passed, 25 filtered out). Both Origin-enabled and original no-Origin reference
+cases now pass in CLI/native client modes. Focused final Clippy and Rust 1.74
+checks of http_server_v4, formatting, documentation links and diff whitespace
+also passed after the fixture correction. No runs are pending for this slice.
+Work is committed locally, not pushed or merged.

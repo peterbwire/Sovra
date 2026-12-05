@@ -848,6 +848,13 @@ for file in sorted(out.rglob('*')):
 
 #[test]
 fn sovra_health_client_runs_as_source_and_standalone() {
+    health_client_against_sovra_server(false);
+}
+#[test]
+fn sovra_origin_client_passes_server_admission_as_source_and_standalone() {
+    health_client_against_sovra_server(true);
+}
+fn health_client_against_sovra_server(with_origin: bool) {
     let f = Fixture::new();
     install_client_library(&f);
     let client = f.root.join("client");
@@ -869,6 +876,30 @@ fn sovra_health_client_runs_as_source_and_standalone() {
         ),
     ] {
         std::fs::write(path, template.replace("47123", &f.port.to_string())).unwrap();
+    }
+    if with_origin {
+        let source = std::fs::read_to_string(client.join("main.svr")).unwrap();
+        assert!(source.contains("start_get("));
+        std::fs::write(
+            client.join("main.svr"),
+            source.replace(
+                &format!("start_get({}, \"/health\")", f.port),
+                &format!(
+                    "start_get_with_origin({}, \"/health\", \"https://client.example\")",
+                    f.port
+                ),
+            ),
+        )
+        .unwrap();
+        let path = f.root.join("policy.json");
+        let policy = std::fs::read_to_string(&path).unwrap();
+        assert!(policy.contains("\"https://client.example\""));
+        assert!(policy.contains("\"allow_missing_origin\": true"));
+        let policy = policy.replace(
+            "\"allow_missing_origin\": true",
+            "\"allow_missing_origin\": false",
+        );
+        std::fs::write(path, policy).unwrap();
     }
     let exe = f.root.join("health-client");
     assert!(f

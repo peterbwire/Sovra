@@ -2101,3 +2101,99 @@ fn client_origin_is_bounded_and_does_not_grant_authority() {
     );
     assert_eq!(allowed.usage(), (0, 0));
 }
+
+#[test]
+fn constructed_origin_client_obeys_actual_server_admission() {
+    for (origin, missing, wrong_host, expected) in [
+        (Some("https://client.example"), false, false, 200),
+        (None, true, false, 200),
+        (None, false, false, 403),
+        (Some("https://other.example"), true, false, 403),
+        (Some("http://client.example"), false, false, 403),
+        (Some("https://CLIENT.example"), false, false, 403),
+        (Some("https://client.example:443"), false, false, 403),
+        (Some("https://client.example"), false, true, 403),
+    ] {
+        // Reserve a port before configuring the immutable server policy.
+        let reservation = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = reservation.local_addr().unwrap().port();
+        let authority = if wrong_host {
+            "wrong.example".into()
+        } else {
+            format!("127.0.0.1:{port}")
+        };
+        let mut server = NetworkHostV4::new(NetworkLimits::DEFAULT).unwrap();
+        server.grant_port(port).unwrap();
+        server
+            .set_http_access(
+                HttpAccessPolicy::new(&[&authority], &["https://client.example"], missing).unwrap(),
+            )
+            .unwrap();
+        drop(reservation);
+        let listener = integer(
+            call(
+                &mut server,
+                &format!(r#"{{"version":4,"op":"net.listen","port":{port}}}"#),
+            )
+            .unwrap(),
+        );
+        let policy = format!(r#"{{"version":4,"connect_ports":[{port}]}}"#);
+        let DataHostPolicy::Network(mut client) =
+            DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+        else {
+            panic!()
+        };
+        let origin = origin
+            .map(|value| format!(r#", "origin":"{value}""#))
+            .unwrap_or_default();
+        let handle = integer(
+            call(
+                &mut client,
+                &format!(
+                    r#"{{"version":4,"op":"http.get","port":{port},"target":"/health"{origin}}}"#
+                ),
+            )
+            .unwrap(),
+        );
+        let stream = integer(
+            call(
+                &mut server,
+                &format!(r#"{{"version":4,"op":"net.accept","handle":{listener}}}"#),
+            )
+            .unwrap(),
+        );
+        let worker = std::thread::spawn(move || {
+            let result = call(
+                &mut server,
+                &format!(r#"{{"version":4,"op":"http.receive","handle":{stream}}}"#),
+            );
+            if expected == 200 {
+                assert!(result.is_ok(), "{result:?}");
+                call(&mut server, &format!(r#"{{"version":4,"op":"http.respond","handle":{stream},"status":200,"headers":[],"body":"b2s="}}"#)).unwrap();
+            } else {
+                assert_eq!(result.unwrap_err().code, "authority");
+                assert_eq!(server.usage(), (1, 0));
+            }
+            server.close_all().unwrap();
+            assert_eq!(server.usage(), (0, 0));
+        });
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            let response = call(&mut client, &client_poll(handle)).unwrap();
+            if response != JsonValue::Null {
+                let JsonValue::Object(fields) = response else {
+                    panic!()
+                };
+                assert!(fields.contains(&("status".into(), JsonValue::Int(expected))));
+                if expected == 200 {
+                    assert!(fields.contains(&("body".into(), JsonValue::String("b2s=".into()))));
+                }
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::yield_now();
+        }
+        worker.join().unwrap();
+        assert_eq!(client.usage(), (0, 0));
+    }
+}

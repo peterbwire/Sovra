@@ -364,7 +364,10 @@ permits explicit bounded trailer discard; defaults still reject nonempty trailer
 Constructed methods also support a closed JSON/binary/plain-text Accept choice. DELETE and
 OPTIONS send no body and use ordinary response framing; OPTIONS * is unsupported.
 Constructed requests now support bounded explicit Origin metadata using the
-existing server validator, without changing transport or authority.
+existing server validator, without changing transport or authority. Actual
+client/server integration covers exact admission, missing-Origin policy and
+403 refusal with cleanup; source/native reference-app acceptance is tracked in
+[the integration contract](design/G14_ORIGIN_ADMISSION_ACCEPTANCE.md).
 205 requires explicit zero-length framing. Continue broader
 response-protocol support (trailer retention/integrity, controlled headers and remaining methods/media types) and refresh
 restricted-profile qualification. The bounded Task Manager reviewability
