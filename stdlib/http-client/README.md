@@ -13,6 +13,9 @@ The checked data profile is required.
   host-owned Content-Length and application/octet-stream Content-Type.
 - `start_post_json(port, target, value: std::JsonValue)` serializes UTF-8 JSON
   and selects application/json; framing and limits remain host-owned.
+- `start_put` / `start_patch` send bounded Bytes bodies under the same rules.
+- `start_put_json` / `start_patch_json` serialize JsonValue bodies as ordinary
+  application/json; this is not JSON Patch or Merge Patch support.
 - `poll(handle)` returns Null while pending, then the host response object.
 - `close(handle)` releases a pending exchange explicitly.
 

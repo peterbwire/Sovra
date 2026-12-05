@@ -1021,29 +1021,38 @@ fn oversized_health_response_is_refused_before_peer_eof() {
 
 #[test]
 fn typed_client_accepts_fixed_and_bodyless_responses_without_eof_in_cli_and_native() {
-    typed_client_response_cases(false, false, false, false);
+    typed_client_response_cases(false, false, false, false, "POST");
 }
 #[test]
 fn typed_client_head_preserves_method_without_eof_in_cli_and_native() {
-    typed_client_response_cases(true, false, false, false);
+    typed_client_response_cases(true, false, false, false, "POST");
 }
 #[test]
 fn typed_client_explicit_trailer_discard_in_cli_and_native() {
-    typed_client_response_cases(false, true, false, false);
+    typed_client_response_cases(false, true, false, false, "POST");
 }
 #[test]
 fn typed_client_binary_post_in_cli_and_native() {
-    typed_client_response_cases(false, false, true, false);
+    typed_client_response_cases(false, false, true, false, "POST");
 }
 #[test]
 fn typed_client_json_post_in_cli_and_native() {
-    typed_client_response_cases(false, false, true, true);
+    typed_client_response_cases(false, false, true, true, "POST");
+}
+#[test]
+fn typed_client_put_in_cli_and_native() {
+    typed_client_response_cases(false, false, true, false, "PUT");
+}
+#[test]
+fn typed_client_patch_in_cli_and_native() {
+    typed_client_response_cases(false, false, true, true, "PATCH");
 }
 fn typed_client_response_cases(
     head_request: bool,
     discard_trailers: bool,
     post_request: bool,
     json_post: bool,
+    body_method: &str,
 ) {
     use std::io::{BufRead, BufReader, Read, Write};
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
@@ -1072,6 +1081,14 @@ fn typed_client_response_cases(
             &format!(
                 "http::client::start_post({port}, \"/health\", std::bytes_from_base64(\"AP8=\")?)?"
             ),
+        )
+    } else {
+        source
+    };
+    let source = if post_request {
+        source.replace(
+            "start_post",
+            &format!("start_{}", body_method.to_ascii_lowercase()),
         )
     } else {
         source
@@ -1216,7 +1233,7 @@ fn typed_client_response_cases(
                 let method = if head_request {
                     "HEAD"
                 } else if post_request {
-                    "POST"
+                    body_method
                 } else {
                     "GET"
                 };

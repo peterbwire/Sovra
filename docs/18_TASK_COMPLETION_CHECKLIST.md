@@ -355,14 +355,14 @@ Implemented evidence:
 
 ## G14 — Resources, networking, HTTP and server lifecycle (active, partial)
 
-Current handoff (2026-12-04): the local Sovra HTTP client library now exposes
-GET/HEAD/binary and JSON POST start, poll/close and typed status/body/header/value checks above the host API.
+Current handoff (2026-12-05): the local Sovra HTTP client library now exposes
+GET/HEAD and bounded binary/JSON POST/PUT/PATCH start, poll/close and typed status/body/header/value checks above the host API.
 The response reader also handles bounded informational prefixes and bodyless
 204/304 responses, bounded chunked GET bodies with empty trailers, and bounded
 close-delimited GET bodies that publish only at peer EOF. Constructed GET now
 permits explicit bounded trailer discard; defaults still reject nonempty trailers.
 205 requires explicit zero-length framing. Continue broader
-response-protocol support (trailer retention/integrity, additional media types and methods) and refresh
+response-protocol support (trailer retention/integrity, controlled headers and remaining methods/media types) and refresh
 restricted-profile qualification. The bounded Task Manager reviewability
 pilot is closed locally with automated evidence retained in
 [its results](../benchmarks/review-pilot/RESULTS.md). Comparative reviewer speed

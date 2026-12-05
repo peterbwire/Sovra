@@ -112,3 +112,9 @@ of assembling JSON text yourself. It uses the strict serializer, UTF-8 bytes and
 application/json, with byte-based Content-Length. The host accepts only the
 binary and JSON content-type choices; arbitrary headers and other media types
 remain unsupported.
+
+
+PUT and PATCH use `start_put` / `start_patch` for Bytes, or `start_put_json` /
+`start_patch_json` for JsonValue bodies. They share the POST limits and lifecycle.
+Supply empty bodies explicitly. Generic JSON PATCH does not implement JSON Patch
+or Merge Patch formats, and no method is automatically retried.

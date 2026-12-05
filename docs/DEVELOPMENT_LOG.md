@@ -12838,3 +12838,51 @@ fragments were not checked. Additional methods/header capabilities, streaming,
 trailer integrity/retention, remote/DNS/TLS and broader G14 requirements remain
 open. The controlled JSON POST slice does not establish full HTTP or production
 qualification.
+
+2026-12-04 G14 PUT/PATCH implementation: recorded acceptance in
+`docs/design/G14_PUT_PATCH_CLIENT.md` before editing. Added strict http.put and
+http.patch using POST's required bounded Base64 body and optional closed binary/
+JSON content-type choice. Request construction now receives and validates the
+actual method/body combination rather than inferring POST from body presence.
+Existing GET/HEAD/POST wire behavior is preserved. No arbitrary method string or
+caller-defined headers are exposed at the host boundary.
+
+The local Sovra package adds start_put/start_patch and JSON counterparts. JSON
+PATCH means ordinary application/json; JSON Patch/Merge Patch formats are not
+implemented. Immutable writes, grants, target/body/head checks, response framing,
+deadline/poll custody, drain refusal and no-retry behavior reuse the existing
+implementation. The body is required even when empty; default trailer refusal
+is unchanged for these methods.
+
+Focused tests pass 26 client and 38 host cases (64 tests), now parameterized over
+PUT/PATCH for exact binary and zero-length wire output, seven-byte writes,
+preflight rejection, content-type closure, denied authority, drain refusal and
+shared deadline/poll exhaustion. All eighteen Sovra library tests and the
+independent GET script pass. Strict all-target/all-feature Clippy passes.
+Independent binary PUT CLI/native acceptance passed in 106.60 seconds; JSON
+PATCH and final compatibility checks are still running. No dependency or
+language semantics change was introduced.
+
+2026-12-05 G14 PUT/PATCH final acceptance: the earlier PATCH process result was
+not retained across the session change, so it was rerun and passed in 116.65
+seconds. Binary PUT previously passed in 106.60 seconds on the same code. Each
+independent peer exercises eighteen response cases in CLI and native execution,
+verifying PUT binary bytes or PATCH UTF-8 JSON, method spelling, framing and
+content type. Native launches remove app source and clear PATH; copied libraries
+remain in the fixture. Recorded validation:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 64 passed, including expanded PUT/PATCH parameter cases and drain checks.
+- `cargo test --offline --locked --test http_server_v4 typed_client_put_in_cli_and_native -- --nocapture`: 1 passed, 17 filtered out.
+- `cargo test --offline --locked --test http_server_v4 typed_client_patch_in_cli_and_native -- --nocapture`: rerun 1 passed, 17 filtered out.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 18 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+
+Socket checks used sandbox network access. Full repository/G14 qualification,
+other operating systems and other native request combinations were not rerun.
+Native acceptance specifically covers binary PUT and JSON PATCH; focused Rust
+wire tests cover binary/empty bodies for both, while source tests cover all four
+new helpers. No JSON Patch/Merge Patch interpretation is claimed. Next bounded
+work is controlled request headers; wider G14 goals remain open.

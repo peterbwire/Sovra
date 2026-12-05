@@ -150,3 +150,7 @@ types, arbitrary headers and streaming uploads remain separate work.
 The [controlled JSON POST extension](G14_JSON_POST_CLIENT.md) adds a closed
 binary/JSON media-type choice and a typed JsonValue helper. Arbitrary headers,
 additional media types and streaming remain open.
+
+The [PUT/PATCH extension](G14_PUT_PATCH_CLIENT.md) reuses bounded body construction
+and response custody while preserving the actual request method. Controlled
+additional headers and remaining methods stay open.

@@ -694,22 +694,31 @@ impl HttpClientReader {
     }
 }
 
-// Construct an origin-form GET, HEAD or bounded binary POST without caller framing.
+// Construct a closed set of origin-form methods with host-owned body framing.
 pub(super) fn client_request(
     port: u16,
     target: &str,
     maximum: usize,
-    head_request: bool,
+    method: &str,
     body: Option<&[u8]>,
     content_type: &str,
 ) -> Result<Vec<u8>, super::HostError> {
+    if !matches!(
+        (method, body.is_some()),
+        ("GET" | "HEAD", false) | ("POST" | "PUT" | "PATCH", true)
+    ) {
+        return Err(super::HostError {
+            code: "input",
+            message: "supported client method/body combination required".into(),
+        });
+    }
     if !matches!(
         content_type,
         "application/octet-stream" | "application/json"
     ) {
         return Err(super::HostError {
             code: "input",
-            message: "supported POST content type required".into(),
+            message: "supported request content type required".into(),
         });
     }
     if port == 0
@@ -735,14 +744,7 @@ pub(super) fn client_request(
         .unwrap_or_default();
     let suffix =
         format!(" HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n{framing}\r\n");
-    let method = if body.is_some() {
-        "POST "
-    } else if head_request {
-        "HEAD "
-    } else {
-        "GET "
-    };
-    let length = method.len() + target.len() + suffix.len();
+    let length = method.len() + 1 + target.len() + suffix.len();
     if length > maximum {
         return Err(super::HostError {
             code: "limit",
@@ -757,6 +759,7 @@ pub(super) fn client_request(
             message: "client request allocation refused".into(),
         })?;
     bytes.extend_from_slice(method.as_bytes());
+    bytes.push(b' ');
     bytes.extend_from_slice(target.as_bytes());
     bytes.extend_from_slice(suffix.as_bytes());
     if let Some(body) = body {

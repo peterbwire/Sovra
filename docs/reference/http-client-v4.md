@@ -275,3 +275,26 @@ The raw host's content_type is a label, not a JSON validation service: it may
 carry arbitrary bounded bytes. The typed helper is responsible for producing
 serialized JSON. This does not add schema validation, custom headers or new
 network authority.
+
+
+## Bounded PUT and PATCH
+
+`http.put` and `http.patch` use the same required version/op/port/target/body
+fields and optional closed content_type choice as POST. Bodies are canonical
+Base64; an empty body must still be supplied explicitly. The host constructs the
+actual PUT or PATCH method, Content-Length and selected binary/JSON Content-Type.
+GET/HEAD remain bodyless request constructors; no arbitrary method string is
+accepted through the public host API.
+
+The Sovra package exposes `start_put` / `start_patch` with Bytes bodies and
+`start_put_json` / `start_patch_json` with JsonValue inputs. JSON helpers serialize
+with the existing strict serializer and UTF-8 conversion. PATCH supports ordinary
+application/json only: JSON Patch and JSON Merge Patch media types/semantics are
+not implemented here.
+
+Existing port grants, target validation, body/head ceilings, immutable partial
+writes, response framing, deadline/poll accounting and cleanup apply unchanged.
+Drain refuses new exchanges. Nonempty response trailers still refuse for these
+methods. No retry or redirect is automatic, including for PUT: application-level
+side effects and retry decisions belong to the caller. Controlled additional
+headers, streaming, remote transport and TLS remain separate work.

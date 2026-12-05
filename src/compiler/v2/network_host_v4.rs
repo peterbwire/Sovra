@@ -289,10 +289,14 @@ impl NetworkHostV4 {
                 "http.get" if fields.iter().any(|(key, _)| key == "discard_trailers") => {
                     &["version", "op", "port", "target", "discard_trailers"]
                 }
-                "http.post" if fields.iter().any(|(key, _)| key == "content_type") => {
+                "http.post" | "http.put" | "http.patch"
+                    if fields.iter().any(|(key, _)| key == "content_type") =>
+                {
                     &["version", "op", "port", "target", "body", "content_type"]
                 }
-                "http.post" => &["version", "op", "port", "target", "body"],
+                "http.post" | "http.put" | "http.patch" => {
+                    &["version", "op", "port", "target", "body"]
+                }
                 "http.get" | "http.head" => &["version", "op", "port", "target"],
                 "net.drain_for" => &["version", "op", "milliseconds"],
                 "net.yield"
@@ -365,7 +369,13 @@ impl NetworkHostV4 {
         }
         if matches!(
             op,
-            "net.listen" | "net.connect" | "http.get" | "http.head" | "http.post"
+            "net.listen"
+                | "net.connect"
+                | "http.get"
+                | "http.head"
+                | "http.post"
+                | "http.put"
+                | "http.patch"
         ) && self.draining
         {
             return Ok(Err(error(
@@ -391,8 +401,18 @@ impl NetworkHostV4 {
             checkpoint()?;
             return Ok(Ok(J::Null));
         }
-        if matches!(op, "http.get" | "http.head" | "http.post") {
-            let head_request = op == "http.head";
+        if matches!(
+            op,
+            "http.get" | "http.head" | "http.post" | "http.put" | "http.patch"
+        ) {
+            let method = match op {
+                "http.head" => "HEAD",
+                "http.post" => "POST",
+                "http.put" => "PUT",
+                "http.patch" => "PATCH",
+                _ => "GET",
+            };
+            let head_request = method == "HEAD";
             let discard_trailers = match fields.iter().find(|(key, _)| key == "discard_trailers") {
                 None => false,
                 Some((_, J::Bool(value))) => *value,
@@ -422,11 +442,11 @@ impl NetworkHostV4 {
                 _ => {
                     return Ok(Err(error(
                         "input",
-                        "supported POST content_type String required",
+                        "supported body-request content_type String required",
                     )))
                 }
             };
-            let body = if op == "http.post" {
+            let body = if matches!(op, "http.post" | "http.put" | "http.patch") {
                 match get("body").and_then(|value| {
                     super::http_exchange_v4::decode(value, self.http.request.body_bytes)
                 }) {
@@ -440,7 +460,7 @@ impl NetworkHostV4 {
                 port,
                 target,
                 self.http.request.head_bytes,
-                head_request,
+                method,
                 body.as_deref(),
                 content_type,
             ) {
