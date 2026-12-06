@@ -13146,3 +13146,32 @@ full frozen-source G14 qualification were not rerun; this is qualification-runne
 hardening, not a new full acceptance result. G14 remains partial. Next work is
 refreshing restricted-profile evidence and prioritizing remaining client/server
 capabilities (streaming, remote/DNS/TLS and wider server requirements remain open).
+
+2026-12-06 G14 frozen-source qualification attempt: ran
+`CARGO_NET_OFFLINE=true python3 scripts/qualify-g14.py` with sandbox loopback
+network access and the workspace Rust toolchains. Evidence retained under
+`target/checked-evidence/g14-qualification/20261206T100740.750821Z` for source
+SHA-256 2c295c9a9273ee149c2b8b14ac8475890ca0813578ed6fad603925d0dc67c2e7.
+Formatting, all-target checking and strict Clippy passed. The aggregate Rust
+stage timed out after 1200.003 seconds with exit 124 while running the expanded
+http_server_v4 suite. No individual test failure was reported. Thirteen complete
+target summaries contain 764 passes; partial http_server_v4 results are not
+counted as a completed target. The runner correctly retained success:false and
+stopped later MSRV/build/library/Node stages. No source changed during this run.
+
+Corrected the runner's execution-budget limitation: --rust-timeout now accepts
+1..14400 whole seconds and defaults to 7200 for the aggregate Rust suite only.
+Other stages retain 1200 seconds. Each stage records timeout_seconds. Timeout
+still terminates the process group and fails qualification; coverage, source
+fingerprints and application deadlines are unchanged. The failed report was
+not rewritten or promoted to success.
+
+Validation after the runner change:
+
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 23 passed, including per-stage timeout forwarding/retention and CLI bounds.
+- `python3 scripts/qualify-g14.py --help`: passed; documents scope, bounds and default.
+- `node scripts/check-doc-links.mjs`: 365 Markdown files / 1,895 local links passed; external URLs and heading fragments excluded. `git diff --check` passed.
+
+A fresh full run with the corrected budget remains the next task. No full-pass,
+production or other-platform claim is made. G14 remains partial. Only runner,
+tests and documentation changed after the retained attempt; work stays local.

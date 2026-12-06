@@ -370,7 +370,9 @@ client/server integration covers exact admission, missing-Origin policy and
 [the integration contract](design/G14_ORIGIN_ADMISSION_ACCEPTANCE.md).
 205 requires explicit zero-length framing. Continue broader
 response-protocol support (trailer retention/integrity, controlled headers and remaining methods/media types) and refresh
-restricted-profile qualification. Library qualification now rejects empty or
+restricted-profile qualification. The 2026-12-06 full attempt timed out in the
+aggregate Rust stage; the runner budget is corrected, but a fresh full run
+remains required (see [qualification status](G14_QUALIFICATION.md)). Library qualification now rejects empty or
 inconsistent successful-exit reports and retains named execution evidence. The bounded Task Manager reviewability
 pilot is closed locally with automated evidence retained in
 [its results](../benchmarks/review-pilot/RESULTS.md). Comparative reviewer speed

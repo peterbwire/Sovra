@@ -25,9 +25,12 @@ Each run creates a unique UTC-named directory under
 removes test executables or edits source files. Each stage retains its command,
 exit status, duration and combined stdout/stderr log. `verification.json` starts
 with `success:false`, is updated after each stage, and records failure or
-interruption before exit. A failed command stops qualification. Individual
-commands have a 20-minute timeout; timeout/interrupt handling terminates their
-process group and retains the outcome.
+interruption before exit. A failed command stops qualification. Non-Rust stages have a 20-minute timeout. The aggregate Rust suite defaults to
+120 minutes because it serially rebuilds many standalone-native fixtures.
+`--rust-timeout SECONDS` selects a bounded 1..14,400-second limit for that stage
+only; each executed stage records timeout_seconds. Timeout/interrupt handling
+terminates the process group and retains failure. Increasing this execution
+budget does not change coverage requirements or any application deadline.
 
 The source SHA-256 covers Git-tracked and nonignored new repository inputs,
 including documentation, scripts, CI and source; ignored build artifacts and
@@ -239,3 +242,22 @@ dependencies. This establishes source inclusion and dependency resolution for
 those checks. Cargo's automatic package verification was disabled in favor of
 the explicit extracted-manifest check. Complete archive runtime/platform
 qualification remains open.
+
+
+## 2026-12-06 qualification attempt and timeout correction
+
+The run at `target/checked-evidence/g14-qualification/20261206T100740.750821Z`
+retains success:false. Source SHA-256 was
+`2c295c9a9273ee149c2b8b14ac8475890ca0813578ed6fad603925d0dc67c2e7` and remained
+unchanged through the Rust stage. Formatting, checking and Clippy passed.
+The aggregate Rust stage hit the previous 1,200-second cap (exit 124) during
+http_server_v4; no individual test failure was reported. Thirteen completed
+target summaries contain 764 passes, including 606 library tests; these partial
+counts do not establish complete Rust coverage. Later MSRV, fresh CLI, library
+and Node qualification stages did not run. The original report is preserved.
+
+The runner now supports the longer bounded Rust-stage budget described above.
+Its 23 unit tests pass, including timeout retention, per-stage isolation,
+argument bounds, source-drift refusal and library evidence validation. A fresh
+full run with the corrected budget remains required. This is not G14 completion
+or additional-platform qualification.

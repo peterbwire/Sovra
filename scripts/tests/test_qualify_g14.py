@@ -189,6 +189,27 @@ class QualificationTests(unittest.TestCase):
                 with self.assertRaises(Q.SourceInputError):
                     Q.fingerprint(self.root)
 
+    def test_rust_timeout_override_is_recorded_and_does_not_change_other_stages(self):
+        def execute(command, log, cwd, env, timeout):
+            log.write_text('')
+            return dict(command=command, exit_code=124 if command == ['rust'] else 0,
+                        error='timeout' if command == ['rust'] else None, seconds=0)
+        with mock.patch.object(Q, 'execute', side_effect=execute) as runner:
+            report = Q.qualify(self.root, self.out, [('probe', ['probe']), ('rust', ['rust'])],
+                               dict(os.environ), stage_timeouts={'rust': 7200})
+        self.assertEqual([call.args[-1] for call in runner.call_args_list], [1200, 7200])
+        self.assertEqual([row['timeout_seconds'] for row in report['runs']], [1200, 7200])
+        self.assertFalse(report['success'])
+        self.assertEqual(report['runs'][-1]['exit_code'], 124)
+
+    def test_rust_timeout_cli_setting_is_finite_and_bounded(self):
+        import argparse
+        for value in ['1', '1200', '7200', '14400']:
+            self.assertEqual(Q.rust_timeout(value), int(value))
+        for value in ['0', '-1', '14401', '1.5', 'nan', 'inf', '']:
+            with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):
+                Q.rust_timeout(value)
+
     def test_timeout_retains_failure(self):
         report = self.run_case([('timeout', [sys.executable, '-c', 'import time;time.sleep(2)'])], timeout=.05)
         self.assertFalse(report['success'])
