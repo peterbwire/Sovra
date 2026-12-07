@@ -13202,3 +13202,27 @@ separately. Full Rust/native tests were not repeated for this catalog/docs-only
 fix. A single green frozen-source run remains outstanding; combined evidence is
 not relabeled as one. G14 remains partial. Next: retain/review qualification
 closure and continue the open client/server capability backlog. Work stays local.
+
+2026-12-07 G14 full restricted-profile qualification passed. Ran
+`CARGO_NET_OFFLINE=true python3 scripts/qualify-g14.py` against clean commit
+f1b0d6e with sandbox loopback access, workspace Rust toolchains and the corrected
+Rust-stage budget. Evidence:
+`target/checked-evidence/g14-qualification/20261207T112046.192305Z`.
+All 16 stages passed and verification.json reports success:true. Start/end source
+SHA-256: 330b2948e3db057bb5717909fd3819d887e582b9f71f8cf35c28f271ba441923.
+CLI SHA-256: 2d54a873a1420dd97705d60c7003be092f97dec4376273d6957e86f82f4c727b.
+
+Evidence includes 854 passing Rust tests over all 19 required targets, no
+failures/ignored/filtering, 26 passing named Sovra HTTP library tests, independent
+CLI peer, exact Rust 1.74 checking, fresh CLI build, formatting, all-target check,
+strict Clippy and Node security/language/catalog/link checks. All 37 example
+directories were classified. Rust stage: 2197.866 seconds; complete run:
+2026-12-07 11:20:46–11:57:32 UTC. The earlier failed reports remain unchanged.
+
+Updated the qualification summary and G14 checklist only after the run finished.
+No compiler/runtime/test source changed after qualification. Documentation links
+and diff whitespace are rechecked for these evidence notes. No Windows compile
+option or other-host runtime qualification was run. This closes the outstanding
+Linux loopback rerun, not G14's broader remote/DNS/TLS, streaming, concurrency or
+production requirements. Next: review/push the qualified checkpoint and continue
+prioritized G14 capability work. These evidence notes remain local until pushed.

@@ -355,7 +355,7 @@ Implemented evidence:
 
 ## G14 — Resources, networking, HTTP and server lifecycle (active, partial)
 
-Current handoff (2026-12-05): the local Sovra HTTP client library now exposes
+Current handoff (2026-12-07): the local Sovra HTTP client library now exposes
 GET/HEAD/DELETE/OPTIONS and bounded binary/JSON/UTF-8 text POST/PUT/PATCH start, poll/close and typed status/body/header/value checks above the host API.
 The response reader also handles bounded informational prefixes and bodyless
 204/304 responses, bounded chunked GET bodies with empty trailers, and bounded
@@ -370,12 +370,12 @@ client/server integration covers exact admission, missing-Origin policy and
 [the integration contract](design/G14_ORIGIN_ADMISSION_ACCEPTANCE.md).
 205 requires explicit zero-length framing. Continue broader
 response-protocol support (trailer retention/integrity, controlled headers and remaining methods/media types) and refresh
-restricted-profile qualification. The 2026-12-06 full attempt timed out in the
-aggregate Rust stage. The corrected-budget rerun passed all 854 Rust tests and
-later library/security checks, then exposed an unclassified HTTP example.
-The catalog correction and documentation checks pass separately; a single
-all-green frozen-source report remains outstanding (see
-[qualification status](G14_QUALIFICATION.md)). Library qualification now rejects empty or
+restricted-profile qualification as capabilities change. The 2026-12-07 full
+frozen-source run passed all 16 stages: 854 Rust tests, 26 HTTP library tests,
+MSRV, security/language checks, all 37 example classifications and documentation.
+The prior timeout and catalog failure remain retained as historical evidence.
+See [qualification status](G14_QUALIFICATION.md). G14 remains active and partial;
+this result covers the documented Linux loopback profile. Library qualification now rejects empty or
 inconsistent successful-exit reports and retains named execution evidence. The bounded Task Manager reviewability
 pilot is closed locally with automated evidence retained in
 [its results](../benchmarks/review-pilot/RESULTS.md). Comparative reviewer speed

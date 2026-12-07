@@ -5,6 +5,29 @@ subset. This records implemented socket/HTTP behavior; client authentication,
 complete HTTP conformance and production server support remain open under the
 [completion contract](design/G14_COMPLETION_CONTRACT.md).
 
+## Latest result — 2026-12-07
+
+The complete experimental Linux loopback run passed for commit `f1b0d6e`.
+Evidence directory: `target/checked-evidence/g14-qualification/20261207T112046.192305Z`.
+All 16 stages exited zero. The runner verified identical start/end source SHA-256:
+`330b2948e3db057bb5717909fd3819d887e582b9f71f8cf35c28f271ba441923`.
+The built CLI SHA-256 was
+`2d54a873a1420dd97705d60c7003be092f97dec4376273d6957e86f82f4c727b`.
+
+The Rust stage passed all 854 tests across 19 required targets, with no failures,
+ignored tests or filtering, in 2,197.866 seconds. All 26 named HTTP library tests,
+the independent CLI peer, Rust 1.74 checking, formatting, all-target checking,
+strict Clippy, compiler-security/language/catalog/link checks also passed.
+The catalog covered all 37 example directories. Total run: 11:20:46–11:57:32 UTC.
+
+This supersedes the outstanding rerun noted in historical entries below; both
+failed reports remain unchanged. Only evidence documentation changed afterward.
+This closes the restricted-profile rerun, not all G14 requirements. Windows
+compile/runtime, macOS, mobile/browser, remote/DNS/TLS, general concurrency and
+production deployment remain outside this result.
+
+## Running qualification
+
 ```sh
 python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py
 python3 scripts/qualify-g14.py
