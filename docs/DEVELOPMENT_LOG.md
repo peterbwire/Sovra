@@ -13175,3 +13175,30 @@ Validation after the runner change:
 A fresh full run with the corrected budget remains the next task. No full-pass,
 production or other-platform claim is made. G14 remains partial. Only runner,
 tests and documentation changed after the retained attempt; work stays local.
+
+2026-12-07 recovered G14 qualification: the prior background run finished at
+2026-12-06 12:18 UTC. Retained evidence is
+`target/checked-evidence/g14-qualification/20261206T114135.487616Z`.
+All 854 required Rust tests passed across 19 targets in 2177.837 seconds, with
+no ignored/filtered tests. MSRV, fresh CLI build, package check, 26 named library
+tests, independent CLI peer, compiler security and language tests also passed.
+The source fingerprint stayed c5269c78c1be75df1b0b6cef355b0ed26c30b5ac869d6aad51a6b39b500bd232.
+
+Overall qualification failed on the catalog's existing exhaustive-directory
+regression: http-client-library had no classification. Added its experimental
+Linux data-profile test entry, preserving all existing catalog assertions and
+adding example guidance. No language/compiler/runtime change was needed.
+The failure log establishes the before-fix regression; the original report is
+unchanged and still success:false.
+
+Validation after correction:
+
+- `node scripts/test-example-catalog.mjs`: 37 classified directories passed, including actual execution of the HTTP library tests. Initial restricted invocation failed spawning svr with EPERM; rerun under qualification's additional sandbox network permissions passed.
+- `node scripts/check-doc-links.mjs`: 365 Markdown files / 1,896 local links passed before final status notes; final link check repeated below.
+- `git diff --check`: passed.
+
+The final link stage had not run inside the failed qualifier and is now checked
+separately. Full Rust/native tests were not repeated for this catalog/docs-only
+fix. A single green frozen-source run remains outstanding; combined evidence is
+not relabeled as one. G14 remains partial. Next: retain/review qualification
+closure and continue the open client/server capability backlog. Work stays local.

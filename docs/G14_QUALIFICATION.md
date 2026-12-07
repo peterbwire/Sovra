@@ -261,3 +261,24 @@ Its 23 unit tests pass, including timeout retention, per-stage isolation,
 argument bounds, source-drift refusal and library evidence validation. A fresh
 full run with the corrected budget remains required. This is not G14 completion
 or additional-platform qualification.
+
+
+## 2026-12-07 recovered rerun and catalog correction
+
+The retained run `20261206T114135.487616Z` completed the full required Rust stage:
+854 passes across all 19 targets, no failures/ignored/filtered tests, in
+2,177.837 seconds. MSRV, fresh CLI build, all 26 HTTP library tests, the independent
+CLI peer script and Node security/language checks passed. Source fingerprint
+`c5269c78c1be75df1b0b6cef355b0ed26c30b5ac869d6aad51a6b39b500bd232` remained stable.
+
+Overall success stayed false: the example-catalog stage found the newly added
+http-client-library directory unclassified, and the final link stage was skipped.
+The catalog now classifies that consumer as experimental/data, Linux, execution
+via tests. The existing catalog regression then passed for all 37 directories,
+and documentation links passed separately. A first restricted local rerun hit
+spawnSync EPERM; rerunning with qualification's sandbox permissions passed.
+
+These are a complete Rust-stage result plus focused catalog/documentation
+correction evidence, not a new all-green frozen-source report. The original
+failed report is retained unchanged. No compiler/runtime code changed for this
+correction, and no additional-platform or production qualification is claimed.
