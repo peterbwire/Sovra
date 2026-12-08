@@ -45,6 +45,52 @@ class QualificationTests(unittest.TestCase):
         self.assertEqual(report['runs'][0]['exit_code'], 7)
         self.assertFalse((self.out / 'never.log').exists())
 
+    def test_library_zero_exit_without_tests_cannot_qualify(self):
+        report = self.run_case([
+            ('http-library-test', [sys.executable, '-c', 'print("0 passed; 0 failed; 0 total")']),
+            ('never', [sys.executable, '-c', 'print("unexpected")']),
+        ])
+        self.assertFalse(report['success'])
+        self.assertFalse(report['runs'][0]['coverage_valid'])
+        self.assertIn('HTTP library test evidence', report['failure'])
+        self.assertFalse((self.out / 'never.log').exists())
+
+    def test_response_package_zero_exit_without_tests_cannot_qualify(self):
+        report = self.run_case([
+            ('http-response-test', [sys.executable, '-c', 'print("0 passed; 0 failed; 0 total")']),
+            ('never', [sys.executable, '-c', 'print("unexpected")']),
+        ])
+        self.assertFalse(report['success'])
+        self.assertFalse(report['runs'][0]['coverage_valid'])
+        self.assertFalse((self.out / 'never.log').exists())
+
+    def test_response_package_retains_named_execution_evidence(self):
+        output = 'PASS test_response\n1 passed; 0 failed; 1 total'
+        report = self.run_case([('http-response-test', [sys.executable, '-c', f'print({output!r})'])])
+        self.assertTrue(report['success'])
+        self.assertEqual(report['runs'][0]['library_tests']['tests'], ['test_response'])
+
+    def test_library_evidence_retains_names_and_positive_counts(self):
+        output = 'PASS test_empty\nPASS test_unicode\n2 passed; 0 failed; 2 total'
+        report = self.run_case([('http-library-test', [sys.executable, '-c', f'print({output!r})'])])
+        self.assertTrue(report['success'])
+        record = report['runs'][0]
+        self.assertTrue(record['coverage_valid'])
+        self.assertEqual(record['library_tests'], dict(
+            passed=2, failed=0, total=2, tests=['test_empty', 'test_unicode']))
+
+    def test_library_parser_refuses_missing_duplicate_failed_and_inconsistent_evidence(self):
+        valid = 'PASS test_one\n1 passed; 0 failed; 1 total'
+        for output in ['', '1 passed; 0 failed; 1 total',
+                       'PASS test_one', valid + '\n' + valid,
+                       'PASS test_one\nPASS test_one\n2 passed; 0 failed; 2 total',
+                       'PASS test_one\n1 passed; 1 failed; 2 total',
+                       'PASS test_one\n2 passed; 0 failed; 2 total',
+                       'PASS test_one\n1 passed; 0 failed; 2 total',
+                       valid + '\nSKIP test_two', valid + '\nPASS test_two']:
+            with self.subTest(output=output), self.assertRaises(ValueError):
+                Q.library_results(output)
+
     def test_missing_command_is_retained(self):
         report = self.run_case([('missing', [str(self.root / 'not-a-command')])])
         self.assertFalse(report['success'])
@@ -157,6 +203,27 @@ class QualificationTests(unittest.TestCase):
             with self.subTest(setting=setting), mock.patch.object(Q, setting, 1):
                 with self.assertRaises(Q.SourceInputError):
                     Q.fingerprint(self.root)
+
+    def test_rust_timeout_override_is_recorded_and_does_not_change_other_stages(self):
+        def execute(command, log, cwd, env, timeout):
+            log.write_text('')
+            return dict(command=command, exit_code=124 if command == ['rust'] else 0,
+                        error='timeout' if command == ['rust'] else None, seconds=0)
+        with mock.patch.object(Q, 'execute', side_effect=execute) as runner:
+            report = Q.qualify(self.root, self.out, [('probe', ['probe']), ('rust', ['rust'])],
+                               dict(os.environ), stage_timeouts={'rust': 7200})
+        self.assertEqual([call.args[-1] for call in runner.call_args_list], [1200, 7200])
+        self.assertEqual([row['timeout_seconds'] for row in report['runs']], [1200, 7200])
+        self.assertFalse(report['success'])
+        self.assertEqual(report['runs'][-1]['exit_code'], 124)
+
+    def test_rust_timeout_cli_setting_is_finite_and_bounded(self):
+        import argparse
+        for value in ['1', '1200', '7200', '14400']:
+            self.assertEqual(Q.rust_timeout(value), int(value))
+        for value in ['0', '-1', '14401', '1.5', 'nan', 'inf', '']:
+            with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):
+                Q.rust_timeout(value)
 
     def test_timeout_retains_failure(self):
         report = self.run_case([('timeout', [sys.executable, '-c', 'import time;time.sleep(2)'])], timeout=.05)

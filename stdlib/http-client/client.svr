@@ -1,0 +1,337 @@
+mod client {
+    fn call(input: String) -> std::Result<std::JsonValue, std::Error> {
+        let request = std::json_parse(input)?;
+        return std::host_call(request);
+    }
+    // JSON encoding preserves target bytes without permitting JSON injection.
+    export fn start_get(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"http.get\",\"port\":" +
+            std::to_string(port) + ",\"target\":" + encoded + "}");
+    }
+    export fn start_delete(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"http.delete\",\"port\":" +
+            std::to_string(port) + ",\"target\":" + encoded + "}");
+    }
+    export fn start_options(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"http.options\",\"port\":" +
+            std::to_string(port) + ",\"target\":" + encoded + "}");
+    }
+    // Ask for a representation; callers still inspect the actual response.
+    export fn start_get_with_accept(port: Int, target: String, accept: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_accept = std::json_stringify(std::JsonValue::String(accept))?;
+        return call("{\"version\":4,\"op\":\"http.get\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"accept\":" + encoded_accept + "}");
+    }
+    export fn start_get_with_origin(port: Int, target: String, origin: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_origin = std::json_stringify(std::JsonValue::String(origin))?;
+        return call("{\"version\":4,\"op\":\"http.get\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"origin\":" + encoded_origin + "}");
+    }
+    export fn start_post_json_with_accept(port: Int, target: String, value: std::JsonValue, accept: String) -> std::Result<std::JsonValue, std::Error> {
+        let text = std::json_stringify(value)?;
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_accept = std::json_stringify(std::JsonValue::String(accept))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.post\",\"content_type\":\"application/json\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\",\"accept\":" + encoded_accept + "}");
+    }
+    // Explicit opt-in: validate and discard trailers without verifying integrity fields.
+    export fn start_get_discarding_trailers(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"http.get\",\"discard_trailers\":true,\"port\":" +
+            std::to_string(port) + ",\"target\":" + encoded + "}");
+    }
+    // POST sends bounded binary bytes with host-owned Content-Length framing.
+    export fn start_post(port: Int, target: String, body: std::Bytes) -> std::Result<std::JsonValue, std::Error> {
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.post\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
+    // Serialize JsonValue using the existing strict serializer and UTF-8 bytes.
+    export fn start_post_json(port: Int, target: String, value: std::JsonValue) -> std::Result<std::JsonValue, std::Error> {
+        let text = std::json_stringify(value)?;
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.post\",\"content_type\":\"application/json\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
+    export fn start_post_text(port: Int, target: String, text: String) -> std::Result<std::JsonValue, std::Error> {
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.post\",\"content_type\":\"text/plain; charset=utf-8\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
+    // PUT sends bounded binary bytes with host-owned Content-Length framing.
+    export fn start_put(port: Int, target: String, body: std::Bytes) -> std::Result<std::JsonValue, std::Error> {
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.put\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
+    // Serialize JsonValue using the existing strict serializer and UTF-8 bytes.
+    export fn start_put_json(port: Int, target: String, value: std::JsonValue) -> std::Result<std::JsonValue, std::Error> {
+        let text = std::json_stringify(value)?;
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.put\",\"content_type\":\"application/json\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
+    export fn start_put_text(port: Int, target: String, text: String) -> std::Result<std::JsonValue, std::Error> {
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.put\",\"content_type\":\"text/plain; charset=utf-8\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
+    // PATCH sends bounded binary bytes with host-owned Content-Length framing.
+    export fn start_patch(port: Int, target: String, body: std::Bytes) -> std::Result<std::JsonValue, std::Error> {
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.patch\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
+    // Serialize JsonValue using the existing strict serializer and UTF-8 bytes.
+    export fn start_patch_json(port: Int, target: String, value: std::JsonValue) -> std::Result<std::JsonValue, std::Error> {
+        let text = std::json_stringify(value)?;
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.patch\",\"content_type\":\"application/json\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
+    export fn start_patch_text(port: Int, target: String, text: String) -> std::Result<std::JsonValue, std::Error> {
+        let body = std::bytes_from_text(text)?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        let encoded_body = std::bytes_to_base64(body)?;
+        return call("{\"version\":4,\"op\":\"http.patch\",\"content_type\":\"text/plain; charset=utf-8\",\"port\":" + std::to_string(port) +
+            ",\"target\":" + encoded_target + ",\"body\":\"" + encoded_body + "\"}");
+    }
+    // HEAD returns response headers and an empty body without downloading content.
+    export fn start_head(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"http.head\",\"port\":" +
+            std::to_string(port) + ",\"target\":" + encoded + "}");
+    }
+    // Null means pending. Completion consumes the execution-owned handle.
+    export fn poll(handle: Int) -> std::Result<std::JsonValue, std::Error> {
+        return call("{\"version\":4,\"op\":\"http.poll_client_response\",\"handle\":" +
+            std::to_string(handle) + "}");
+    }
+    export fn close(handle: Int) -> std::Result<std::JsonValue, std::Error> {
+        return call("{\"version\":4,\"op\":\"net.close\",\"handle\":" +
+            std::to_string(handle) + "}");
+    }
+
+    fn invalid_response() -> std::Error {
+        return std::Error { code: "http_response_value", message: "invalid HTTP response field", offset: std::Option::<Int>::None() };
+    }
+    fn field(value: std::JsonValue, key: String) -> std::JsonValue {
+        match value {
+            std::JsonValue::Object(items) => {
+                let found = std::map_get(items, key);
+                match found {
+                    std::Option::Some(item) => { return item; },
+                    std::Option::None() => { return std::JsonValue::Null(); }
+                }
+            },
+            std::JsonValue::Null() => { return std::JsonValue::Null(); },
+            std::JsonValue::Bool(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::Int(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::Float(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::String(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::Array(items) => { return std::JsonValue::Null(); }
+        }
+    }
+
+    export fn status(response: std::JsonValue) -> std::Result<Int, std::Error> {
+        let value = field(response, "status");
+        match value {
+            std::JsonValue::Int(code) => {
+                if code >= 200 && code <= 599 {
+                    return std::Result::<Int, std::Error>::Ok(code);
+                }
+            },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::String(item) => {},
+            std::JsonValue::Array(items) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<Int, std::Error>::Err(invalid_response());
+    }
+    export fn body(response: std::JsonValue) -> std::Result<std::Bytes, std::Error> {
+        let value = field(response, "body");
+        match value {
+            std::JsonValue::String(encoded) => { return std::bytes_from_base64(encoded); },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::Array(items) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<std::Bytes, std::Error>::Err(invalid_response());
+    }
+
+    // Explicit decoding only: callers still choose acceptable status and media.
+    export fn body_text(response: std::JsonValue) -> std::Result<String, std::Error> {
+        let bytes = body(response)?;
+        return std::bytes_to_utf8(bytes);
+    }
+    export fn body_json(response: std::JsonValue) -> std::Result<std::JsonValue, std::Error> {
+        let text = body_text(response)?;
+        return std::json_parse(text);
+    }
+
+    export struct Header<T> { name: String, value: T }
+    export fn header_at(response: std::JsonValue, index: Int) -> std::Result<Header<std::Bytes>, std::Error> {
+        let value = field(response, "headers");
+        match value {
+            std::JsonValue::Array(items) => {
+                if index >= 0 && index < std::array_len(items) {
+                    return decode_header(items[index]);
+                }
+            },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::String(item) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<Header<std::Bytes>,std::Error>::Err(invalid_response());
+    }
+    fn token_name(name: String) -> std::Result<Bool,std::Error> {
+        let bytes = std::bytes_from_text(name)?;
+        let size = std::bytes_len(bytes);
+        if size == 0 { return std::Result::<Bool,std::Error>::Ok(false); }
+        let mut index = 0;
+        while (index < size) {
+            let code = std::byte_to_int(std::bytes_get(bytes,index)?);
+            let valid = (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code == 33 || code == 35 || code == 36 || code == 37 || code == 38 || code == 39 || code == 42 || code == 43 || code == 45 || code == 46 || code == 94 || code == 95 || code == 96 || code == 124 || code == 126;
+            if valid == false { return std::Result::<Bool,std::Error>::Ok(false); }
+            index = index + 1;
+        }
+        return std::Result::<Bool,std::Error>::Ok(true);
+    }
+    fn folded(code: Int) -> Int {
+        if code >= 65 && code <= 90 { return code + 32; }
+        return code;
+    }
+    fn same_name(left: String, right: String) -> std::Result<Bool,std::Error> {
+        let a = std::bytes_from_text(left)?;
+        let b = std::bytes_from_text(right)?;
+        if std::bytes_len(a) != std::bytes_len(b) { return std::Result::<Bool,std::Error>::Ok(false); }
+        let mut index = 0;
+        while index < std::bytes_len(a) {
+            let ac = folded(std::byte_to_int(std::bytes_get(a,index)?));
+            let bc = folded(std::byte_to_int(std::bytes_get(b,index)?));
+            if (ac != bc) { return std::Result::<Bool,std::Error>::Ok(false); }
+            index = index + 1;
+        }
+        return std::Result::<Bool,std::Error>::Ok(true);
+    }
+    export fn header_values(response: std::JsonValue, name: String) -> std::Result<[std::Bytes],std::Error> {
+        let valid = token_name(name)?;
+        if valid == false {
+            return std::Result::<[std::Bytes],std::Error>::Err(std::Error { code: "http_header_name", message: "HTTP token header name required", offset: std::Option::<Int>::None() });
+        }
+        let value = field(response,"headers");
+        match value {
+            std::JsonValue::Array(items) => {
+                let mut values: [std::Bytes] = [];
+                let mut index = 0;
+                while index < std::array_len(items) {
+                    let header = decode_header(items[index])?;
+                    let valid_name = token_name(header.name)?;
+                    if valid_name == false { return std::Result::<[std::Bytes],std::Error>::Err(invalid_response()); }
+                    let matches = same_name(header.name,name)?;
+                    if matches == true { values = std::array_append(values,header.value); }
+                    index = index + 1;
+                }
+                return std::Result::<[std::Bytes],std::Error>::Ok(values);
+            },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::String(item) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<[std::Bytes],std::Error>::Err(invalid_response());
+    }
+    fn decode_header(value: std::JsonValue) -> std::Result<Header<std::Bytes>,std::Error> {
+        match value {
+            std::JsonValue::Array(pair) => {
+                if std::array_len(pair) == 2 {
+                    let first = pair[0];
+                    match first {
+                        std::JsonValue::String(name) => {
+                            let second = pair[1];
+                            match second {
+                                std::JsonValue::String(encoded) => {
+                                    let bytes = std::bytes_from_base64(encoded)?;
+                                    return std::Result::<Header<std::Bytes>,std::Error>::Ok(Header::<std::Bytes> { name: name, value: bytes });
+                                },
+                                std::JsonValue::Null() => {},
+                                std::JsonValue::Bool(item) => {},
+                                std::JsonValue::Int(item) => {},
+                                std::JsonValue::Float(item) => {},
+                                std::JsonValue::Array(items) => {},
+                                std::JsonValue::Object(items) => {}
+                            }
+                        },
+                        std::JsonValue::Null() => {},
+                        std::JsonValue::Bool(item) => {},
+                        std::JsonValue::Int(item) => {},
+                        std::JsonValue::Float(item) => {},
+                        std::JsonValue::Array(items) => {},
+                        std::JsonValue::Object(items) => {}
+                    }
+                }
+            },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::String(item) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<Header<std::Bytes>,std::Error>::Err(invalid_response());
+    }
+
+    // Validate the public response fields and every header pair.
+    export fn validate(response: std::JsonValue) -> std::Result<Bool,std::Error> {
+        let code = status(response)?;
+        let bytes = body(response)?;
+        let value = field(response, "headers");
+        match value {
+            std::JsonValue::Array(items) => {
+                let mut index = 0;
+                while index < std::array_len(items) {
+                    let header = decode_header(items[index])?;
+                    index = index + 1;
+                }
+                return std::Result::<Bool,std::Error>::Ok(true);
+            },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::String(item) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<Bool,std::Error>::Err(invalid_response());
+    }
+}

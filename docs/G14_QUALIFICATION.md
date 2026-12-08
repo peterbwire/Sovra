@@ -5,6 +5,39 @@ subset. This records implemented socket/HTTP behavior; client authentication,
 complete HTTP conformance and production server support remain open under the
 [completion contract](design/G14_COMPLETION_CONTRACT.md).
 
+## Latest result — 2026-12-07
+
+The complete experimental Linux loopback run passed for commit `f1b0d6e`.
+Evidence directory: `target/checked-evidence/g14-qualification/20261207T112046.192305Z`.
+All 16 stages exited zero. The runner verified identical start/end source SHA-256:
+`330b2948e3db057bb5717909fd3819d887e582b9f71f8cf35c28f271ba441923`.
+The built CLI SHA-256 was
+`2d54a873a1420dd97705d60c7003be092f97dec4376273d6957e86f82f4c727b`.
+
+The Rust stage passed all 854 tests across 19 required targets, with no failures,
+ignored tests or filtering, in 2,197.866 seconds. All 26 named HTTP library tests,
+the independent CLI peer, Rust 1.74 checking, formatting, all-target checking,
+strict Clippy, compiler-security/language/catalog/link checks also passed.
+The catalog covered all 37 example directories. Total run: 11:20:46–11:57:32 UTC.
+
+This supersedes the outstanding rerun noted in historical entries below; both
+failed reports remain unchanged. Only evidence documentation changed afterward.
+This closes the restricted-profile rerun, not all G14 requirements. Windows
+compile/runtime, macOS, mobile/browser, remote/DNS/TLS, general concurrency and
+production deployment remain outside this result.
+
+## Subsequent test-package organization
+
+After the full checkpoint above, response decoder/lookup coverage was added and
+then moved to `examples/http-client-responses`. The original consumer has 26 tests
+and the response consumer has six; all assertions were preserved. The current
+runner adds response check/test/native stages (19 total), validates positive
+named evidence for both test packages, and executes the source-free native helper
+script. These changes have focused evidence in DEVELOPMENT_LOG.md; the historical
+16-stage full checkpoint does not qualify these later additions.
+
+## Running qualification
+
 ```sh
 python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py
 python3 scripts/qualify-g14.py
@@ -25,9 +58,12 @@ Each run creates a unique UTC-named directory under
 removes test executables or edits source files. Each stage retains its command,
 exit status, duration and combined stdout/stderr log. `verification.json` starts
 with `success:false`, is updated after each stage, and records failure or
-interruption before exit. A failed command stops qualification. Individual
-commands have a 20-minute timeout; timeout/interrupt handling terminates their
-process group and retains the outcome.
+interruption before exit. A failed command stops qualification. Non-Rust stages have a 20-minute timeout. The aggregate Rust suite defaults to
+120 minutes because it serially rebuilds many standalone-native fixtures.
+`--rust-timeout SECONDS` selects a bounded 1..14,400-second limit for that stage
+only; each executed stage records timeout_seconds. Timeout/interrupt handling
+terminates the process group and retains failure. Increasing this execution
+budget does not change coverage requirements or any application deadline.
 
 The source SHA-256 covers Git-tracked and nonignored new repository inputs,
 including documentation, scripts, CI and source; ignored build artifacts and
@@ -57,7 +93,13 @@ a fresh CLI build and four Node security/language/catalog/documentation checks.
 The optional Windows stage adds compile checking only. No test-count threshold
 substitutes for coverage: every required Rust target must appear exactly once
 with positive passing counts, no failures, no ignored tests and no filtering.
-A missing or cfg-disabled target cannot pass qualification.
+A missing or cfg-disabled target cannot pass qualification. The HTTP library
+stage also requires a positive summary with zero failures, equal passed/total
+counts and matching unique PASS test names. Missing, duplicate, contradictory or
+unexpected output fails even when the command exits zero. Parsed names/counts
+and coverage validity are retained in verification.json; later stages stop on
+invalid evidence. This validates the observed report, not an independent source
+test inventory. See [library evidence criteria](design/G14_LIBRARY_QUALIFICATION.md).
 
 The Rust suite includes owned sockets, network host/policy, actual network CLI/
 native clients, fixed/chunked framing, validated-discard trailers, Continue,
@@ -211,3 +253,65 @@ the native project before launch and verifies listener reuse and child cleanup.
 The target already belongs to the G14 qualification suite. The focused run and
 its prerequisites are described in [signal launch](reference/http-signal-launch-v4.md).
 A02 still requires a fresh aggregate run on the selected revision.
+
+## Local HTTP library qualification stages
+
+The qualifier now runs checked-data Check/Test for examples/http-client-library
+and the independent typed-client CLI script after building svr. The consumer
+contains ten field/refusal tests. The CLI script exercises success, wrong status,
+wrong body and completion without peer EOF. Existing http_server_v4 health
+tests retain CLI/native integration. Cargo source packaging includes stdlib
+so packaged integration tests can resolve their included library fixtures.
+
+These stages were run individually on Linux alongside all 18 qualifier harness
+tests. The entire frozen-source qualification was not rerun for this change.
+
+Source-archive verification on 2026-12-04 created the Cargo archive offline,
+extracted it under target/http-package-check, and successfully ran cargo check
+for http_server_v4 against that extracted manifest. The archive contained 1060
+files. The checkout compiler also checked the extracted health-client package
+and passed all ten extracted library-consumer tests using archive-relative
+dependencies. This establishes source inclusion and dependency resolution for
+those checks. Cargo's automatic package verification was disabled in favor of
+the explicit extracted-manifest check. Complete archive runtime/platform
+qualification remains open.
+
+
+## 2026-12-06 qualification attempt and timeout correction
+
+The run at `target/checked-evidence/g14-qualification/20261206T100740.750821Z`
+retains success:false. Source SHA-256 was
+`2c295c9a9273ee149c2b8b14ac8475890ca0813578ed6fad603925d0dc67c2e7` and remained
+unchanged through the Rust stage. Formatting, checking and Clippy passed.
+The aggregate Rust stage hit the previous 1,200-second cap (exit 124) during
+http_server_v4; no individual test failure was reported. Thirteen completed
+target summaries contain 764 passes, including 606 library tests; these partial
+counts do not establish complete Rust coverage. Later MSRV, fresh CLI, library
+and Node qualification stages did not run. The original report is preserved.
+
+The runner now supports the longer bounded Rust-stage budget described above.
+Its 23 unit tests pass, including timeout retention, per-stage isolation,
+argument bounds, source-drift refusal and library evidence validation. A fresh
+full run with the corrected budget remains required. This is not G14 completion
+or additional-platform qualification.
+
+
+## 2026-12-07 recovered rerun and catalog correction
+
+The retained run `20261206T114135.487616Z` completed the full required Rust stage:
+854 passes across all 19 targets, no failures/ignored/filtered tests, in
+2,177.837 seconds. MSRV, fresh CLI build, all 26 HTTP library tests, the independent
+CLI peer script and Node security/language checks passed. Source fingerprint
+`c5269c78c1be75df1b0b6cef355b0ed26c30b5ac869d6aad51a6b39b500bd232` remained stable.
+
+Overall success stayed false: the example-catalog stage found the newly added
+http-client-library directory unclassified, and the final link stage was skipped.
+The catalog now classifies that consumer as experimental/data, Linux, execution
+via tests. The existing catalog regression then passed for all 37 directories,
+and documentation links passed separately. A first restricted local rerun hit
+spawnSync EPERM; rerunning with qualification's sandbox permissions passed.
+
+These are a complete Rust-stage result plus focused catalog/documentation
+correction evidence, not a new all-green frozen-source report. The original
+failed report is retained unchanged. No compiler/runtime code changed for this
+correction, and no additional-platform or production qualification is claimed.

@@ -84,7 +84,94 @@ For Linux checked-data programs, the
 documents transferring an explicitly granted outbound socket into a bounded
 response reader. Polls return Null while pending, then status, headers and a
 Base64 body. Decode binary data with `std::bytes_from_base64`; convert to text
-only when the application expects UTF-8. Use `http.get` to construct and send a bounded GET under the same exchange
-deadline, then poll the returned handle. Raw callers can still transfer a
+only when the application expects UTF-8. Use `http.get` or `http.head` to construct
+and send a bounded GET or HEAD under one exchange deadline, then poll the returned
+handle. HEAD returns headers and an empty body, even when Content-Length describes
+a larger representation. The local `stdlib/http-client` package provides
+`start_get`, `start_head`, `poll`, `close` and typed response helpers. Raw callers can still transfer a
 response-only handle after sending their own request. The health probe exercises this API through Linux CLI and standalone native
-launches. Custom request bodies/headers and other-host qualification remain open.
+launches. GET also accepts bounded chunked responses, decoded into the same binary
+body value. Nonempty response trailers refuse by default; the explicit
+`start_get_discarding_trailers` helper validates and discards them without
+merging metadata or verifying digests. Responses without an
+explicit length or transfer coding wait for peer EOF, under the same bounds.
+EOF delimiting cannot detect an accidentally shortened body. Custom request
+bodies/headers and other-host qualification remain open.
+
+
+For a bounded binary upload, the same HTTP package provides
+`start_post(port, target, body: std::Bytes)`. It uses the existing poll/close
+operations and returns the same typed response value. The host supplies
+Content-Length and application/octet-stream; custom content types and streaming
+uploads remain planned. POST is never automatically retried, since a failed
+exchange may already have caused a server-side effect.
+
+
+For JSON APIs, use `start_post_json(port, target, value: std::JsonValue)` instead
+of assembling JSON text yourself. It uses the strict serializer, UTF-8 bytes and
+application/json, with byte-based Content-Length. The host accepts only the
+binary, JSON and explicit UTF-8 text content-type choices; arbitrary headers and other media types
+remain unsupported.
+
+
+PUT and PATCH use `start_put` / `start_patch` for Bytes, or `start_put_json` /
+`start_patch_json` for JsonValue bodies. They share the POST limits and lifecycle.
+Supply empty bodies explicitly. Generic JSON PATCH does not implement JSON Patch
+or Merge Patch formats, and no method is automatically retried.
+
+
+Use `start_get_with_accept(port,target,accept)` or
+`start_post_json_with_accept(port,target,value,accept)` for bounded format
+negotiation. The choices are application/json, application/octet-stream and text/plain.
+Accept is advisory: inspect the actual response instead of assuming the requested
+format. Existing helpers send no Accept header.
+
+
+Use `start_delete(port,target)` and `start_options(port,target)` for bodyless
+requests to a path. Poll and inspect the status and body as with GET: these
+methods do not imply an empty response. OPTIONS `*`, automatic capability probes
+and retries are unsupported. DELETE can change remote state; the application
+chooses when to send it. These helpers retain explicit loopback port authority.
+
+
+For plain text, use `start_post_text(port,target,text)` (or `start_put_text` /
+`start_patch_text`). The String is sent as UTF-8, without JSON quotes, under
+text/plain; charset=utf-8. A lambda character occupies two bytes; limits and
+Content-Length use that byte count. Empty text is allowed, newlines are preserved,
+and no response text conversion is implied. These remain bounded loopback APIs.
+
+
+For a server configured with explicit Origin admission, use
+`start_get_with_origin(port,target,"https://client.example")`. The server still
+checks its own policy. Origin describes the caller's declared context; it does
+not authenticate that caller or change the plaintext loopback transport.
+Paths, credentials and opaque null are unsupported. No automatic CORS preflight
+is performed; existing helpers continue omitting Origin.
+
+
+Origin admission is exact: `https://client.example`, `http://client.example`
+and `https://client.example:443` are distinct policy entries. A matching Origin
+also needs an allowed destination Host. Missing Origin requires the explicit
+allow_missing_origin policy choice. A rejected request returns 403 before the
+application handler receives it; inspect the client response status accordingly.
+
+
+After checking a response's status and expected representation, use
+`http::client::body_text(response)?` for strict UTF-8, or
+`http::client::body_json(response)?` for parsed JsonValue. These helpers do not
+turn HTTP errors into success or infer the media type. Empty responses are valid
+text but not JSON. Use `body(response)` when the application needs raw bytes.
+
+
+Use `http::client::header_values(response,"content-type")?` to retrieve matching
+raw header values regardless of name casing. Inspect the returned array: missing
+headers return no elements, while repeated fields remain separate and ordered.
+Do not assume one value or join fields such as Set-Cookie. Convert individual
+Bytes values to text explicitly only when the application requires it.
+
+
+The HTTP client examples use two test packages: `examples/http-client-library`
+for request authority and base response access, and `examples/http-client-responses`
+for text/JSON decoding and header lookup. Run each with
+`svr test --experimental-generics --experimental-data`. Keeping each package
+within the existing test budget avoids weakening compiler limits as coverage grows.

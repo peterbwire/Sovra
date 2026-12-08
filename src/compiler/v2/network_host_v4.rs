@@ -266,7 +266,7 @@ impl NetworkHostV4 {
     ) -> Result<Result<J, HostError>, E> {
         checkpoint()?;
         let fields = match request {
-            J::Object(fields) if fields.len() <= 6 => fields,
+            J::Object(fields) if fields.len() <= 8 => fields,
             _ => return Ok(Err(error("input", "bounded request object required"))),
         };
         let get = |name: &str| {
@@ -286,7 +286,20 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" | "net.connect" => &["version", "op", "port"],
-                "http.get" => &["version", "op", "port", "target"],
+                "http.get" if fields.iter().any(|(key, _)| key == "discard_trailers") => {
+                    &["version", "op", "port", "target", "discard_trailers"]
+                }
+                "http.post" | "http.put" | "http.patch"
+                    if fields.iter().any(|(key, _)| key == "content_type") =>
+                {
+                    &["version", "op", "port", "target", "body", "content_type"]
+                }
+                "http.post" | "http.put" | "http.patch" => {
+                    &["version", "op", "port", "target", "body"]
+                }
+                "http.get" | "http.head" | "http.delete" | "http.options" => {
+                    &["version", "op", "port", "target"]
+                }
                 "net.drain_for" => &["version", "op", "milliseconds"],
                 "net.yield"
                 | "net.drain"
@@ -311,11 +324,25 @@ impl NetworkHostV4 {
                     ))
                 }
             };
-            if fields.len() != allowed.len() {
+            let constructed = matches!(
+                op,
+                "http.get"
+                    | "http.head"
+                    | "http.delete"
+                    | "http.options"
+                    | "http.post"
+                    | "http.put"
+                    | "http.patch"
+            );
+            let has_accept = constructed && fields.iter().any(|(key, _)| key == "accept");
+            let has_origin = constructed && fields.iter().any(|(key, _)| key == "origin");
+            if fields.len() != allowed.len() + usize::from(has_accept) + usize::from(has_origin) {
                 return Err(error("input", "request field count mismatch"));
             }
             for (index, (key, _)) in fields.iter().enumerate() {
-                if !allowed.contains(&key.as_str())
+                if !(allowed.contains(&key.as_str())
+                    || (has_accept && key == "accept")
+                    || (has_origin && key == "origin"))
                     || fields[..index].iter().any(|(other, _)| other == key)
                 {
                     return Err(error("input", "unknown or duplicate request field"));
@@ -356,7 +383,19 @@ impl NetworkHostV4 {
         if op == "net.drain" {
             return Ok(Ok(J::Int(self.begin_drain() as i64)));
         }
-        if matches!(op, "net.listen" | "net.connect" | "http.get") && self.draining {
+        if matches!(
+            op,
+            "net.listen"
+                | "net.connect"
+                | "http.get"
+                | "http.head"
+                | "http.delete"
+                | "http.options"
+                | "http.post"
+                | "http.put"
+                | "http.patch"
+        ) && self.draining
+        {
             return Ok(Err(error(
                 "draining",
                 "network listener admission is draining",
@@ -380,7 +419,31 @@ impl NetworkHostV4 {
             checkpoint()?;
             return Ok(Ok(J::Null));
         }
-        if op == "http.get" {
+        if matches!(
+            op,
+            "http.get"
+                | "http.head"
+                | "http.delete"
+                | "http.options"
+                | "http.post"
+                | "http.put"
+                | "http.patch"
+        ) {
+            let method = match op {
+                "http.head" => "HEAD",
+                "http.delete" => "DELETE",
+                "http.options" => "OPTIONS",
+                "http.post" => "POST",
+                "http.put" => "PUT",
+                "http.patch" => "PATCH",
+                _ => "GET",
+            };
+            let head_request = method == "HEAD";
+            let discard_trailers = match fields.iter().find(|(key, _)| key == "discard_trailers") {
+                None => false,
+                Some((_, J::Bool(value))) => *value,
+                _ => return Ok(Err(error("input", "discard_trailers Bool required"))),
+            };
             let port = match get("port") {
                 Ok(J::Int(n)) => match u16::try_from(*n) {
                     Ok(port) => port,
@@ -392,10 +455,69 @@ impl NetworkHostV4 {
                 Ok(J::String(target)) => target,
                 _ => return Ok(Err(error("input", "client target String required"))),
             };
-            let bytes = match super::http_client_v4::client_get_request(
+            let content_type = match fields.iter().find(|(key, _)| key == "content_type") {
+                None => "application/octet-stream",
+                Some((_, J::String(value)))
+                    if matches!(
+                        value.as_str(),
+                        "application/octet-stream"
+                            | "application/json"
+                            | "text/plain; charset=utf-8"
+                    ) =>
+                {
+                    value.as_str()
+                }
+                _ => {
+                    return Ok(Err(error(
+                        "input",
+                        "supported body-request content_type String required",
+                    )))
+                }
+            };
+            let accept = match fields.iter().find(|(key, _)| key == "accept") {
+                None => None,
+                Some((_, J::String(value)))
+                    if matches!(
+                        value.as_str(),
+                        "application/json" | "application/octet-stream" | "text/plain"
+                    ) =>
+                {
+                    Some(value.as_str())
+                }
+                _ => return Ok(Err(error("input", "supported Accept String required"))),
+            };
+            let origin = match fields.iter().find(|(key, _)| key == "origin") {
+                None => None,
+                Some((_, J::String(value)))
+                    if super::http_access_v4::valid_origin(value.as_bytes()) =>
+                {
+                    Some(value.as_str())
+                }
+                _ => {
+                    return Ok(Err(error(
+                        "input",
+                        "bounded serialized Origin String required",
+                    )))
+                }
+            };
+            let body = if matches!(op, "http.post" | "http.put" | "http.patch") {
+                match get("body").and_then(|value| {
+                    super::http_exchange_v4::decode(value, self.http.request.body_bytes)
+                }) {
+                    Ok(bytes) => Some(bytes),
+                    Err(e) => return Ok(Err(e)),
+                }
+            } else {
+                None
+            };
+            let bytes = match super::http_client_v4::client_request(
                 port,
                 target,
                 self.http.request.head_bytes,
+                method,
+                body.as_deref(),
+                content_type,
+                super::http_client_v4::ClientRequestHeaders { accept, origin },
             ) {
                 Ok(bytes) => bytes,
                 Err(e) => return Ok(Err(e)),
@@ -425,6 +547,8 @@ impl NetworkHostV4 {
                         self.http.request,
                         deadline,
                         bytes,
+                        head_request,
+                        discard_trailers,
                     )?;
                     self.owners.insert(
                         handle,

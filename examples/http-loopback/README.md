@@ -161,7 +161,8 @@ svr run --experimental-generics --experimental-data --host-policy examples/http-
 ```
 
 The client uses an exact outbound grant for 127.0.0.1:47123. It starts
-a constructed `http.get` exchange and polls with cooperative yields. The host
+a constructed `http.get` exchange through the reusable `stdlib/http-client`
+package and polls with cooperative yields. The host
 owns request transmission and response reading under one deadline and budget. Its policy limits heads to 1024 bytes, bodies to 11 bytes,
 poll attempts to 512 and response time to three seconds.
 

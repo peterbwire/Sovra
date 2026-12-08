@@ -1,3 +1,6 @@
 [project]
 name = "http_client"
 entry = "main.svr"
+
+[dependencies.http]
+path = "../../../stdlib/http-client"

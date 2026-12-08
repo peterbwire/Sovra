@@ -355,8 +355,28 @@ Implemented evidence:
 
 ## G14 — Resources, networking, HTTP and server lifecycle (active, partial)
 
-Current handoff (2026-12-04): resume the reusable Sovra HTTP client library above
-the constructed GET/response host API. The bounded Task Manager reviewability
+Current handoff (2026-12-08): the local Sovra HTTP client library now exposes
+GET/HEAD/DELETE/OPTIONS and bounded binary/JSON/UTF-8 text POST/PUT/PATCH start, poll/close and typed status/body/header/value checks above the host API. Explicit strict text/JSON response decoders and duplicate-preserving, ASCII-case-insensitive header lookup are now available in the library; these additions have focused evidence after the full checkpoint. Request/base-accessor and response-helper tests now live in separate consumer packages under the unchanged test budget, both included in qualification.
+The response reader also handles bounded informational prefixes and bodyless
+204/304 responses, bounded chunked GET bodies with empty trailers, and bounded
+close-delimited GET bodies that publish only at peer EOF. Constructed GET now
+permits explicit bounded trailer discard; defaults still reject nonempty trailers.
+Constructed methods also support a closed JSON/binary/plain-text Accept choice. DELETE and
+OPTIONS send no body and use ordinary response framing; OPTIONS * is unsupported.
+Constructed requests now support bounded explicit Origin metadata using the
+existing server validator, without changing transport or authority. Actual
+client/server integration covers exact admission, missing-Origin policy and
+403 refusal with cleanup; source/native reference-app acceptance is tracked in
+[the integration contract](design/G14_ORIGIN_ADMISSION_ACCEPTANCE.md).
+205 requires explicit zero-length framing. Continue broader
+response-protocol support (trailer retention/integrity, controlled headers and remaining methods/media types) and refresh
+restricted-profile qualification as capabilities change. The 2026-12-07 full
+frozen-source run passed all 16 stages: 854 Rust tests, 26 HTTP library tests,
+MSRV, security/language checks, all 37 example classifications and documentation.
+The prior timeout and catalog failure remain retained as historical evidence.
+See [qualification status](G14_QUALIFICATION.md). G14 remains active and partial;
+this result covers the documented Linux loopback profile. Library qualification now rejects empty or
+inconsistent successful-exit reports and retains named execution evidence. The bounded Task Manager reviewability
 pilot is closed locally with automated evidence retained in
 [its results](../benchmarks/review-pilot/RESULTS.md). Comparative reviewer speed
 and missed-bug rates remain unmeasured. Further benchmark expansion is deferred.
@@ -367,7 +387,8 @@ Master directive additions (proposed; see backlog IDs):
 - [x] A01 qualified authenticated SIGINT/SIGTERM shutdown with a pending verifier for Linux CLI and project-free native launches. See [signal evidence](reference/http-signal-launch-v4.md).
 - [x] Exercise the [loopback client](design/G14_LOOPBACK_CLIENT.md) against the Sovra HTTP server through both CLI and project-free native execution in the Linux G14 suite (A09).
 - [x] Implement the [bounded HTTP response reader and constructed GET host API](design/G14_HTTP_CLIENT.md), with checked Sovra access and Linux CLI/native health-client acceptance (A09).
-- [ ] Build a reusable Sovra client library above the host API and extend HTTP protocol support beyond the bounded loopback GET/Content-Length profile (A09).
+- [x] Build the bounded local Sovra HTTP client package above the host API, with typed response helpers and real health-probe integration (A09).
+- [ ] Extend HTTP protocol support beyond the bounded loopback GET/HEAD fixed-length/chunked profile and qualify additional hosts (A09).
 - [ ] Add outbound TCP/UDP, HTTP clients, WebSockets, reusable routing/middleware, database/configuration/background-task services and distributed-service foundations through reviewed bounded APIs (A08/A09).
 - [ ] Approve structured task/channel/synchronization/async/supervision semantics; distinguish general concurrency from the current cooperative connection pool (A08).
 - [ ] Use audited TLS/crypto implementations; qualify remote grants, credential issuance/storage/rotation/revocation and deployment rather than treating verifier delegation as a complete identity system (A09).

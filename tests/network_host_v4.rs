@@ -1407,73 +1407,414 @@ fn main()->std::Result<String,std::Error>{
 }
 
 #[test]
-fn constructed_get_owns_short_writes_and_response_under_one_handle() {
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-    let port = listener.local_addr().unwrap().port();
-    let policy = format!(
-        r#"{{"version":4,"connect_ports":[{port}],"limits":{{"bytes":7,"milliseconds":1000}}}}"#
-    );
-    let DataHostPolicy::Network(mut host) = DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
-    else {
-        panic!()
-    };
-    let handle = integer(
-        call(
-            &mut host,
-            &format!(r#"{{"version":4,"op":"http.get","port":{port},"target":"/health?q=%20"}}"#),
-        )
-        .unwrap(),
-    );
-    let (mut peer, _) = listener.accept().unwrap();
-    peer.set_nonblocking(true).unwrap();
-    let expected = format!(
-        "GET /health?q=%20 HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
-    );
-    let mut received = Vec::new();
-    for _ in 0..256 {
-        assert_eq!(
-            call(&mut host, &client_poll(handle)).unwrap(),
-            JsonValue::Null
+fn constructed_body_methods_own_short_writes_and_response_under_one_handle() {
+    for origin in [None, Some("https://client.example:443")] {
+        for accept in [
+            None,
+            Some("application/json"),
+            Some("application/octet-stream"),
+            Some("text/plain"),
+        ] {
+            for (operation, method, length, encoded_length, empty_post) in [
+                ("http.get", "GET", "0", "MA==", false),
+                ("http.delete", "DELETE", "0", "MA==", false),
+                ("http.options", "OPTIONS", "0", "MA==", false),
+                ("http.head", "HEAD", "999999", "OTk5OTk5", false),
+                ("http.post", "POST", "0", "MA==", false),
+                ("http.post", "POST", "0", "MA==", true),
+                ("http.put", "PUT", "0", "MA==", false),
+                ("http.put", "PUT", "0", "MA==", true),
+                ("http.patch", "PATCH", "0", "MA==", false),
+                ("http.patch", "PATCH", "0", "MA==", true),
+            ] {
+                let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+                let port = listener.local_addr().unwrap().port();
+                let policy = format!(
+                    r#"{{"version":4,"connect_ports":[{port}],"limits":{{"bytes":7,"milliseconds":1000}}}}"#
+                );
+                let DataHostPolicy::Network(mut host) =
+                    DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+                else {
+                    panic!()
+                };
+                if matches!(method, "POST" | "PUT" | "PATCH") {
+                    host.set_http_limits(HttpExchangeLimits {
+                        request: HttpRequestLimits {
+                            body_bytes: if empty_post { 0 } else { 10 },
+                            ..HttpRequestLimits::DEFAULT
+                        },
+                        ..HttpExchangeLimits::DEFAULT
+                    })
+                    .unwrap();
+                }
+                let body_field = if empty_post {
+                    r#", "body":"""#
+                } else if matches!(method, "POST" | "PUT" | "PATCH") {
+                    r#", "body":"AAECAwQFBgcI/w==", "content_type":"application/octet-stream""#
+                } else {
+                    ""
+                };
+                let accept_field = accept
+                    .map(|value| format!(r#", "accept":"{value}""#))
+                    .unwrap_or_default();
+                let origin_field = origin
+                    .map(|value| format!(r#", "origin":"{value}""#))
+                    .unwrap_or_default();
+                let origin_line = origin
+                    .map(|value| format!("Origin: {value}\r\n"))
+                    .unwrap_or_default();
+                let handle = integer(
+            call(
+                &mut host,
+                &format!(
+                    r#"{{"version":4,"op":"{operation}","port":{port},"target":"/health?q=%20"{body_field}{accept_field}{origin_field}}}"#
+                ),
+            )
+            .unwrap(),
         );
-        let mut bytes = [0; 512];
-        match peer.read(&mut bytes) {
-            Ok(n) => received.extend_from_slice(&bytes[..n]),
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
-            Err(e) => panic!("{e}"),
-        }
-        if received.len() == expected.len() {
-            break;
+                let (mut peer, _) = listener.accept().unwrap();
+                peer.set_nonblocking(true).unwrap();
+                let framing = if empty_post {
+                    "Content-Length: 0\r\nContent-Type: application/octet-stream\r\n"
+                } else if matches!(method, "POST" | "PUT" | "PATCH") {
+                    "Content-Length: 10\r\nContent-Type: application/octet-stream\r\n"
+                } else {
+                    ""
+                };
+                let accept_line = accept
+                    .map(|value| format!("Accept: {value}\r\n"))
+                    .unwrap_or_default();
+                let mut expected = format!("{method} /health?q=%20 HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n{accept_line}{origin_line}{framing}\r\n").into_bytes();
+                if matches!(method, "POST" | "PUT" | "PATCH") && !empty_post {
+                    expected.extend_from_slice(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 255]);
+                }
+                let mut received = Vec::new();
+                for _ in 0..256 {
+                    assert_eq!(
+                        call(&mut host, &client_poll(handle)).unwrap(),
+                        JsonValue::Null
+                    );
+                    let mut bytes = [0; 512];
+                    match peer.read(&mut bytes) {
+                        Ok(n) => received.extend_from_slice(&bytes[..n]),
+                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+                        Err(e) => panic!("{e}"),
+                    }
+                    if received.len() == expected.len() {
+                        break;
+                    }
+                }
+                assert_eq!(received, expected);
+                assert_eq!(
+                    call(
+                        &mut host,
+                        &format!(
+                            r#"{{"version":4,"op":"net.write","handle":{handle},"data":"eA=="}}"#
+                        )
+                    )
+                    .unwrap_err()
+                    .code,
+                    "input"
+                );
+                // Accept is advisory: return the opposite representation label.
+                let (media, encoded_media) = match accept {
+                    Some("application/json") => (
+                        "Content-Type: application/octet-stream\r\n",
+                        r#",["Content-Type","YXBwbGljYXRpb24vb2N0ZXQtc3RyZWFt"]"#,
+                    ),
+                    Some(_) => (
+                        "Content-Type: application/json\r\n",
+                        r#",["Content-Type","YXBwbGljYXRpb24vanNvbg=="]"#,
+                    ),
+                    None => ("", ""),
+                };
+                peer.write_all(
+                    format!("HTTP/1.1 200 OK\r\nContent-Length: {length}\r\n{media}\r\n")
+                        .as_bytes(),
+                )
+                .unwrap();
+                let end = std::time::Instant::now() + Duration::from_secs(2);
+                loop {
+                    let result = call(&mut host, &client_poll(handle)).unwrap();
+                    if result != JsonValue::Null {
+                        assert_eq!(
+                            result,
+                            request(&format!(
+                                r#"{{"status":200,"headers":[["Content-Length","{encoded_length}"]{encoded_media}],"body":""}}"#
+                            ))
+                        );
+                        break;
+                    }
+                    assert!(std::time::Instant::now() < end);
+                }
+                assert_eq!(host.usage(), (0, 0));
+            }
         }
     }
-    assert_eq!(received, expected.as_bytes());
+}
+
+#[test]
+fn constructed_get_and_head_preflight_refuse_without_connecting() {
+    for operation in ["http.get", "http.head", "http.delete", "http.options"] {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let policy = format!(r#"{{"version":4,"connect_ports":[{port}]}}"#);
+        let DataHostPolicy::Network(mut allowed) =
+            DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+        else {
+            panic!()
+        };
+        for target in [
+            "",
+            "//other/",
+            "http://other/",
+            "/x y",
+            "/x#fragment",
+            "/x\r\nInjected: yes",
+            "/λ",
+        ] {
+            let req = JsonValue::Object(vec![
+                ("version".into(), JsonValue::Int(4)),
+                ("op".into(), JsonValue::String(operation.into())),
+                ("port".into(), JsonValue::Int(port.into())),
+                ("target".into(), JsonValue::String(target.into())),
+            ]);
+            assert_eq!(
+                allowed
+                    .call(&req, || Ok::<_, ()>(()))
+                    .unwrap()
+                    .unwrap_err()
+                    .code,
+                "input"
+            );
+        }
+        let get = format!(r#"{{"version":4,"op":"{operation}","port":{port},"target":"/"}}"#);
+        assert_eq!(call(&mut host(), &get).unwrap_err().code, "authority");
+        allowed
+            .set_http_limits(HttpExchangeLimits {
+                io_operations: 0,
+                ..HttpExchangeLimits::DEFAULT
+            })
+            .unwrap();
+        assert_eq!(call(&mut allowed, &get).unwrap_err().code, "limit");
+        allowed
+            .set_http_limits(HttpExchangeLimits {
+                milliseconds: 0,
+                ..HttpExchangeLimits::DEFAULT
+            })
+            .unwrap();
+        assert_eq!(call(&mut allowed, &get).unwrap_err().code, "timeout");
+        allowed
+            .set_http_limits(HttpExchangeLimits {
+                request: HttpRequestLimits {
+                    head_bytes: 1,
+                    ..HttpRequestLimits::DEFAULT
+                },
+                ..HttpExchangeLimits::DEFAULT
+            })
+            .unwrap();
+        assert_eq!(call(&mut allowed, &get).unwrap_err().code, "limit");
+        allowed.begin_drain();
+        assert_eq!(call(&mut allowed, &get).unwrap_err().code, "draining");
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+        assert_eq!(allowed.usage(), (0, 0));
+    }
+}
+#[test]
+fn constructed_get_and_post_share_poll_budget_and_deadline_across_send_and_receive() {
+    for operation in [
+        "http.get",
+        "http.post",
+        "http.put",
+        "http.patch",
+        "http.delete",
+        "http.options",
+    ] {
+        for deadline_case in [false, true] {
+            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let policy = format!(
+                r#"{{"version":4,"connect_ports":[{port}],"limits":{{"milliseconds":1000}}}}"#
+            );
+            let DataHostPolicy::Network(mut host) =
+                DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+            else {
+                panic!()
+            };
+            host.set_http_limits(HttpExchangeLimits {
+                io_operations: if deadline_case { 4096 } else { 1 },
+                milliseconds: 1000,
+                ..HttpExchangeLimits::DEFAULT
+            })
+            .unwrap();
+            let body = if matches!(operation, "http.post" | "http.put" | "http.patch") {
+                r#", "body":"AA==""#
+            } else {
+                ""
+            };
+            let handle = integer(
+                call(
+                    &mut host,
+                    &format!(
+                        r#"{{"version":4,"op":"{operation}","port":{port},"target":"/"{body}}}"#
+                    ),
+                )
+                .unwrap(),
+            );
+            let (mut peer, _) = listener.accept().unwrap();
+            assert_eq!(
+                call(&mut host, &client_poll(handle)).unwrap(),
+                JsonValue::Null
+            );
+            peer.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+                .unwrap();
+            if deadline_case {
+                std::thread::sleep(Duration::from_millis(1010));
+            }
+            assert_eq!(
+                call(&mut host, &client_poll(handle)).unwrap_err().code,
+                if deadline_case { "timeout" } else { "limit" }
+            );
+            assert_eq!(host.usage(), (0, 0));
+        }
+    }
+}
+#[test]
+fn client_trailer_discard_option_is_strict_and_does_not_grant_authority() {
+    let mut host = host();
+    for op in ["http.get", "http.head"] {
+        for value in ["null", "1", "\"true\""] {
+            let input = format!(
+                r#"{{"version":4,"op":"{op}","port":47123,"target":"/","discard_trailers":{value}}}"#
+            );
+            assert_eq!(call(&mut host, &input).unwrap_err().code, "input");
+        }
+    }
+    for value in ["true", "false"] {
+        let input = format!(
+            r#"{{"version":4,"op":"http.get","port":47123,"target":"/","discard_trailers":{value}}}"#
+        );
+        assert_eq!(call(&mut host, &input).unwrap_err().code, "authority");
+    }
     assert_eq!(
         call(
             &mut host,
-            &format!(r#"{{"version":4,"op":"net.write","handle":{handle},"data":"eA=="}}"#)
+            r#"{"version":4,"op":"http.head","port":47123,"target":"/","discard_trailers":true}"#
         )
         .unwrap_err()
         .code,
         "input"
     );
-    peer.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
-        .unwrap();
-    let end = std::time::Instant::now() + Duration::from_secs(2);
-    loop {
-        let result = call(&mut host, &client_poll(handle)).unwrap();
-        if result != JsonValue::Null {
-            assert_eq!(
-                result,
-                request(r#"{"status":200,"headers":[["Content-Length","MA=="]],"body":""}"#)
-            );
-            break;
-        }
-        assert!(std::time::Instant::now() < end);
-    }
     assert_eq!(host.usage(), (0, 0));
 }
 
 #[test]
-fn constructed_get_preflight_rejects_targets_authority_and_budgets_without_connecting() {
+fn post_body_and_target_preflight_refuse_without_connecting() {
+    for body_operation in ["http.post", "http.put", "http.patch"] {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let policy = format!(r#"{{"version":4,"connect_ports":[{port}]}}"#);
+        let DataHostPolicy::Network(mut host) =
+            DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+        else {
+            panic!()
+        };
+        for body in ["null", "1", "\"%%\"", "\"AB==\"", "\"AA=\""] {
+            let input = format!(
+                r#"{{"version":4,"op":"{body_operation}","port":{port},"target":"/","body":{body}}}"#
+            );
+            assert!(call(&mut host, &input).is_err());
+        }
+        let denied = format!(
+            r#"{{"version":4,"op":"{body_operation}","port":{port},"target":"/","body":""}}"#
+        );
+        let mut ungranted = self::host();
+        assert_eq!(call(&mut ungranted, &denied).unwrap_err().code, "authority");
+        assert_eq!(
+            call(&mut host, &denied.replace("\"/\"", "\"//other/\""))
+                .unwrap_err()
+                .code,
+            "input"
+        );
+        host.set_http_limits(HttpExchangeLimits {
+            request: HttpRequestLimits {
+                body_bytes: 0,
+                ..HttpRequestLimits::DEFAULT
+            },
+            ..HttpExchangeLimits::DEFAULT
+        })
+        .unwrap();
+        let oversized = denied.replace("\"body\":\"\"", "\"body\":\"AA==\"");
+        assert_eq!(call(&mut host, &oversized).unwrap_err().code, "limit");
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+        host.begin_drain();
+        assert_eq!(call(&mut host, &denied).unwrap_err().code, "draining");
+        assert_eq!(host.usage(), (0, 0));
+    }
+}
+#[test]
+fn post_content_type_is_a_closed_preflight_choice() {
+    for body_operation in ["http.post", "http.put", "http.patch"] {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let policy = format!(r#"{{"version":4,"connect_ports":[{port}]}}"#);
+        let DataHostPolicy::Network(mut allowed) =
+            DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+        else {
+            panic!()
+        };
+        for value in [
+            "null",
+            "true",
+            "1",
+            r#""""#,
+            r#""text/plain""#,
+            r#""application/json; charset=utf-8""#,
+            r#""Application/Json""#,
+            r#""Text/Plain""#,
+            r#""text/plain; charset=ascii""#,
+            r#""text/*""#,
+            r#""text/plain,application/json""#,
+            r#"" text/plain""#,
+            r#""text/plain\r\nHost: other""#,
+            r#""application/json\r\nX-Injected: yes""#,
+        ] {
+            let input = format!(
+                r#"{{"version":4,"op":"{body_operation}","port":{port},"target":"/","body":"","content_type":{value}}}"#
+            );
+            assert_eq!(call(&mut allowed, &input).unwrap_err().code, "input");
+        }
+        for media in ["application/json", "application/octet-stream"] {
+            let input = format!(
+                r#"{{"version":4,"op":"{body_operation}","port":{port},"target":"/","body":"","content_type":"{media}"}}"#
+            );
+            assert_eq!(call(&mut host(), &input).unwrap_err().code, "authority");
+        }
+        for operation in ["http.get", "http.head", "http.delete", "http.options"] {
+            let input = format!(
+                r#"{{"version":4,"op":"{operation}","port":{port},"target":"/","content_type":"application/json"}}"#
+            );
+            assert_eq!(call(&mut allowed, &input).unwrap_err().code, "input");
+        }
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+        assert_eq!(allowed.usage(), (0, 0));
+    }
+}
+
+#[test]
+fn accept_option_is_strict_bounded_and_composes_with_existing_fields() {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let port = listener.local_addr().unwrap().port();
@@ -1483,58 +1824,87 @@ fn constructed_get_preflight_rejects_targets_authority_and_budgets_without_conne
     else {
         panic!()
     };
-    for target in [
-        "",
-        "//other/",
-        "http://other/",
-        "/x y",
-        "/x#fragment",
-        "/x\r\nInjected: yes",
-        "/λ",
+    for op in [
+        "http.get",
+        "http.head",
+        "http.post",
+        "http.put",
+        "http.patch",
+        "http.delete",
+        "http.options",
     ] {
-        let req = JsonValue::Object(vec![
-            ("version".into(), JsonValue::Int(4)),
-            ("op".into(), JsonValue::String("http.get".into())),
-            ("port".into(), JsonValue::Int(port.into())),
-            ("target".into(), JsonValue::String(target.into())),
-        ]);
+        let body = if matches!(
+            op,
+            "http.get" | "http.head" | "http.delete" | "http.options"
+        ) {
+            ""
+        } else {
+            r#", "body":"", "content_type":"application/json""#
+        };
+        for value in [
+            "null",
+            "1",
+            r#""*/*""#,
+            r#""application/json;q=1""#,
+            r#""Application/Json""#,
+            r#""Text/Plain""#,
+            r#""text/plain; charset=utf-8""#,
+            r#""text/*""#,
+            r#""text/plain,application/json""#,
+            r#"" text/plain""#,
+            r#""text/plain\r\nHost: other""#,
+            r#""application/json\r\nHost: other""#,
+        ] {
+            let input = format!(
+                r#"{{"version":4,"op":"{op}","port":{port},"target":"/"{body},"accept":{value}}}"#
+            );
+            assert_eq!(call(&mut allowed, &input).unwrap_err().code, "input");
+        }
+        let valid = format!(
+            r#"{{"version":4,"op":"{op}","port":{port},"target":"/"{body},"accept":"application/json"}}"#
+        );
+        assert_eq!(call(&mut host(), &valid).unwrap_err().code, "authority");
+        let mut duplicate = request(&valid);
+        if let JsonValue::Object(fields) = &mut duplicate {
+            fields.push((
+                "accept".into(),
+                JsonValue::String("application/json".into()),
+            ));
+        }
         assert_eq!(
             allowed
-                .call(&req, || Ok::<_, ()>(()))
+                .call(&duplicate, || Ok::<_, ()>(()))
                 .unwrap()
                 .unwrap_err()
                 .code,
             "input"
         );
     }
-    let get = format!(r#"{{"version":4,"op":"http.get","port":{port},"target":"/"}}"#);
-    assert_eq!(call(&mut host(), &get).unwrap_err().code, "authority");
-    allowed
-        .set_http_limits(HttpExchangeLimits {
-            io_operations: 0,
-            ..HttpExchangeLimits::DEFAULT
-        })
-        .unwrap();
-    assert_eq!(call(&mut allowed, &get).unwrap_err().code, "limit");
-    allowed
-        .set_http_limits(HttpExchangeLimits {
-            milliseconds: 0,
-            ..HttpExchangeLimits::DEFAULT
-        })
-        .unwrap();
-    assert_eq!(call(&mut allowed, &get).unwrap_err().code, "timeout");
+    let composed = format!(
+        r#"{{"version":4,"op":"http.get","port":{port},"target":"/","discard_trailers":true,"accept":"text/plain"}}"#
+    );
+    assert_eq!(call(&mut host(), &composed).unwrap_err().code, "authority");
+    assert_eq!(
+        call(
+            &mut allowed,
+            r#"{"version":4,"op":"net.yield","accept":"application/json"}"#
+        )
+        .unwrap_err()
+        .code,
+        "input"
+    );
+    // The added header must consume generated-head capacity before connecting.
+    let base = format!("GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
     allowed
         .set_http_limits(HttpExchangeLimits {
             request: HttpRequestLimits {
-                head_bytes: 1,
+                head_bytes: base.len(),
                 ..HttpRequestLimits::DEFAULT
             },
             ..HttpExchangeLimits::DEFAULT
         })
         .unwrap();
-    assert_eq!(call(&mut allowed, &get).unwrap_err().code, "limit");
-    allowed.begin_drain();
-    assert_eq!(call(&mut allowed, &get).unwrap_err().code, "draining");
+    assert_eq!(call(&mut allowed, &composed).unwrap_err().code, "limit");
     assert_eq!(
         listener.accept().unwrap_err().kind(),
         std::io::ErrorKind::WouldBlock
@@ -1543,44 +1913,287 @@ fn constructed_get_preflight_rejects_targets_authority_and_budgets_without_conne
 }
 
 #[test]
-fn constructed_get_shares_poll_budget_and_deadline_across_send_and_receive() {
-    for deadline_case in [false, true] {
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        let port = listener.local_addr().unwrap().port();
-        let policy =
-            format!(r#"{{"version":4,"connect_ports":[{port}],"limits":{{"milliseconds":1000}}}}"#);
-        let DataHostPolicy::Network(mut host) =
+fn delete_and_options_refuse_bodies_special_targets_and_extra_options() {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let policy = format!(r#"{{"version":4,"connect_ports":[{port}]}}"#);
+    let DataHostPolicy::Network(mut allowed) =
+        DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+    else {
+        panic!()
+    };
+    for operation in ["http.delete", "http.options"] {
+        for extra in [
+            r#", "body":"""#,
+            r#", "content_type":"application/json""#,
+            r#", "discard_trailers":true"#,
+        ] {
+            let input =
+                format!(r#"{{"version":4,"op":"{operation}","port":{port},"target":"/"{extra}}}"#);
+            assert_eq!(call(&mut allowed, &input).unwrap_err().code, "input");
+        }
+        let input = format!(r#"{{"version":4,"op":"{operation}","port":{port},"target":"*"}}"#);
+        assert_eq!(call(&mut allowed, &input).unwrap_err().code, "input");
+    }
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    assert_eq!(allowed.usage(), (0, 0));
+}
+
+#[test]
+fn utf8_text_requests_preserve_bytes_and_refuse_invalid_or_over_limit_before_connect() {
+    for operation in ["http.post", "http.put", "http.patch"] {
+        for (encoded, body) in [("", ""), ("zrsNCg==", "λ\r\n")] {
+            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+            listener.set_nonblocking(true).unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let policy =
+                format!(r#"{{"version":4,"connect_ports":[{port}],"limits":{{"bytes":7}}}}"#);
+            let DataHostPolicy::Network(mut host) =
+                DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+            else {
+                panic!()
+            };
+            let input = |body: &str| {
+                format!(
+                    r#"{{"version":4,"op":"{operation}","port":{port},"target":"/","body":"{body}","content_type":"text/plain; charset=utf-8","accept":"text/plain"}}"#
+                )
+            };
+            assert_eq!(call(&mut host, &input("/w==")).unwrap_err().code, "input");
+            host.set_http_limits(HttpExchangeLimits {
+                request: HttpRequestLimits {
+                    body_bytes: body.len().saturating_sub(1),
+                    ..HttpRequestLimits::DEFAULT
+                },
+                ..HttpExchangeLimits::DEFAULT
+            })
+            .unwrap();
+            if !body.is_empty() {
+                assert!(call(&mut host, &input(encoded)).is_err());
+            }
+            assert_eq!(
+                listener.accept().unwrap_err().kind(),
+                std::io::ErrorKind::WouldBlock
+            );
+            assert_eq!(host.usage(), (0, 0));
+            host.set_http_limits(HttpExchangeLimits {
+                request: HttpRequestLimits {
+                    body_bytes: body.len(),
+                    ..HttpRequestLimits::DEFAULT
+                },
+                ..HttpExchangeLimits::DEFAULT
+            })
+            .unwrap();
+            let JsonValue::Int(handle) = call(&mut host, &input(encoded)).unwrap() else {
+                panic!()
+            };
+            let (mut peer, _) = listener.accept().unwrap();
+            peer.set_nonblocking(true).unwrap();
+            let method = operation
+                .strip_prefix("http.")
+                .unwrap()
+                .to_ascii_uppercase();
+            let expected = format!("{method} / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\nAccept: text/plain\r\nContent-Length: {}\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{body}", body.len());
+            let mut received = Vec::new();
+            for _ in 0..512 {
+                assert_eq!(
+                    call(&mut host, &client_poll(handle)).unwrap(),
+                    JsonValue::Null
+                );
+                let mut bytes = [0; 512];
+                match peer.read(&mut bytes) {
+                    Ok(n) => received.extend_from_slice(&bytes[..n]),
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+                    Err(e) => panic!("{e}"),
+                }
+                if received.len() == expected.len() {
+                    break;
+                }
+            }
+            assert_eq!(received, expected.as_bytes());
+            call(
+                &mut host,
+                &format!(r#"{{"version":4,"op":"net.close","handle":{handle}}}"#),
+            )
+            .unwrap();
+            assert_eq!(host.usage(), (0, 0));
+        }
+    }
+}
+
+#[test]
+fn client_origin_is_bounded_and_does_not_grant_authority() {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let policy = format!(r#"{{"version":4,"connect_ports":[{port}]}}"#);
+    let DataHostPolicy::Network(mut allowed) =
+        DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
+    else {
+        panic!()
+    };
+    for value in [
+        "null",
+        "true",
+        "1",
+        r#""null""#,
+        r#""https://client.example/""#,
+        r#""https://u@client.example""#,
+        r#""https://client.example?q=1""#,
+        r#""https://client.example#x""#,
+        r#""https://client.example\r\nX: y""#,
+    ] {
+        let input = format!(
+            r#"{{"version":4,"op":"http.get","port":{port},"target":"/","origin":{value}}}"#
+        );
+        assert_eq!(call(&mut allowed, &input).unwrap_err().code, "input");
+    }
+    let oversized = format!(
+        r#"{{"version":4,"op":"http.get","port":{port},"target":"/","origin":"https://{}"}}"#,
+        "a".repeat(257)
+    );
+    assert_eq!(call(&mut allowed, &oversized).unwrap_err().code, "input");
+    let input = format!(
+        r#"{{"version":4,"op":"http.get","port":{port},"target":"/","discard_trailers":true,"accept":"text/plain","origin":"https://client.example"}}"#
+    );
+    assert_eq!(call(&mut host(), &input).unwrap_err().code, "authority");
+    let mut duplicate = request(&input);
+    if let JsonValue::Object(fields) = &mut duplicate {
+        fields.push((
+            "origin".into(),
+            JsonValue::String("https://client.example".into()),
+        ));
+    }
+    assert_eq!(
+        allowed
+            .call(&duplicate, || Ok::<_, ()>(()))
+            .unwrap()
+            .unwrap_err()
+            .code,
+        "input"
+    );
+    assert_eq!(
+        call(
+            &mut allowed,
+            r#"{"version":4,"op":"net.yield","origin":"https://client.example"}"#
+        )
+        .unwrap_err()
+        .code,
+        "input"
+    );
+    let base = format!("GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\nAccept: text/plain\r\n\r\n");
+    allowed
+        .set_http_limits(HttpExchangeLimits {
+            request: HttpRequestLimits {
+                head_bytes: base.len(),
+                ..HttpRequestLimits::DEFAULT
+            },
+            ..HttpExchangeLimits::DEFAULT
+        })
+        .unwrap();
+    assert_eq!(call(&mut allowed, &input).unwrap_err().code, "limit");
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    assert_eq!(allowed.usage(), (0, 0));
+}
+
+#[test]
+fn constructed_origin_client_obeys_actual_server_admission() {
+    for (origin, missing, wrong_host, expected) in [
+        (Some("https://client.example"), false, false, 200),
+        (None, true, false, 200),
+        (None, false, false, 403),
+        (Some("https://other.example"), true, false, 403),
+        (Some("http://client.example"), false, false, 403),
+        (Some("https://CLIENT.example"), false, false, 403),
+        (Some("https://client.example:443"), false, false, 403),
+        (Some("https://client.example"), false, true, 403),
+    ] {
+        // Reserve a port before configuring the immutable server policy.
+        let reservation = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = reservation.local_addr().unwrap().port();
+        let authority = if wrong_host {
+            "wrong.example".into()
+        } else {
+            format!("127.0.0.1:{port}")
+        };
+        let mut server = NetworkHostV4::new(NetworkLimits::DEFAULT).unwrap();
+        server.grant_port(port).unwrap();
+        server
+            .set_http_access(
+                HttpAccessPolicy::new(&[&authority], &["https://client.example"], missing).unwrap(),
+            )
+            .unwrap();
+        drop(reservation);
+        let listener = integer(
+            call(
+                &mut server,
+                &format!(r#"{{"version":4,"op":"net.listen","port":{port}}}"#),
+            )
+            .unwrap(),
+        );
+        let policy = format!(r#"{{"version":4,"connect_ports":[{port}]}}"#);
+        let DataHostPolicy::Network(mut client) =
             DataHostPolicy::from_policy(policy.as_bytes()).unwrap()
         else {
             panic!()
         };
-        host.set_http_limits(HttpExchangeLimits {
-            io_operations: if deadline_case { 4096 } else { 1 },
-            milliseconds: 1000,
-            ..HttpExchangeLimits::DEFAULT
-        })
-        .unwrap();
+        let origin = origin
+            .map(|value| format!(r#", "origin":"{value}""#))
+            .unwrap_or_default();
         let handle = integer(
             call(
-                &mut host,
-                &format!(r#"{{"version":4,"op":"http.get","port":{port},"target":"/"}}"#),
+                &mut client,
+                &format!(
+                    r#"{{"version":4,"op":"http.get","port":{port},"target":"/health"{origin}}}"#
+                ),
             )
             .unwrap(),
         );
-        let (mut peer, _) = listener.accept().unwrap();
-        assert_eq!(
-            call(&mut host, &client_poll(handle)).unwrap(),
-            JsonValue::Null
+        let stream = integer(
+            call(
+                &mut server,
+                &format!(r#"{{"version":4,"op":"net.accept","handle":{listener}}}"#),
+            )
+            .unwrap(),
         );
-        peer.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
-            .unwrap();
-        if deadline_case {
-            std::thread::sleep(Duration::from_millis(1010));
+        let worker = std::thread::spawn(move || {
+            let result = call(
+                &mut server,
+                &format!(r#"{{"version":4,"op":"http.receive","handle":{stream}}}"#),
+            );
+            if expected == 200 {
+                assert!(result.is_ok(), "{result:?}");
+                call(&mut server, &format!(r#"{{"version":4,"op":"http.respond","handle":{stream},"status":200,"headers":[],"body":"b2s="}}"#)).unwrap();
+            } else {
+                assert_eq!(result.unwrap_err().code, "authority");
+                assert_eq!(server.usage(), (1, 0));
+            }
+            server.close_all().unwrap();
+            assert_eq!(server.usage(), (0, 0));
+        });
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            let response = call(&mut client, &client_poll(handle)).unwrap();
+            if response != JsonValue::Null {
+                let JsonValue::Object(fields) = response else {
+                    panic!()
+                };
+                assert!(fields.contains(&("status".into(), JsonValue::Int(expected))));
+                if expected == 200 {
+                    assert!(fields.contains(&("body".into(), JsonValue::String("b2s=".into()))));
+                }
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::yield_now();
         }
-        assert_eq!(
-            call(&mut host, &client_poll(handle)).unwrap_err().code,
-            if deadline_case { "timeout" } else { "limit" }
-        );
-        assert_eq!(host.usage(), (0, 0));
+        worker.join().unwrap();
+        assert_eq!(client.usage(), (0, 0));
     }
 }

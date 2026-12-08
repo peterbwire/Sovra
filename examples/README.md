@@ -125,3 +125,24 @@ error-runtime completion.
 
 - [Checked module functions](module-functions/README.md): qualified exported calls,
   private helpers and module-owned enum return types in experimental v2.
+
+
+## Experimental HTTP client library tests
+
+[HTTP client library consumer](http-client-library/main.svr) uses the local
+Sovra HTTP package in the experimental data profile. The Linux catalog runs its
+tests, including typed response accessors and refusal without network authority:
+
+```sh
+svr test --experimental-generics --experimental-data examples/http-client-library
+```
+
+These tests grant no network access. Actual loopback exchanges and CLI/native
+integration are covered separately by the G14 Rust and HTTP client peer tests.
+
+
+[HTTP response helpers](http-client-responses/README.md) separates strict body
+text/JSON decoding and duplicate-preserving header lookup into a second
+experimental data-profile test package. Run
+`svr test --experimental-generics --experimental-data examples/http-client-responses`.
+The catalog executes both consumers; neither grants network authority.

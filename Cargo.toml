@@ -10,7 +10,7 @@ repository = "https://github.com/peterbwire/Sovra.git"
 keywords = ["compiler", "programming-language", "sovra"]
 categories = ["compilers", "command-line-utilities"]
 include = [
-    "/src/**", "/tests/**", "/examples/**", "/dogfood/**", "/docs/**",
+    "/src/**", "/tests/**", "/examples/**", "/dogfood/**", "/docs/**", "/stdlib/**",
     "/toolchain/**", "/vendor/**", "/.cargo/config.toml",
     "/Cargo.toml", "/Cargo.lock", "/rustfmt.toml",
     "/THIRD_PARTY_NOTICES.txt", "/third-party.json",
