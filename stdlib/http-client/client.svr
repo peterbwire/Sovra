@@ -212,6 +212,65 @@ mod client {
         }
         return std::Result::<Header<std::Bytes>,std::Error>::Err(invalid_response());
     }
+    fn token_name(name: String) -> std::Result<Bool,std::Error> {
+        let bytes = std::bytes_from_text(name)?;
+        let size = std::bytes_len(bytes);
+        if size == 0 { return std::Result::<Bool,std::Error>::Ok(false); }
+        let mut index = 0;
+        while (index < size) {
+            let code = std::byte_to_int(std::bytes_get(bytes,index)?);
+            let valid = (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code == 33 || code == 35 || code == 36 || code == 37 || code == 38 || code == 39 || code == 42 || code == 43 || code == 45 || code == 46 || code == 94 || code == 95 || code == 96 || code == 124 || code == 126;
+            if valid == false { return std::Result::<Bool,std::Error>::Ok(false); }
+            index = index + 1;
+        }
+        return std::Result::<Bool,std::Error>::Ok(true);
+    }
+    fn folded(code: Int) -> Int {
+        if code >= 65 && code <= 90 { return code + 32; }
+        return code;
+    }
+    fn same_name(left: String, right: String) -> std::Result<Bool,std::Error> {
+        let a = std::bytes_from_text(left)?;
+        let b = std::bytes_from_text(right)?;
+        if std::bytes_len(a) != std::bytes_len(b) { return std::Result::<Bool,std::Error>::Ok(false); }
+        let mut index = 0;
+        while index < std::bytes_len(a) {
+            let ac = folded(std::byte_to_int(std::bytes_get(a,index)?));
+            let bc = folded(std::byte_to_int(std::bytes_get(b,index)?));
+            if (ac != bc) { return std::Result::<Bool,std::Error>::Ok(false); }
+            index = index + 1;
+        }
+        return std::Result::<Bool,std::Error>::Ok(true);
+    }
+    export fn header_values(response: std::JsonValue, name: String) -> std::Result<[std::Bytes],std::Error> {
+        let valid = token_name(name)?;
+        if valid == false {
+            return std::Result::<[std::Bytes],std::Error>::Err(std::Error { code: "http_header_name", message: "HTTP token header name required", offset: std::Option::<Int>::None() });
+        }
+        let value = field(response,"headers");
+        match value {
+            std::JsonValue::Array(items) => {
+                let mut values: [std::Bytes] = [];
+                let mut index = 0;
+                while index < std::array_len(items) {
+                    let header = decode_header(items[index])?;
+                    let valid_name = token_name(header.name)?;
+                    if valid_name == false { return std::Result::<[std::Bytes],std::Error>::Err(invalid_response()); }
+                    let matches = same_name(header.name,name)?;
+                    if matches == true { values = std::array_append(values,header.value); }
+                    index = index + 1;
+                }
+                return std::Result::<[std::Bytes],std::Error>::Ok(values);
+            },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::String(item) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<[std::Bytes],std::Error>::Err(invalid_response());
+    }
     fn decode_header(value: std::JsonValue) -> std::Result<Header<std::Bytes>,std::Error> {
         match value {
             std::JsonValue::Array(pair) => {

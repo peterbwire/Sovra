@@ -161,3 +161,10 @@ After checking a response's status and expected representation, use
 `http::client::body_json(response)?` for parsed JsonValue. These helpers do not
 turn HTTP errors into success or infer the media type. Empty responses are valid
 text but not JSON. Use `body(response)` when the application needs raw bytes.
+
+
+Use `http::client::header_values(response,"content-type")?` to retrieve matching
+raw header values regardless of name casing. Inspect the returned array: missing
+headers return no elements, while repeated fields remain separate and ordered.
+Do not assume one value or join fields such as Set-Cookie. Convert individual
+Bytes values to text explicitly only when the application requires it.

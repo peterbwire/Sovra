@@ -86,3 +86,18 @@ Callers choose the appropriate decoder and retain `body` for raw bytes.
 Run `python3 scripts/test-http-client-decoding.py` to execute decoder tests as a
 CLI application and a standalone native executable, removing both the copied
 application and library source before native launch.
+
+
+`header_values(response,name)` returns `Result<[Bytes],Error>` with every matching
+header value in wire order. Names use ASCII case-insensitive matching; duplicates
+are not joined or overwritten, and binary values are not converted to text.
+No match (including an empty headers array) returns an empty array. An empty
+matched value remains a one-element array containing empty Bytes.
+
+The query must be a nonempty HTTP token; invalid queries return http_header_name.
+Every stored pair, name and Base64 value is checked, even after a matching value
+or for an unmatched header. Malformed entries refuse instead of returning partial
+results. Header value protocol validation still belongs to the host parser;
+lookup on manually constructed JSON is not a complete HTTP validity check.
+`header_at` retains its existing indexed-access behavior and original spelling.
+The existing decoder consumer script also checks lookup in CLI/native execution.

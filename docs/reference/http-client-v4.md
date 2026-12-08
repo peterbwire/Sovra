@@ -403,3 +403,16 @@ empty text but fail JSON parsing. Invalid UTF-8 is never replaced; duplicate JSO
 keys refuse under the existing JSON rules. Inspect status and representation
 metadata before selecting a decoder. For compressed bodies, these helpers do
 not supply decompression. See [acceptance criteria](../design/G14_RESPONSE_DECODING.md).
+
+
+## Duplicate-preserving header lookup
+
+`header_values(response,name)` explicitly returns all matching raw Bytes values
+in order using ASCII case-insensitive HTTP-token names. No match returns an
+empty array; an empty matched value stays present. Values are never comma-joined,
+UTF-8 decoded, or interpreted as credentials/media metadata. Invalid query names
+return http_header_name. Every stored pair/name/Base64 value is checked before
+publishing results, so malformed later or unmatched entries also fail. Indexed
+access and original response spelling/bytes remain unchanged. Host parsing still
+owns protocol-level header-value validation. Work and allocations remain subject
+to existing finite VM limits. See [acceptance criteria](../design/G14_HEADER_LOOKUP.md).

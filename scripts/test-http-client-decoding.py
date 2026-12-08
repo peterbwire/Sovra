@@ -1,4 +1,4 @@
-"""Execute explicit response decoders through CLI and a source-free native app."""
+"""Execute response decoding and header lookup through CLI and a source-free native app."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 COMPILER = ROOT / 'target/debug/svr'
 FLAGS = ['--experimental-generics', '--experimental-data']
 TESTS = ['test_text_decoding_preserves_bytes', 'test_empty_text_decodes',
-         'test_json_decoding_preserves_values', 'test_decoding_rejects_invalid_layers']
+         'test_json_decoding_preserves_values', 'test_decoding_rejects_invalid_layers',
+         'test_header_lookup_valid', 'test_header_lookup_invalid']
 
 with tempfile.TemporaryDirectory(prefix='svr-client-decoding-') as temporary:
     root = Path(temporary)
@@ -32,4 +33,4 @@ with tempfile.TemporaryDirectory(prefix='svr-client-decoding-') as temporary:
     shutil.rmtree(root / 'stdlib')
     subprocess.run([str(executable)], cwd=root, env={'PATH': '/nonexistent'},
                    check=True, timeout=30)
-print('PASS response decoders: CLI and native; app and dependency sources removed; PATH cleared')
+print('PASS response helpers: CLI and native; app and dependency sources removed; PATH cleared')

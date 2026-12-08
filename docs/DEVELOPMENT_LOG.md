@@ -13256,3 +13256,35 @@ OS runs and Rust suites were not repeated for unchanged Rust code. G14 remains
 partial. Next: continue the remaining reusable client/server capability backlog;
 remote/DNS/TLS, streaming and general concurrency remain open. Work is local,
 not pushed or merged.
+
+2026-12-08 G14 duplicate-preserving header lookup: acceptance recorded before
+implementation in `docs/design/G14_HEADER_LOOKUP.md`. Added header_values to the
+Sovra client package using existing byte/array primitives. It matches ASCII HTTP
+token names without case sensitivity, returns all raw values in original order,
+and preserves empty/binary/duplicate entries. It never joins values or interprets
+status, media or credentials. Invalid query tokens return http_header_name.
+Every stored pair/name/Base64 value is checked before publication, including
+unmatched/later entries. Existing indexed access remains unchanged; protocol
+validation of header values remains the host parser's responsibility.
+
+Added valid/invalid source tests covering mixed case, duplicate Set-Cookie values,
+0xff, empty values/lists, no matches, allowed token punctuation, invalid query
+names, malformed later/unmatched entries and repeated-read preservation. Initial
+fixture checks exposed identifier-before-brace parsing ambiguity; explicit
+parentheses preserve existing syntax. Four new top-level tests exceeded the
+existing 32-test package budget, so assertions were grouped into two valid/invalid
+test functions without dropping cases or raising compiler limits.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 32 passed.
+- `python3 scripts/test-http-client-decoding.py`: passed all six selected response-decoding/header-lookup functions in CLI and native execution. Both copied app and library sources were removed, and PATH cleared before native launch. The script's displayed success label was clarified afterward; test behavior was unchanged.
+- `node scripts/test-example-catalog.mjs`: all 37 example classifications passed.
+- `node scripts/check-doc-links.mjs`: 367 Markdown files / 1,898 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No Rust/compiler/network or language-semantic changes. Full qualification and
+other OS tests were not rerun for this library extension; the prior frozen-source
+checkpoint remains separate from these focused results. G14 remains partial.
+Next: continue remaining reusable client/server work, preserving explicit limits
+and authority. Changes are local, unpushed and unmerged.

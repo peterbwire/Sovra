@@ -341,3 +341,53 @@ fn test_decoding_rejects_invalid_layers() {
     require_true(rejected_decoding("{\"body\":\"ew==\"}", true));
     require_true(rejected_decoding("{\"body\":\"eyJhIjoxLCJhIjoyfQ==\"}", true));
 }
+
+fn lookup_duplicates() -> std::Result<Bool,std::Error> {
+    let response = std::json_parse("{\"headers\":[[\"Set-Cookie\",\"YQ==\"],[\"Other\",\"\"],[\"set-cookie\",\"/w==\"]]}")?;
+    let values = http::client::header_values(response,"SET-cookie")?;
+    let again = http::client::header_values(response,"set-cookie")?;
+    let original = http::client::header_at(response,0)?;
+    return std::Result::<Bool,std::Error>::Ok(std::array_len(values) == 2 && std::bytes_to_hex(values[0])? == "61" && std::bytes_to_hex(values[1])? == "ff" && std::array_len(again) == 2 && std::bytes_to_hex(again[1])? == "ff" && original.name == "Set-Cookie");
+}
+fn check_header_lookup_duplicates() { require_true(lookup_duplicates()); }
+fn lookup_empty() -> std::Result<Bool,std::Error> {
+    let empty = std::json_parse("{\"headers\":[]}")?;
+    let response = std::json_parse("{\"headers\":[[\"Other\",\"\"]]}")?;
+    let first = http::client::header_values(empty,"x-test")?;
+    let second = http::client::header_values(response,"x-test")?;
+    let third = http::client::header_values(response,"OTHER")?;
+    let tokens = http::client::header_values(empty,"!#$%&'*+-.^_`|~09AZaz")?;
+    return std::Result::<Bool,std::Error>::Ok(std::array_len(first) == 0 && std::array_len(second) == 0 && std::array_len(third) == 1 && std::bytes_len(third[0]) == 0 && std::array_len(tokens) == 0);
+}
+fn check_header_lookup_empty() { require_true(lookup_empty()); }
+fn rejected_lookup(input: String, name: String, query_error: Bool) -> std::Result<Bool,std::Error> {
+    let response = std::json_parse(input)?;
+    let result = http::client::header_values(response,name);
+    match result {
+        std::Result::Ok(values) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(query_error == false || error.code == "http_header_name"); }
+    }
+}
+fn check_header_lookup_invalid_names() {
+    require_true(rejected_lookup("{\"headers\":[]}","",true));
+    require_true(rejected_lookup("{\"headers\":[]}","x y",true));
+    require_true(rejected_lookup("{\"headers\":[]}","x:y",true));
+    require_true(rejected_lookup("{\"headers\":[]}","λ",true));
+    require_true(rejected_lookup("{\"headers\":[]}","X\r\n",true));
+}
+fn check_header_lookup_invalid_entries() {
+    require_true(rejected_lookup("{}","x",false));
+    require_true(rejected_lookup("{\"headers\":1}","x",false));
+    require_true(rejected_lookup("{\"headers\":[[\"x\",\"YQ==\"],[\"Other\",\"!!!!\"]]}","x",false));
+    require_true(rejected_lookup("{\"headers\":[[\"x\",\"YQ==\"],[\"Bad Name\",\"\"]]}","x",false));
+    require_true(rejected_lookup("{\"headers\":[[\"Other\"]]}","x",false));
+}
+
+fn test_header_lookup_valid() {
+    check_header_lookup_duplicates();
+    check_header_lookup_empty();
+}
+fn test_header_lookup_invalid() {
+    check_header_lookup_invalid_names();
+    check_header_lookup_invalid_entries();
+}
