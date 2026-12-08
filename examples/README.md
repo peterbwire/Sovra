@@ -139,3 +139,10 @@ svr test --experimental-generics --experimental-data examples/http-client-librar
 
 These tests grant no network access. Actual loopback exchanges and CLI/native
 integration are covered separately by the G14 Rust and HTTP client peer tests.
+
+
+[HTTP response helpers](http-client-responses/README.md) separates strict body
+text/JSON decoding and duplicate-preserving header lookup into a second
+experimental data-profile test package. Run
+`svr test --experimental-generics --experimental-data examples/http-client-responses`.
+The catalog executes both consumers; neither grants network authority.

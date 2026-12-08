@@ -13288,3 +13288,37 @@ other OS tests were not rerun for this library extension; the prior frozen-sourc
 checkpoint remains separate from these focused results. G14 remains partial.
 Next: continue remaining reusable client/server work, preserving explicit limits
 and authority. Changes are local, unpushed and unmerged.
+
+2026-12-08 G14 client test-package separation: acceptance recorded before edits
+in `docs/design/G14_CLIENT_TEST_PACKAGES.md`. The original consumer had reached
+the 32-test compiler allowance. Moved all six response-decoding/header-lookup
+tests and their assertion helpers into examples/http-client-responses, leaving
+26 request/authority/base-accessor tests in the original package. A comparison
+against the committed source verified the moved response-test block is unchanged.
+Neither compiler limits nor library behavior changed.
+
+The example catalog now executes both consumers. Qualification adds explicit
+response check/test/native stages; the existing positive named-evidence validator
+applies to both package test stages. Added runner regressions proving zero-test
+response evidence refuses and valid named evidence is retained. The native script
+now uses the actual response consumer main rather than rewriting the original
+request consumer. It still removes both copied app and library source before
+launch and clears PATH.
+
+Validation:
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-client-library` and the same command for examples/http-client-responses: passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 26 passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-responses`: 6 passed; all previous 32 tests remain covered.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 25 passed.
+- `python3 scripts/test-http-client-decoding.py`: CLI/native execution of all six response tests passed after removal of copied app/library source and clearing PATH.
+- `node scripts/test-example-catalog.mjs`: all 38 classifications passed.
+- `node scripts/check-doc-links.mjs`: 369 Markdown files / 1,899 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+Native/catalog checks used sandbox network permissions and the workspace offline
+Rust toolchain. Rust/compiler suites and the full 19-stage qualification were
+not rerun for this package/test-runner organization change. The historical full
+16-stage checkpoint remains separately scoped. G14 is partial; next work returns
+to the open reusable client/server capability backlog with room for more tests.
+Changes remain local, unpushed and unmerged.

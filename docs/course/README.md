@@ -168,3 +168,10 @@ raw header values regardless of name casing. Inspect the returned array: missing
 headers return no elements, while repeated fields remain separate and ordered.
 Do not assume one value or join fields such as Set-Cookie. Convert individual
 Bytes values to text explicitly only when the application requires it.
+
+
+The HTTP client examples use two test packages: `examples/http-client-library`
+for request authority and base response access, and `examples/http-client-responses`
+for text/JSON decoding and header lookup. Run each with
+`svr test --experimental-generics --experimental-data`. Keeping each package
+within the existing test budget avoids weakening compiler limits as coverage grows.

@@ -26,6 +26,16 @@ This closes the restricted-profile rerun, not all G14 requirements. Windows
 compile/runtime, macOS, mobile/browser, remote/DNS/TLS, general concurrency and
 production deployment remain outside this result.
 
+## Subsequent test-package organization
+
+After the full checkpoint above, response decoder/lookup coverage was added and
+then moved to `examples/http-client-responses`. The original consumer has 26 tests
+and the response consumer has six; all assertions were preserved. The current
+runner adds response check/test/native stages (19 total), validates positive
+named evidence for both test packages, and executes the source-free native helper
+script. These changes have focused evidence in DEVELOPMENT_LOG.md; the historical
+16-stage full checkpoint does not qualify these later additions.
+
 ## Running qualification
 
 ```sh

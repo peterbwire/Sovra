@@ -225,7 +225,7 @@ def qualify(root, out, commands, env, timeout=1200, stage_timeouts=None):
                     record['coverage_valid'] = False
                 if not record['coverage_valid']:
                     report['failure'] = 'missing, skipped or partial Rust target coverage'
-            if name == 'http-library-test' and record['exit_code'] == 0:
+            if name in {'http-library-test', 'http-response-test'} and record['exit_code'] == 0:
                 try:
                     record['library_tests'] = library_results(
                         (out / (name + '.log')).read_text(errors='replace'))
@@ -296,6 +296,11 @@ def main():
         ('http-library-test', [compiler, 'test', '--experimental-generics',
                                '--experimental-data', 'examples/http-client-library']),
         ('http-library-cli', ['python3', 'scripts/test-http-client-library.py']),
+        ('http-response-check', [compiler, 'check', '--experimental-generics',
+                                 '--experimental-data', 'examples/http-client-responses']),
+        ('http-response-test', [compiler, 'test', '--experimental-generics',
+                                '--experimental-data', 'examples/http-client-responses']),
+        ('http-response-native', ['python3', 'scripts/test-http-client-decoding.py']),
     ]
     if args.windows_compile:
         commands.append(('windows-compile', ['cargo', '+stable', 'check', '--locked', '--all-targets', '--target', 'x86_64-pc-windows-gnu']))

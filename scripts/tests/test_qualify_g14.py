@@ -55,6 +55,21 @@ class QualificationTests(unittest.TestCase):
         self.assertIn('HTTP library test evidence', report['failure'])
         self.assertFalse((self.out / 'never.log').exists())
 
+    def test_response_package_zero_exit_without_tests_cannot_qualify(self):
+        report = self.run_case([
+            ('http-response-test', [sys.executable, '-c', 'print("0 passed; 0 failed; 0 total")']),
+            ('never', [sys.executable, '-c', 'print("unexpected")']),
+        ])
+        self.assertFalse(report['success'])
+        self.assertFalse(report['runs'][0]['coverage_valid'])
+        self.assertFalse((self.out / 'never.log').exists())
+
+    def test_response_package_retains_named_execution_evidence(self):
+        output = 'PASS test_response\n1 passed; 0 failed; 1 total'
+        report = self.run_case([('http-response-test', [sys.executable, '-c', f'print({output!r})'])])
+        self.assertTrue(report['success'])
+        self.assertEqual(report['runs'][0]['library_tests']['tests'], ['test_response'])
+
     def test_library_evidence_retains_names_and_positive_counts(self):
         output = 'PASS test_empty\nPASS test_unicode\n2 passed; 0 failed; 2 total'
         report = self.run_case([('http-library-test', [sys.executable, '-c', f'print({output!r})'])])

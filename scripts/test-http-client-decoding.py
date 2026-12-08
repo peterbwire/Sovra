@@ -13,18 +13,16 @@ TESTS = ['test_text_decoding_preserves_bytes', 'test_empty_text_decodes',
 
 with tempfile.TemporaryDirectory(prefix='svr-client-decoding-') as temporary:
     root = Path(temporary)
-    app = root / 'examples/http-client-library'
+    app = root / 'examples/http-client-responses'
     library = root / 'stdlib/http-client'
-    shutil.copytree(ROOT / 'examples/http-client-library', app)
+    shutil.copytree(ROOT / 'examples/http-client-responses', app)
     shutil.copytree(ROOT / 'stdlib/http-client', library)
     source_path = app / 'main.svr'
     source = source_path.read_text()
-    original = 'fn main() { test_denied_get(); }'
-    assert source.count(original) == 1, 'consumer main changed; update native fixture'
     for name in TESTS:
-        assert f'fn {name}()' in source, f'missing decoder test {name}'
-    source_path.write_text(source.replace(original,
-        'fn main() { ' + ' '.join(name + '();' for name in TESTS) + ' }'))
+        assert f'fn {name}()' in source, f'missing response test {name}'
+    expected_main = 'fn main() { ' + ' '.join(name + '();' for name in TESTS) + ' }'
+    assert expected_main in source, 'response main must execute all selected tests'
     subprocess.run([str(COMPILER), 'run', *FLAGS, str(app)], check=True, timeout=30)
     executable = root / 'decoder'
     subprocess.run([str(COMPILER), 'build', *FLAGS, '--emit', 'exe',

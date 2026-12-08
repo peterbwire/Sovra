@@ -101,3 +101,12 @@ results. Header value protocol validation still belongs to the host parser;
 lookup on manually constructed JSON is not a complete HTTP validity check.
 `header_at` retains its existing indexed-access behavior and original spelling.
 The existing decoder consumer script also checks lookup in CLI/native execution.
+
+
+Response-decoding and header-lookup assertions live in
+`examples/http-client-responses`, separate from the 26 request/authority and
+base-accessor tests in `examples/http-client-library`. Run both packages with
+`svr test --experimental-generics --experimental-data`. This preserves the
+compiler's existing per-package test limit; the native helper script uses the
+response consumer directly. G14 qualification checks/tests both packages and
+runs the native helper script.
