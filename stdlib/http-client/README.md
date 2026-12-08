@@ -74,3 +74,15 @@ do not acquire protocol-validity guarantees by calling this helper.
 The health probe now uses validate/status/body instead of local field decoders.
 Run python3 scripts/test-http-client-library.py for independent TCP-peer CLI
 checks of successful status/body handling and application-level rejection.
+
+
+`body_text(response)` explicitly decodes the body using strict UTF-8;
+`body_json(response)` then applies the existing strict JSON parser. Errors from
+body shape, Base64, UTF-8 and JSON propagate. Empty text succeeds; empty JSON,
+duplicate JSON keys and invalid encodings fail. Neither helper checks status or
+Content-Type, decompresses data, replaces invalid bytes or modifies the response.
+Callers choose the appropriate decoder and retain `body` for raw bytes.
+
+Run `python3 scripts/test-http-client-decoding.py` to execute decoder tests as a
+CLI application and a standalone native executable, removing both the copied
+application and library source before native launch.

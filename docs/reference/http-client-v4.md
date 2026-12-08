@@ -391,3 +391,15 @@ is denied without normalization, and matching Origin does not bypass a denied
 Host. Denials produce 403 before a request is published to application code;
 client and server ownership is released. This is policy enforcement, not caller
 authentication. See [integration acceptance](../design/G14_ORIGIN_ADMISSION_ACCEPTANCE.md).
+
+
+## Explicit text and JSON response decoding
+
+The local package adds `body_text(response) -> Result<String,Error>` and
+`body_json(response) -> Result<JsonValue,Error>`. They compose the existing body
+accessor, strict UTF-8 codec and JSON parser; failures retain those APIs' errors.
+No status/media check or response mutation is implicit. Empty bodies decode as
+empty text but fail JSON parsing. Invalid UTF-8 is never replaced; duplicate JSON
+keys refuse under the existing JSON rules. Inspect status and representation
+metadata before selecting a decoder. For compressed bodies, these helpers do
+not supply decompression. See [acceptance criteria](../design/G14_RESPONSE_DECODING.md).

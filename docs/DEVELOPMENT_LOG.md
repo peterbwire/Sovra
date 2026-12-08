@@ -13226,3 +13226,33 @@ option or other-host runtime qualification was run. This closes the outstanding
 Linux loopback rerun, not G14's broader remote/DNS/TLS, streaming, concurrency or
 production requirements. Next: review/push the qualified checkpoint and continue
 prioritized G14 capability work. These evidence notes remain local until pushed.
+
+2026-12-08 G14 explicit response decoding: recorded acceptance before editing
+in `docs/design/G14_RESPONSE_DECODING.md`. The Sovra HTTP library now exposes
+body_text and body_json, composing existing body/Base64 decoding, strict UTF-8
+and strict JSON. Errors propagate without replacement, normalization or implicit
+status/media approval. Raw bytes remain available and repeated reads preserve
+response values. No Rust/compiler/language semantics or dependencies changed.
+The health probe remains unchanged.
+
+Added consumer tests for Unicode/CRLF byte preservation, empty text, structured
+and scalar JSON, repeated reads, schema/Base64/UTF-8 failures, empty/malformed
+JSON and duplicate keys. The first test fixture used syntax unsupported by the
+current profile (bare Boolean condition and direct qualified-call match); it was
+rewritten using the established explicit condition/local-result pattern. No
+parser relaxation was made.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 30 passed (26 existing, four new).
+- `python3 scripts/test-http-client-decoding.py`: passed CLI and standalone native execution of all four new test functions. This dedicated fixture removes both copied application and library source before native startup, clears PATH and grants no network authority. Build used workspace Rust, offline dependencies and sandbox network permissions.
+- `node scripts/test-example-catalog.mjs`: all 37 classifications passed, including the expanded library tests.
+- `node scripts/check-doc-links.mjs`: 366 Markdown files / 1,897 local links passed; external URLs and heading fragments excluded.
+- `git diff --check`: passed.
+
+The 2026-12-07 full checkpoint remains evidence for f1b0d6e; this library-only
+extension has the focused evidence above, not a fresh full qualification. Other
+OS runs and Rust suites were not repeated for unchanged Rust code. G14 remains
+partial. Next: continue the remaining reusable client/server capability backlog;
+remote/DNS/TLS, streaming and general concurrency remain open. Work is local,
+not pushed or merged.

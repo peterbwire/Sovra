@@ -285,3 +285,59 @@ fn test_denied_get_with_origin() {
         std::Result::Err(error) => {}
     }
 }
+
+fn decoded_text_is_stable() -> std::Result<Bool,std::Error> {
+    let response = std::json_parse("{\"status\":500,\"body\":\"zrsNCg==\"}")?;
+    let before = std::bytes_to_hex(http::client::body(response)?)?;
+    let first = http::client::body_text(response)?;
+    let second = http::client::body_text(response)?;
+    let after = std::bytes_to_hex(http::client::body(response)?)?;
+    return std::Result::<Bool,std::Error>::Ok(first == "λ\r\n" && first == second && before == "cebb0d0a" && after == before);
+}
+fn test_text_decoding_preserves_bytes() { require_true(decoded_text_is_stable()); }
+fn empty_text_decodes() -> std::Result<Bool,std::Error> {
+    let response = std::json_parse("{\"body\":\"\"}")?;
+    return std::Result::<Bool,std::Error>::Ok(http::client::body_text(response)? == "");
+}
+fn test_empty_text_decodes() { require_true(empty_text_decodes()); }
+fn json_body_matches(encoded: String, expected: String) -> std::Result<Bool,std::Error> {
+    let response = std::json_parse("{\"body\":\"" + encoded + "\"}")?;
+    let first = std::json_stringify(http::client::body_json(response)?)?;
+    let second = std::json_stringify(http::client::body_json(response)?)?;
+    let raw = std::bytes_to_base64(http::client::body(response)?)?;
+    return std::Result::<Bool,std::Error>::Ok(first == expected && first == second && raw == encoded);
+}
+fn test_json_decoding_preserves_values() {
+    require_true(json_body_matches("eyJvayI6dHJ1ZX0=", "{\"ok\":true}"));
+    require_true(json_body_matches("bnVsbA==", "null"));
+    require_true(json_body_matches("WzEsdHJ1ZV0=", "[1,true]"));
+    require_true(json_body_matches("Is67Ig==", "\"λ\""));
+}
+fn rejected_decoding(input: String, json: Bool) -> std::Result<Bool,std::Error> {
+    let response = std::json_parse(input)?;
+    if json == true {
+        let decoded = http::client::body_json(response);
+        match decoded {
+            std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+            std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(true); }
+        }
+    }
+    let decoded = http::client::body_text(response);
+    match decoded {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(true); }
+    }
+}
+fn test_decoding_rejects_invalid_layers() {
+    require_true(rejected_decoding("{}", false));
+    require_true(rejected_decoding("{}", true));
+    require_true(rejected_decoding("{\"body\":1}", false));
+    require_true(rejected_decoding("{\"body\":1}", true));
+    require_true(rejected_decoding("{\"body\":\"!!!!\"}", false));
+    require_true(rejected_decoding("{\"body\":\"!!!!\"}", true));
+    require_true(rejected_decoding("{\"body\":\"/w==\"}", false));
+    require_true(rejected_decoding("{\"body\":\"/w==\"}", true));
+    require_true(rejected_decoding("{\"body\":\"\"}", true));
+    require_true(rejected_decoding("{\"body\":\"ew==\"}", true));
+    require_true(rejected_decoding("{\"body\":\"eyJhIjoxLCJhIjoyfQ==\"}", true));
+}

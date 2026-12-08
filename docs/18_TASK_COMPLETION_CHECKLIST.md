@@ -355,8 +355,8 @@ Implemented evidence:
 
 ## G14 — Resources, networking, HTTP and server lifecycle (active, partial)
 
-Current handoff (2026-12-07): the local Sovra HTTP client library now exposes
-GET/HEAD/DELETE/OPTIONS and bounded binary/JSON/UTF-8 text POST/PUT/PATCH start, poll/close and typed status/body/header/value checks above the host API.
+Current handoff (2026-12-08): the local Sovra HTTP client library now exposes
+GET/HEAD/DELETE/OPTIONS and bounded binary/JSON/UTF-8 text POST/PUT/PATCH start, poll/close and typed status/body/header/value checks above the host API. Explicit strict text/JSON response decoders are now available in the library; this addition has focused evidence after the full checkpoint.
 The response reader also handles bounded informational prefixes and bodyless
 204/304 responses, bounded chunked GET bodies with empty trailers, and bounded
 close-delimited GET bodies that publish only at peer EOF. Constructed GET now

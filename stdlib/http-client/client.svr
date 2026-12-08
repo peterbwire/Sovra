@@ -184,6 +184,16 @@ mod client {
         return std::Result::<std::Bytes, std::Error>::Err(invalid_response());
     }
 
+    // Explicit decoding only: callers still choose acceptable status and media.
+    export fn body_text(response: std::JsonValue) -> std::Result<String, std::Error> {
+        let bytes = body(response)?;
+        return std::bytes_to_utf8(bytes);
+    }
+    export fn body_json(response: std::JsonValue) -> std::Result<std::JsonValue, std::Error> {
+        let text = body_text(response)?;
+        return std::json_parse(text);
+    }
+
     export struct Header<T> { name: String, value: T }
     export fn header_at(response: std::JsonValue, index: Int) -> std::Result<Header<std::Bytes>, std::Error> {
         let value = field(response, "headers");

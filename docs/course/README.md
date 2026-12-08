@@ -154,3 +154,10 @@ and `https://client.example:443` are distinct policy entries. A matching Origin
 also needs an allowed destination Host. Missing Origin requires the explicit
 allow_missing_origin policy choice. A rejected request returns 403 before the
 application handler receives it; inspect the client response status accordingly.
+
+
+After checking a response's status and expected representation, use
+`http::client::body_text(response)?` for strict UTF-8, or
+`http::client::body_json(response)?` for parsed JsonValue. These helpers do not
+turn HTTP errors into success or infer the media type. Empty responses are valid
+text but not JSON. Use `body(response)` when the application needs raw bytes.
