@@ -13356,3 +13356,42 @@ suites, other OS runs and the expanded 22-stage full qualification were not
 repeated for this new source-library foundation. G14 remains partial. Next is
 reference-server integration preserving existing dispatch semantics, then broader
 routing/middleware work. Changes are local, unpushed and unmerged.
+
+2026-12-09 G14 reference-server routing integration: acceptance recorded in
+`docs/design/G14_ROUTING_SERVER_INTEGRATION.md` before editing. The HTTP example
+now imports the local routing package and selects existing health/echo/failure
+handler IDs through its bounded table. Entries use the current validated request
+method, preserving the example's target-only handler behavior for every admitted
+method. External HTTP access policy remains responsible for method restrictions.
+No target normalization, new authority, middleware or compiler/runtime changes.
+
+Both server integration fixtures now copy the real routing package and rewrite
+the dependency to their local fixture path. The authentication fixture's existing
+test-only identity handler injection now anchors on the routed health branch.
+A source-level compatibility test exercises six methods (including PUT, DELETE,
+OPTIONS) on health/echo and exact-query misses without transport policy narrowing.
+Existing independent peers retain GET/HEAD, JSON body framing, admission refusal,
+route miss and handler-error expectations.
+
+Validation:
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures -- --nocapture`: passed.
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: passed (91.79 seconds).
+- `cargo test --offline --locked --test http_server_v4 routing_integration_preserves_target_only_handler_selection`: passed; one source test covers 18 dispatch assertions.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: passed.
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials`: passed (92.23 seconds).
+- `cargo test --offline --locked --test http_server_v4 cli_runs_bounded_one_and_eight_slot_pools` and `cli_drives_graceful_completion_and_forced_shutdown`: both passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`, `cargo +1.74.0 check --offline --locked --all-targets`, and `cargo fmt --all -- --check`: passed.
+- `node scripts/test-example-catalog.mjs`: 39 classifications passed.
+- `node scripts/check-doc-links.mjs`: 373 Markdown files / 1,903 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+Socket tests used sandbox network permissions. Native server fixtures delete app
+source and clear PATH; their copied routing dependency remains in the fixture,
+so these runs do not prove removal of the complete dependency tree. The separate
+routing-consumer native test from the preceding slice covers that property for
+its consumer. Full qualification, relocated/signal-native variants and other OS
+runs were not repeated. G14 remains partial; next is reusable server request/
+response handling and middleware planning under explicit behavior contracts.
+Changes remain local, unpushed and unmerged.

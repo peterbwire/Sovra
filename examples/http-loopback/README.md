@@ -176,3 +176,12 @@ See the [client response API](../../docs/reference/http-client-v4.md).
 Linux tests exercise the CLI and generated executable, including an independent
 peer that keeps its write half open. Native tests remove the source project and
 clear the tool search path before launch.
+
+
+The server imports the local `stdlib/http-routing` package for health, echo and
+failure-handler selection. Its table uses the current admitted method on all
+three entries, preserving the original target-only behavior. Method restrictions
+remain in the external HTTP access policy. Unknown raw targets still return 404;
+query strings are not stripped and handler failures still recover as 500.
+Build/check the app with its local dependency available. Native images retain
+the checked package graph; runtime network grants remain external.

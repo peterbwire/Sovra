@@ -1,3 +1,4 @@
+use routing::routes;
 // Bounded configurable round robin; one HTTP request per accepted connection.
 struct Reply<T> { status: Int, body: T }
 struct Slot<T> { handle: T, phase: Int }
@@ -29,19 +30,34 @@ fn text(value: std::JsonValue) -> String {
         std::JsonValue::Object(items) => { return ""; }
     }
 }
+// Use the current admitted method to preserve this example's target-only dispatch.
+fn route_id(method: String, target: String) -> std::Result<Int,std::Error> {
+    let table: [routing::routes::Route<Int>] = [
+        routing::routes::Route::<Int>{method: method, target: "/health", value: 1},
+        routing::routes::Route::<Int>{method: method, target: "/echo", value: 2},
+        routing::routes::Route::<Int>{method: method, target: "/failure", value: 3}
+    ];
+    let selected = routing::routes::select::<Int>(table,method,target)?;
+    match selected {
+        std::Option::Some(value) => { return std::Result::<Int,std::Error>::Ok(value); },
+        std::Option::None() => { return std::Result::<Int,std::Error>::Ok(0); }
+    }
+}
 fn handler(request: std::JsonValue) -> std::Result<Reply<String>, std::Error> {
     let target = text(field(request, "target"));
-    if target == "/health" {
+    let method = text(field(request, "method"));
+    let route = route_id(method, target)?;
+    if route == 1 {
         return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 200, body: "{\"ok\":true}"});
     }
-    if target == "/echo" {
+    if route == 2 {
         let bytes = std::bytes_from_base64(text(field(request, "body")))?;
         let input = std::bytes_to_utf8(bytes)?;
         let value = std::json_parse(input)?;
         let output = std::json_stringify(value)?;
         return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 200, body: output});
     }
-    if target == "/failure" { let invalid = std::json_parse("{")?; }
+    if route == 3 { let invalid = std::json_parse("{")?; }
     return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 404, body: "{\"error\":\"not_found\"}"});
 }
 fn call(input: String) -> std::Result<std::JsonValue, std::Error> {

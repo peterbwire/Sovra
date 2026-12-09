@@ -183,3 +183,10 @@ method, raw target and a payload; select<T> returns Some(payload) or None inside
 Result. Tables allow at most 64 unique method/target pairs. No URL normalization,
 implicit HEAD route or wildcard is supplied. Validate HTTP input at the transport
 boundary first; this helper only selects an application value.
+
+
+The loopback HTTP server now consumes the exact-routing library. To preserve its
+original handler behavior, its health/echo/failure entries use the current
+admitted method; the external access policy still restricts allowed methods.
+Applications that need method-specific handlers can provide separate explicit
+Route entries. Raw-target mismatches remain route misses, with no normalization.

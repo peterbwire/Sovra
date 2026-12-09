@@ -1,3 +1,6 @@
 [project]
 name = "http_loopback"
 entry = "main.svr"
+
+[dependencies.routing]
+path = "../../../stdlib/http-routing"

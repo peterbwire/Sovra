@@ -25,12 +25,28 @@ impl Fixture {
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         std::fs::create_dir_all(root.join("app")).unwrap();
+        let routing = root.join("http-routing");
+        std::fs::create_dir(&routing).unwrap();
+        for (name, source) in [
+            (
+                "sovra.toml",
+                include_str!("../stdlib/http-routing/sovra.toml"),
+            ),
+            ("main.svr", include_str!("../stdlib/http-routing/main.svr")),
+            (
+                "routes.svr",
+                include_str!("../stdlib/http-routing/routes.svr"),
+            ),
+        ] {
+            std::fs::write(routing.join(name), source).unwrap();
+        }
         let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = probe.local_addr().unwrap().port();
         drop(probe);
         std::fs::write(
             root.join("app/sovra.toml"),
-            include_str!("../examples/http-loopback/app/sovra.toml"),
+            include_str!("../examples/http-loopback/app/sovra.toml")
+                .replace("../../../stdlib/http-routing", "../http-routing"),
         )
         .unwrap();
         std::fs::write(
@@ -38,7 +54,7 @@ impl Fixture {
             include_str!("../examples/http-loopback/app/main.svr")
                 .replace("47123", &port.to_string())
                 .replace("serve(13)", "serve(6)")
-                .replace("    if target == \"/health\"", "    if target == \"/identity\" { let output = std::json_stringify(request)?; return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 200, body: output}); }\n    if target == \"/health\""),
+                .replace("    if route == 1", "    if target == \"/identity\" { let output = std::json_stringify(request)?; return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 200, body: output}); }\n    if route == 1"),
         )
         .unwrap();
         std::fs::write(root.join("key"), FIXTURE_SECRET).unwrap();

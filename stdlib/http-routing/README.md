@@ -27,4 +27,7 @@ python3 scripts/test-http-routing.py
 
 The verified scope is the experimental Linux profile. The native consumer removes
 both application and library source and clears PATH before launch. The reference
-HTTP server is not yet integrated with this package; existing behavior is preserved.
+HTTP server now uses this package for health/echo/failure selection. Its three
+entries use the current admitted request method to preserve its existing
+target-only handler behavior. HTTP access policy still owns method grants;
+applications can instead supply distinct explicit method entries.

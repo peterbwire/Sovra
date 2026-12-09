@@ -23,12 +23,28 @@ impl Fixture {
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         std::fs::create_dir_all(root.join("app")).unwrap();
+        let routing = root.join("http-routing");
+        std::fs::create_dir(&routing).unwrap();
+        for (name, source) in [
+            (
+                "sovra.toml",
+                include_str!("../stdlib/http-routing/sovra.toml"),
+            ),
+            ("main.svr", include_str!("../stdlib/http-routing/main.svr")),
+            (
+                "routes.svr",
+                include_str!("../stdlib/http-routing/routes.svr"),
+            ),
+        ] {
+            std::fs::write(routing.join(name), source).unwrap();
+        }
         let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = probe.local_addr().unwrap().port();
         drop(probe);
         std::fs::write(
             root.join("app/sovra.toml"),
-            include_str!("../examples/http-loopback/app/sovra.toml"),
+            include_str!("../examples/http-loopback/app/sovra.toml")
+                .replace("../../../stdlib/http-routing", "../http-routing"),
         )
         .unwrap();
         std::fs::write(
@@ -1478,4 +1494,50 @@ fn install_client_library(f: &Fixture) {
     ] {
         std::fs::write(directory.join(name), contents).unwrap();
     }
+}
+
+#[test]
+fn routing_integration_preserves_target_only_handler_selection() {
+    let f = Fixture::new();
+    let path = f.root.join("app/main.svr");
+    let mut source = std::fs::read_to_string(&path).unwrap();
+    source.push_str(r#"
+fn assert_dispatch(method: String, target: String, expected: Int) -> std::Result<Bool,std::Error> {
+    let encoded_method = std::json_stringify(std::JsonValue::String(method))?;
+    let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+    let request = std::json_parse("{\"method\":" + encoded_method + ",\"target\":" + encoded_target + ",\"body\":\"e30=\"}")?;
+    let reply = handler(request)?;
+    return std::Result::<Bool,std::Error>::Ok(reply.status == expected);
+}
+fn test_route_compatibility() {
+    let methods: [String] = ["GET","HEAD","POST","PUT","DELETE","OPTIONS"];
+    let mut index = 0;
+    while index < std::array_len(methods) {
+        let result = assert_dispatch(methods[index],"/health",200);
+        match result {
+            std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+            std::Result::Err(error) => { let failed = 1 / 0; }
+        }
+        let echo = assert_dispatch(methods[index],"/echo",200);
+        match echo {
+            std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+            std::Result::Err(error) => { let failed = 1 / 0; }
+        }
+        let missing = assert_dispatch(methods[index],"/health?x=1",404);
+        match missing {
+            std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+            std::Result::Err(error) => { let failed = 1 / 0; }
+        }
+        index = index + 1;
+    }
+}
+"#);
+    std::fs::write(path, source).unwrap();
+    let output = f.cli("test").arg(f.root.join("app")).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed; 0 failed; 1 total"));
 }

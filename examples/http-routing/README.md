@@ -12,4 +12,4 @@ python3 scripts/test-http-routing.py
 ```
 
 This demonstrates a dispatch library, not a deployed server, URL parser or
-middleware framework. Actual server integration remains G14 work.
+middleware framework. The loopback reference server also consumes the package; middleware remains open.
