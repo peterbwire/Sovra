@@ -13,3 +13,12 @@ Acceptance before editing:
 - Verify source handler compatibility including PUT without policy narrowing,
   plus independent HTTP CLI/native and authenticated CLI/native regressions.
 - No compiler/runtime change, dependency download, new HTTP authority or middleware.
+
+## Native dependency-source removal follow-up
+
+Before editing the tests: strengthen the ordinary and authenticated native-server
+consumers to remove the copied routing package as well as the application before
+launch. Keep policy/verifier/credential fixtures external, clear PATH, and retain
+all independent peer assertions. This closes dependency-source availability for
+these two native paths only; signal/relocation variants remain separately scoped.
+No runtime/compiler behavior changes are intended.

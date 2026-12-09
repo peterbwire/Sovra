@@ -185,3 +185,10 @@ remain in the external HTTP access policy. Unknown raw targets still return 404;
 query strings are not stripped and handler failures still recover as 500.
 Build/check the app with its local dependency available. Native images retain
 the checked package graph; runtime network grants remain external.
+
+Focused Linux native tests for ordinary and authenticated HTTP handling now remove
+both the copied app and routing-library source before startup and clear PATH.
+Runtime policy remains external. Authentication still uses an explicit external
+Python verifier and credential fixtures; this is not evidence of a bundled
+production identity provider. Native signal and relocation variants have separate
+acceptance coverage.

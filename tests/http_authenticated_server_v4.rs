@@ -434,6 +434,8 @@ fn native_delegates_authentication_without_project_node_or_embedded_credentials(
         .windows(FIXTURE_SECRET.len())
         .any(|part| part == FIXTURE_SECRET.as_bytes()));
     std::fs::remove_dir_all(f.root.join("app")).unwrap();
+    // The executable must also run without its local routing dependency source.
+    std::fs::remove_dir_all(f.root.join("http-routing")).unwrap();
     let mut server = Command::new(&exe);
     server
         .arg("--host-policy")

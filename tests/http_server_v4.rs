@@ -246,6 +246,8 @@ fn native_http_handlers_run_without_project_or_node() {
         String::from_utf8_lossy(&built.stderr)
     );
     std::fs::remove_dir_all(f.root.join("app")).unwrap();
+    // The executable must also run without its local routing dependency source.
+    std::fs::remove_dir_all(f.root.join("http-routing")).unwrap();
     let mut server = Command::new(exe);
     server
         .arg("--host-policy")

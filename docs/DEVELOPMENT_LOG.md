@@ -13395,3 +13395,30 @@ its consumer. Full qualification, relocated/signal-native variants and other OS
 runs were not repeated. G14 remains partial; next is reusable server request/
 response handling and middleware planning under explicit behavior contracts.
 Changes remain local, unpushed and unmerged.
+
+2026-12-09 G14 native routing dependency-source removal: strengthened the two
+existing ordinary/authenticated native HTTP tests under the acceptance recorded
+in `docs/design/G14_ROUTING_SERVER_INTEGRATION.md`. Both now delete the copied
+routing dependency as well as the application before launching with PATH cleared.
+Existing independent peer assertions remain unchanged. Runtime policy, external
+Python authentication verifier and credential fixtures remain available. No
+compiler, runtime, application behavior or language semantics changed.
+
+Validation (workspace offline Rust tools; socket tests granted sandbox network access):
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 26 filtered out (95.88 seconds).
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (96.19 seconds).
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+
+These results close source-dependency availability for these two native paths
+only. Full qualification, native signal/relocation/pool variants and other OS
+runs were not repeated. The earlier full qualification checkpoint does not cover
+this change. G14 remains partial; reusable server request/response handling and
+middleware planning remain next under explicit behavior contracts. Local work;
+not pushed or merged.
+
+Documentation verification: `node scripts/check-doc-links.mjs` passed (373 Markdown
+files / 1,903 local links; external URLs and fragments excluded); `git diff --check`
+passed.
