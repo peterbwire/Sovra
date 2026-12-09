@@ -1,0 +1,6 @@
+[project]
+name = "sovra-http-routing"
+entry = "main.svr"
+
+[modules]
+routes = "routes.svr"

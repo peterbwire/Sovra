@@ -1,0 +1,76 @@
+use routing::routes;
+fn require(result: std::Result<Bool,std::Error>) {
+    match result {
+        std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+        std::Result::Err(error) => { let failed = 1 / 0; }
+    }
+}
+fn selected(table: [routing::routes::Route<Int>], method: String, target: String) -> std::Result<Int,std::Error> {
+    let result = routing::routes::select::<Int>(table,method,target)?;
+    match result {
+        std::Option::Some(value) => { return std::Result::<Int,std::Error>::Ok(value); },
+        std::Option::None() => { return std::Result::<Int,std::Error>::Ok(0); }
+    }
+}
+fn exact() -> std::Result<Bool,std::Error> {
+    let table: [routing::routes::Route<Int>] = [
+        routing::routes::Route::<Int>{method:"GET",target:"/health",value:1},
+        routing::routes::Route::<Int>{method:"POST",target:"/health",value:2},
+        routing::routes::Route::<Int>{method:"GET",target:"/health?q=1",value:3}
+    ];
+    return std::Result::<Bool,std::Error>::Ok(selected(table,"GET","/health")? == 1 && selected(table,"POST","/health")? == 2 && selected(table,"GET","/health?q=1")? == 3 && selected(table,"HEAD","/health")? == 0 && selected(table,"get","/health")? == 0 && selected(table,"GET","/Health")? == 0 && selected(table,"GET","/health/")? == 0 && selected(table,"GET","/%68ealth")? == 0 && selected(table,"GET","/health?q=2")? == 0 && selected(table,"GET","/health")? == 1 && std::array_len(table) == 3);
+}
+fn test_exact_dispatch() { require(exact()); }
+fn empty() -> std::Result<Bool,std::Error> {
+    let table: [routing::routes::Route<Int>] = [];
+    return std::Result::<Bool,std::Error>::Ok(selected(table,"GET","/")? == 0);
+}
+fn test_empty_table() { require(empty()); }
+fn generic_value() -> std::Result<Bool,std::Error> {
+    let table: [routing::routes::Route<String>] = [routing::routes::Route::<String>{method:"GET",target:"/",value:"handler"}];
+    let result = routing::routes::select::<String>(table,"GET","/")?;
+    match result {
+        std::Option::Some(value) => { return std::Result::<Bool,std::Error>::Ok(value == "handler"); },
+        std::Option::None() => { return std::Result::<Bool,std::Error>::Ok(false); }
+    }
+}
+fn test_generic_payload() { require(generic_value()); }
+fn rejected(table: [routing::routes::Route<Int>], method: String, target: String, code: String) -> std::Result<Bool,std::Error> {
+    let result = routing::routes::select::<Int>(table,method,target);
+    match result {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(error.code == code); }
+    }
+}
+fn test_invalid_tables() {
+    let first = routing::routes::Route::<Int>{method:"GET",target:"/",value:1};
+    let duplicate = routing::routes::Route::<Int>{method:"GET",target:"/",value:2};
+    let invalid = routing::routes::Route::<Int>{method:"",target:"/other",value:3};
+    let bad_target = routing::routes::Route::<Int>{method:"POST",target:"",value:4};
+    let empty: [routing::routes::Route<Int>] = [];
+    require(rejected([first,duplicate],"GET","/","http_route_duplicate"));
+    require(rejected([first,duplicate],"POST","/missing","http_route_duplicate"));
+    require(rejected([first,invalid],"GET","/","http_route_key"));
+    require(rejected([first,bad_target],"GET","/","http_route_key"));
+    require(rejected(empty,"","/","http_route_key"));
+    require(rejected(empty,"GET","","http_route_key"));
+}
+fn boundaries() -> std::Result<Bool,std::Error> {
+    let mut table: [routing::routes::Route<Int>] = [];
+    let mut index = 0;
+    while index < 64 {
+        table = std::array_append(table,routing::routes::Route::<Int>{method:"GET",target:"/" + std::to_string(index),value:index + 1});
+        index = index + 1;
+    }
+    let valid = selected(table,"GET","/63")? == 64;
+    let oversized = std::array_append(table,routing::routes::Route::<Int>{method:"GET",target:"/64",value:65});
+    return std::Result::<Bool,std::Error>::Ok(valid && rejected(oversized,"GET","/0","http_route_limit")? && std::array_len(table) == 64);
+}
+fn test_table_boundaries() { require(boundaries()); }
+fn main() {
+    test_exact_dispatch();
+    test_empty_table();
+    test_generic_payload();
+    test_invalid_tables();
+    test_table_boundaries();
+}

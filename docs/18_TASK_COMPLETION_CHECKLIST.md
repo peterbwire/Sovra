@@ -355,7 +355,7 @@ Implemented evidence:
 
 ## G14 — Resources, networking, HTTP and server lifecycle (active, partial)
 
-Current handoff (2026-12-08): the local Sovra HTTP client library now exposes
+Current handoff (2026-12-09): the local Sovra HTTP client library now exposes
 GET/HEAD/DELETE/OPTIONS and bounded binary/JSON/UTF-8 text POST/PUT/PATCH start, poll/close and typed status/body/header/value checks above the host API. Explicit strict text/JSON response decoders and duplicate-preserving, ASCII-case-insensitive header lookup are now available in the library; these additions have focused evidence after the full checkpoint. Request/base-accessor and response-helper tests now live in separate consumer packages under the unchanged test budget, both included in qualification.
 The response reader also handles bounded informational prefixes and bodyless
 204/304 responses, bounded chunked GET bodies with empty trailers, and bounded
@@ -389,6 +389,7 @@ Master directive additions (proposed; see backlog IDs):
 - [x] Implement the [bounded HTTP response reader and constructed GET host API](design/G14_HTTP_CLIENT.md), with checked Sovra access and Linux CLI/native health-client acceptance (A09).
 - [x] Build the bounded local Sovra HTTP client package above the host API, with typed response helpers and real health-probe integration (A09).
 - [ ] Extend HTTP protocol support beyond the bounded loopback GET/HEAD fixed-length/chunked profile and qualify additional hosts (A09).
+- [x] Add the [bounded exact-routing library foundation](../stdlib/http-routing/README.md) with generic payload selection and CLI/native consumer tests. Reference-server integration and middleware remain open.
 - [ ] Add outbound TCP/UDP, HTTP clients, WebSockets, reusable routing/middleware, database/configuration/background-task services and distributed-service foundations through reviewed bounded APIs (A08/A09).
 - [ ] Approve structured task/channel/synchronization/async/supervision semantics; distinguish general concurrency from the current cooperative connection pool (A08).
 - [ ] Use audited TLS/crypto implementations; qualify remote grants, credential issuance/storage/rotation/revocation and deployment rather than treating verifier delegation as a complete identity system (A09).

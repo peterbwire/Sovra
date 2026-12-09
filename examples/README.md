@@ -146,3 +146,8 @@ text/JSON decoding and duplicate-preserving header lookup into a second
 experimental data-profile test package. Run
 `svr test --experimental-generics --experimental-data examples/http-client-responses`.
 The catalog executes both consumers; neither grants network authority.
+
+
+[Exact routing](http-routing/README.md) exercises the reusable Sovra route-table
+package with generic dispatch payloads and exact method/raw-target keys. It is
+classified as an experimental data-profile test consumer, with no network grants.

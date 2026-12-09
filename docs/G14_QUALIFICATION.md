@@ -315,3 +315,12 @@ These are a complete Rust-stage result plus focused catalog/documentation
 correction evidence, not a new all-green frozen-source report. The original
 failed report is retained unchanged. No compiler/runtime code changed for this
 correction, and no additional-platform or production qualification is claimed.
+
+
+## Subsequent routing-library foundation
+
+The current runner also checks/tests `examples/http-routing` and runs its
+CLI/native consumer (22 stages total). Positive named test evidence is required
+for the routing test stage. This foundation has focused evidence in the
+2026-12-09 development log; it was added after the historical full checkpoint.
+No new full frozen-source qualification is implied by adding stages.

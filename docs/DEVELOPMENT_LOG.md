@@ -13322,3 +13322,37 @@ not rerun for this package/test-runner organization change. The historical full
 16-stage checkpoint remains separately scoped. G14 is partial; next work returns
 to the open reusable client/server capability backlog with room for more tests.
 Changes remain local, unpushed and unmerged.
+
+2026-12-09 G14 exact-routing library foundation: acceptance recorded before
+implementation in `docs/design/G14_EXACT_ROUTING.md`. Added stdlib/http-routing
+with generic Route<T> payload records and select<T> returning Result<Option<T>,
+Error>. Tables are bounded to 64 entries; empty query/table keys and duplicate
+method/target pairs reject. Whole-table validation precedes successful return,
+including malformed entries after an otherwise matching route. Dispatch is exact
+and preserves query/case/percent-escape/slash/HEAD distinctions. Keys are opaque;
+actual HTTP syntax validation and authority remain the transport's responsibility.
+No normalization, callable handler model, middleware or server integration is
+implied. The existing HTTP app and all compiler/runtime behavior are unchanged.
+
+The new independent consumer runs five tests for mixed/empty tables, generic
+String payloads, exact distinctions, repeated reads, late invalid/duplicate keys
+and 64/65 boundaries. The native script executes the same tests through the CLI
+and standalone executable, then removes both copied app/library source and clears
+PATH before native startup. The catalog classifies the example; qualification
+adds routing check/test/native stages with strict named execution evidence.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-routing`: 5 passed.
+- `python3 scripts/test-http-routing.py`: CLI/native consumer passed after source removal/PATH clearing.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed, including refusal of empty successful-exit routing test evidence.
+- `node scripts/test-example-catalog.mjs`: all 39 classifications passed.
+- `node scripts/check-doc-links.mjs`: 372 Markdown files / 1,903 local links passed; external URLs and heading fragments excluded.
+- `git diff --check`: passed.
+
+Native/catalog execution used sandbox network permissions and workspace offline
+Rust tools. No dependencies or language semantics were introduced. Rust/compiler
+suites, other OS runs and the expanded 22-stage full qualification were not
+repeated for this new source-library foundation. G14 remains partial. Next is
+reference-server integration preserving existing dispatch semantics, then broader
+routing/middleware work. Changes are local, unpushed and unmerged.

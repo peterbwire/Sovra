@@ -175,3 +175,11 @@ for request authority and base response access, and `examples/http-client-respon
 for text/JSON decoding and header lookup. Run each with
 `svr test --experimental-generics --experimental-data`. Keeping each package
 within the existing test budget avoids weakening compiler limits as coverage grows.
+
+
+For explicit dispatch tables, see [the exact-routing consumer](../../examples/http-routing/README.md)
+and [package contract](../../stdlib/http-routing/README.md). A Route<T> stores
+method, raw target and a payload; select<T> returns Some(payload) or None inside
+Result. Tables allow at most 64 unique method/target pairs. No URL normalization,
+implicit HEAD route or wildcard is supplied. Validate HTTP input at the transport
+boundary first; this helper only selects an application value.

@@ -64,6 +64,13 @@ class QualificationTests(unittest.TestCase):
         self.assertFalse(report['runs'][0]['coverage_valid'])
         self.assertFalse((self.out / 'never.log').exists())
 
+    def test_routing_package_requires_positive_execution_evidence(self):
+        report = self.run_case([
+            ('http-routing-test', [sys.executable, '-c', 'print("0 passed; 0 failed; 0 total")']),
+        ])
+        self.assertFalse(report['success'])
+        self.assertFalse(report['runs'][0]['coverage_valid'])
+
     def test_response_package_retains_named_execution_evidence(self):
         output = 'PASS test_response\n1 passed; 0 failed; 1 total'
         report = self.run_case([('http-response-test', [sys.executable, '-c', f'print({output!r})'])])
