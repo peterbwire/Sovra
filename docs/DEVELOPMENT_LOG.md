@@ -13462,3 +13462,50 @@ Native consumer result: `python3 scripts/test-http-server-library.py` passed all
 five named source tests, CLI execution and native execution after app/library
 source deletion and PATH clearing, using offline workspace Rust tools. A later
 fixture indentation-only cleanup also passed the source check and all five tests.
+
+2026-12-10 G14 server request-reader integration: recorded acceptance in
+`docs/design/G14_SERVER_REQUEST_LIBRARY.md` before editing. The HTTP reference
+app now imports the reusable request package for method, target and JSON echo
+body decoding. Removed the app's permissive field/text helpers. Valid host request
+behavior remains the same; direct malformed handler inputs now return explicit
+field errors. The existing serving loop still converts handler failures to its
+JSON 500 reply. Routing, framing, access policy and authentication are unchanged.
+
+Ordinary/authenticated fixtures copy the new dependency and remove it alongside
+the app and routing library before their source-free native launches. A new
+source-level handler test covers null/missing/wrongly typed fields. Inspection
+also found operator lifecycle fixtures compiling the real app as a standalone
+source without its declared dependencies: the idle-stop test reproduced E3124
+before the fixture fix. These two tests now compile a copied real package graph,
+without weakening their stop/drain/expiry assertions.
+
+Validation:
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 request_readers_refuse_malformed_handler_inputs`: 1 passed (five malformed input cases).
+- `cargo test --offline --locked --test http_server_v4 routing_integration_preserves_target_only_handler_selection`: 1 passed (18 dispatch assertions).
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: 1 passed.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed after the package fixture repair.
+- `cargo clippy --offline --locked --test network_host_v4 --test http_server_v4 --test http_authenticated_server_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test network_host_v4 --test http_server_v4 --test http_authenticated_server_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/test-example-catalog.mjs`: 39 classifications passed.
+- `node scripts/check-doc-links.mjs`: 375 Markdown files / 1,906 local links passed (external URLs and fragments excluded).
+- `git diff --check`: passed.
+
+Initial socket runs were blocked by sandbox EPERM and rerun with network access.
+Initial native attempts exposed a copied library directory colliding with the
+existing executable name; renamed the fixture directory to `http-server-library`.
+External runtime policy and the authentication Python verifier/credentials remain
+required. Full frozen-source qualification, native signal/relocation/pool variants
+and other OS runs were not repeated. G14 remains partial; reusable response
+construction is next. No compiler/runtime/language changes. Local, unpushed work.
+
+Native results after correcting the fixture directory:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 27 filtered out (102.23 seconds).
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (102.60 seconds).
+
+Both ran after deleting the app, routing library and request-reader library,
+with PATH cleared; external policy/authentication fixtures stayed available.

@@ -187,8 +187,15 @@ Build/check the app with its local dependency available. Native images retain
 the checked package graph; runtime network grants remain external.
 
 Focused Linux native tests for ordinary and authenticated HTTP handling now remove
-both the copied app and routing-library source before startup and clear PATH.
+the copied app, routing library and request-reader library before startup and clear PATH.
 Runtime policy remains external. Authentication still uses an explicit external
 Python verifier and credential fixtures; this is not evidence of a bundled
 production identity provider. Native signal and relocation variants have separate
 acceptance coverage.
+
+The app now imports `stdlib/http-server` for strict method/target extraction and
+explicit JSON body decoding. Valid host-produced requests retain the same routing
+and responses. Direct malformed handler inputs return errors rather than coercing
+missing or wrongly typed fields to empty strings. The serving loop still maps
+handler errors to its existing JSON 500 reply. Host framing, authentication and
+access checks remain authoritative. See the [request-reader contract](../../stdlib/http-server/README.md).

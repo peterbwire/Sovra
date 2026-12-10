@@ -40,13 +40,29 @@ impl Fixture {
         ] {
             std::fs::write(routing.join(name), source).unwrap();
         }
+        let readers = root.join("http-server-library");
+        std::fs::create_dir(&readers).unwrap();
+        for (name, source) in [
+            (
+                "sovra.toml",
+                include_str!("../stdlib/http-server/sovra.toml"),
+            ),
+            ("main.svr", include_str!("../stdlib/http-server/main.svr")),
+            (
+                "request.svr",
+                include_str!("../stdlib/http-server/request.svr"),
+            ),
+        ] {
+            std::fs::write(readers.join(name), source).unwrap();
+        }
         let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = probe.local_addr().unwrap().port();
         drop(probe);
         std::fs::write(
             root.join("app/sovra.toml"),
             include_str!("../examples/http-loopback/app/sovra.toml")
-                .replace("../../../stdlib/http-routing", "../http-routing"),
+                .replace("../../../stdlib/http-routing", "../http-routing")
+                .replace("../../../stdlib/http-server", "../http-server-library"),
         )
         .unwrap();
         std::fs::write(
@@ -436,6 +452,7 @@ fn native_delegates_authentication_without_project_node_or_embedded_credentials(
     std::fs::remove_dir_all(f.root.join("app")).unwrap();
     // The executable must also run without its local routing dependency source.
     std::fs::remove_dir_all(f.root.join("http-routing")).unwrap();
+    std::fs::remove_dir_all(f.root.join("http-server-library")).unwrap();
     let mut server = Command::new(&exe);
     server
         .arg("--host-policy")

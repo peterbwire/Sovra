@@ -29,5 +29,5 @@ Validation: `python3 scripts/test-http-server-library.py` runs a separate local
 package consumer's five named tests, CLI execution and a native executable after
 removing both source trees and clearing PATH. See the
 [acceptance contract](../../docs/design/G14_SERVER_REQUEST_LIBRARY.md).
-Reference-server integration, response construction, headers and middleware are
-still separate work. This package does not change the current server example.
+The HTTP reference server now uses these readers for method, target and JSON
+echo handling. Response construction, headers and middleware remain separate work.

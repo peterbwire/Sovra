@@ -390,7 +390,7 @@ Master directive additions (proposed; see backlog IDs):
 - [x] Build the bounded local Sovra HTTP client package above the host API, with typed response helpers and real health-probe integration (A09).
 - [ ] Extend HTTP protocol support beyond the bounded loopback GET/HEAD fixed-length/chunked profile and qualify additional hosts (A09).
 - [x] Add the [bounded exact-routing library foundation](../stdlib/http-routing/README.md) with generic payload selection and CLI/native consumer tests. The reference server now uses the package with compatibility-preserving target dispatch; middleware remains open.
-- [x] Add experimental [pure server request readers](../stdlib/http-server/README.md) with strict field errors, explicit body decoding and a separate CLI/native consumer. Reference-server integration and response helpers remain open.
+- [x] Add experimental [pure server request readers](../stdlib/http-server/README.md) with strict field errors, explicit body decoding and a separate CLI/native consumer. The reference server now uses these readers; response helpers remain open.
 - [ ] Add outbound TCP/UDP, HTTP clients, WebSockets, reusable routing/middleware, database/configuration/background-task services and distributed-service foundations through reviewed bounded APIs (A08/A09).
 - [ ] Approve structured task/channel/synchronization/async/supervision semantics; distinguish general concurrency from the current cooperative connection pool (A08).
 - [ ] Use audited TLS/crypto implementations; qualify remote grants, credential issuance/storage/rotation/revocation and deployment rather than treating verifier delegation as a complete identity system (A09).

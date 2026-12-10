@@ -4,3 +4,6 @@ entry = "main.svr"
 
 [dependencies.routing]
 path = "../../../stdlib/http-routing"
+
+[dependencies.server]
+path = "../../../stdlib/http-server"

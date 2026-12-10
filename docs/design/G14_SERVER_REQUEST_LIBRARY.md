@@ -17,3 +17,15 @@ Acceptance before implementation (2026-12-10):
 - Keep reference-server behavior unchanged in this slice. Integration, response
   construction, headers and middleware remain separate work. No new dependency,
   host operation or language semantics.
+
+## Reference-server integration acceptance (2026-12-10)
+
+Before editing: replace only the app's request extraction and echo decoding with
+these readers. Preserve valid host-request routing, JSON echo, 404/500 handling,
+HEAD framing, external access/authentication policy and lifecycle behavior.
+Malformed direct handler inputs now return errors rather than silently coercing
+fields; the host already validates published method/target/body descriptions.
+Copy both local dependencies in server fixtures and remove both before the two
+source-free native launches. Verify direct malformed input, source routing,
+independent ordinary/authenticated CLI/native peers and operator host tests.
+No compiler, protocol, policy or language semantics changes.

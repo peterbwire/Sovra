@@ -38,13 +38,29 @@ impl Fixture {
         ] {
             std::fs::write(routing.join(name), source).unwrap();
         }
+        let readers = root.join("http-server-library");
+        std::fs::create_dir(&readers).unwrap();
+        for (name, source) in [
+            (
+                "sovra.toml",
+                include_str!("../stdlib/http-server/sovra.toml"),
+            ),
+            ("main.svr", include_str!("../stdlib/http-server/main.svr")),
+            (
+                "request.svr",
+                include_str!("../stdlib/http-server/request.svr"),
+            ),
+        ] {
+            std::fs::write(readers.join(name), source).unwrap();
+        }
         let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = probe.local_addr().unwrap().port();
         drop(probe);
         std::fs::write(
             root.join("app/sovra.toml"),
             include_str!("../examples/http-loopback/app/sovra.toml")
-                .replace("../../../stdlib/http-routing", "../http-routing"),
+                .replace("../../../stdlib/http-routing", "../http-routing")
+                .replace("../../../stdlib/http-server", "../http-server-library"),
         )
         .unwrap();
         std::fs::write(
@@ -248,6 +264,7 @@ fn native_http_handlers_run_without_project_or_node() {
     std::fs::remove_dir_all(f.root.join("app")).unwrap();
     // The executable must also run without its local routing dependency source.
     std::fs::remove_dir_all(f.root.join("http-routing")).unwrap();
+    std::fs::remove_dir_all(f.root.join("http-server-library")).unwrap();
     let mut server = Command::new(exe);
     server
         .arg("--host-policy")
@@ -1527,6 +1544,43 @@ fn test_route_compatibility() {
         }
         let missing = assert_dispatch(methods[index],"/health?x=1",404);
         match missing {
+            std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+            std::Result::Err(error) => { let failed = 1 / 0; }
+        }
+        index = index + 1;
+    }
+}
+"#);
+    std::fs::write(path, source).unwrap();
+    let output = f.cli("test").arg(f.root.join("app")).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed; 0 failed; 1 total"));
+}
+
+#[test]
+fn request_readers_refuse_malformed_handler_inputs() {
+    let f = Fixture::new();
+    let path = f.root.join("app/main.svr");
+    let mut source = std::fs::read_to_string(&path).unwrap();
+    source.push_str(r#"
+fn malformed_handler(input: String) -> std::Result<Bool,std::Error> {
+    let request = std::json_parse(input)?;
+    let outcome = handler(request);
+    match outcome {
+        std::Result::Ok(reply) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(error.code == "http_request_value"); }
+    }
+}
+fn test_handler_field_errors() {
+    let inputs: [String] = ["null", "{}", "{\"method\":\"GET\",\"target\":null}", "{\"method\":false,\"target\":\"/health\"}", "{\"method\":\"POST\",\"target\":\"/echo\",\"body\":7}"];
+    let mut index = 0;
+    while (index < std::array_len(inputs)) {
+        let result = malformed_handler(inputs[index]);
+        match result {
             std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
             std::Result::Err(error) => { let failed = 1 / 0; }
         }

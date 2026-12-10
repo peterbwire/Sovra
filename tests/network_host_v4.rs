@@ -1061,6 +1061,58 @@ fn checked_sovra_observes_supervisor_stop_without_automatic_drain() {
     }
 }
 
+fn operator_program(source: &str) -> CompiledGenericPackage {
+    let f = Fixture::new(source);
+    for (directory, files) in [
+        (
+            "http-routing",
+            [
+                (
+                    "sovra.toml",
+                    include_str!("../stdlib/http-routing/sovra.toml"),
+                ),
+                ("main.svr", include_str!("../stdlib/http-routing/main.svr")),
+                (
+                    "routes.svr",
+                    include_str!("../stdlib/http-routing/routes.svr"),
+                ),
+            ],
+        ),
+        (
+            "http-server",
+            [
+                (
+                    "sovra.toml",
+                    include_str!("../stdlib/http-server/sovra.toml"),
+                ),
+                ("main.svr", include_str!("../stdlib/http-server/main.svr")),
+                (
+                    "request.svr",
+                    include_str!("../stdlib/http-server/request.svr"),
+                ),
+            ],
+        ),
+    ] {
+        let path = f.0.join(directory);
+        std::fs::create_dir(&path).unwrap();
+        for (name, contents) in files {
+            std::fs::write(path.join(name), contents).unwrap();
+        }
+    }
+    std::fs::write(
+        f.0.join("sovra.toml"),
+        include_str!("../examples/http-loopback/app/sovra.toml")
+            .replace("../../../stdlib/http-routing", "http-routing")
+            .replace("../../../stdlib/http-server", "http-server"),
+    )
+    .unwrap();
+    compile_generic_data_package(
+        capture_package_sources(&f.0, PackageCaptureLimits::DEFAULT).unwrap(),
+        "main",
+        GenericPackageCompilationLimits::DEFAULT,
+    )
+    .unwrap()
+}
 fn operator_source(port: u16, grace: u64) -> String {
     let source =
         include_str!("../examples/http-loopback/app/main.svr").replace("47123", &port.to_string());
@@ -1075,7 +1127,7 @@ fn operator_source_stops_when_idle_without_accepting_a_connection() {
     for already_requested in [true, false] {
         let h = host();
         let stop = h.stop_handle();
-        let compiled = program(&operator_source(0, 2000));
+        let compiled = operator_program(&operator_source(0, 2000));
         if already_requested {
             stop.request_stop();
         }
@@ -1104,7 +1156,7 @@ fn operator_source_drains_accepted_http_work_or_reports_forced_expiry() {
         h.grant_port(port).unwrap();
         let stop = h.stop_handle();
         let source = operator_source(port, if finish { 2000 } else { 200 });
-        let compiled = program(&source);
+        let compiled = operator_program(&source);
         let peer = std::thread::spawn(move || {
             let deadline = std::time::Instant::now() + Duration::from_secs(3);
             let mut held = loop {
