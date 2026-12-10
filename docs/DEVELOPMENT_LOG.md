@@ -13422,3 +13422,43 @@ not pushed or merged.
 Documentation verification: `node scripts/check-doc-links.mjs` passed (373 Markdown
 files / 1,903 local links; external URLs and fragments excluded); `git diff --check`
 passed.
+
+2026-12-10 G14 pure server request readers: acceptance recorded first in
+`docs/design/G14_SERVER_REQUEST_LIBRARY.md`. Added `stdlib/http-server` with
+method/target and explicit bytes/text/JSON body readers. Selected missing/null/
+wrongly typed fields refuse with `http_request_value`; empty dispatch keys refuse.
+Raw method/target strings remain exact. Existing strict decoder errors propagate
+with their codes/messages/offsets. No HTTP syntax validation, authentication,
+whole-envelope validation, media inference or authority is implied.
+
+A separate fixture package imports the library. Five named tests cover repeated
+immutable reads, exact dispatch keys, Unicode/CRLF, binary and empty bodies,
+invalid field/container types, decoder error preservation and JSON values.
+The reusable Python harness requires all five named passes, runs the CLI and
+builds a native consumer that executes the same assertions after both copied
+source trees are removed and PATH is cleared. Qualification now includes that
+harness as a 23rd stage; no new full frozen-source run is claimed.
+
+Initial fixture checks exposed unsupported shortened imported calls and standalone
+statement blocks; corrected the fixture to established qualified calls and flat
+statements. No compiler or language semantics were changed. Reference-server
+integration and response construction remain next; existing app behavior is
+unchanged. G14 remains partial.
+
+Validation:
+
+- `target/debug/svr check --experimental-generics --experimental-data tests/fixtures/http-server-library`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-server-library`: 5 passed, 0 failed.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 375 Markdown files / 1,905 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+Full Rust/compiler suites, live HTTP regression suites, expanded frozen-source
+qualification and other operating systems were not rerun for this pure-library
+addition. No dependencies or host operations were added. Work remains local,
+unpushed and unmerged.
+
+Native consumer result: `python3 scripts/test-http-server-library.py` passed all
+five named source tests, CLI execution and native execution after app/library
+source deletion and PATH clearing, using offline workspace Rust tools. A later
+fixture indentation-only cleanup also passed the source check and all five tests.

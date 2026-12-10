@@ -1,0 +1,36 @@
+"""Exercise the server request reader through an independent source-free consumer."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPILER = ROOT / 'target/debug/svr'
+FLAGS = ['--experimental-generics', '--experimental-data']
+TESTS = ['test_exact_and_repeated_reads', 'test_binary_and_empty',
+         'test_malformed_fields', 'test_decoding_errors', 'test_json_values']
+
+with tempfile.TemporaryDirectory(prefix='svr-http-server-library-') as directory:
+    root = Path(directory)
+    app = root / 'tests/fixtures/http-server-library'
+    library = root / 'stdlib/http-server'
+    shutil.copytree(ROOT / 'tests/fixtures/http-server-library', app)
+    shutil.copytree(ROOT / 'stdlib/http-server', library)
+    source = (app / 'main.svr').read_text()
+    main = source.split('fn main() {', 1)[1]
+    for name in TESTS:
+        assert f'fn {name}()' in source and f'{name}();' in main, name
+    tested = subprocess.run([str(COMPILER), 'test', *FLAGS, str(app)],
+                            check=True, capture_output=True, text=True, timeout=30)
+    expected = [f'PASS {name}' for name in TESTS] + ['5 passed; 0 failed; 5 total']
+    assert tested.stdout.splitlines() == expected, tested.stdout
+    print(tested.stdout, end='', flush=True)
+    subprocess.run([str(COMPILER), 'run', *FLAGS, str(app)], check=True, timeout=30)
+    executable = root / 'server-reader'
+    subprocess.run([str(COMPILER), 'build', *FLAGS, '--emit', 'exe', '--output',
+                    str(executable), str(app)], check=True, timeout=600)
+    shutil.rmtree(root / 'tests')
+    shutil.rmtree(root / 'stdlib')
+    subprocess.run([str(executable)], cwd=root, env={'PATH': '/nonexistent'},
+                   check=True, timeout=30)
+print('PASS server request readers: CLI/native, app and library sources removed, PATH cleared')

@@ -324,3 +324,12 @@ CLI/native consumer (22 stages total). Positive named test evidence is required
 for the routing test stage. This foundation has focused evidence in the
 2026-12-09 development log; it was added after the historical full checkpoint.
 No new full frozen-source qualification is implied by adding stages.
+
+## Server request reader library follow-up (2026-12-10)
+
+The runner now adds `http-server-library` (23 stages total). Its independent
+consumer harness requires exactly five named passing source tests, runs the CLI,
+builds a native executable, removes app and library source, clears PATH, and runs
+all five behaviors again through the executable. This stage covers pure request
+field/decoding helpers, not live transport or server integration. Adding the stage
+does not extend the dated full qualification checkpoint to current source.

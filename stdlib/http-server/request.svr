@@ -1,0 +1,60 @@
+mod request {
+    fn field(value: std::JsonValue, key: String) -> std::JsonValue {
+        match value {
+            std::JsonValue::Object(items) => {
+                let found = std::map_get(items, key);
+                match found {
+                    std::Option::Some(item) => { return item; },
+                    std::Option::None() => { return std::JsonValue::Null(); }
+                }
+            },
+            std::JsonValue::Null() => { return std::JsonValue::Null(); },
+            std::JsonValue::Bool(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::Int(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::Float(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::String(item) => { return std::JsonValue::Null(); },
+            std::JsonValue::Array(items) => { return std::JsonValue::Null(); }
+        }
+    }
+
+    fn string_field(request: std::JsonValue, key: String) -> std::Result<String,std::Error> {
+        let value = field(request, key);
+        match value {
+            std::JsonValue::String(item) => { return std::Result::<String,std::Error>::Ok(item); },
+            std::JsonValue::Null() => {},
+            std::JsonValue::Bool(item) => {},
+            std::JsonValue::Int(item) => {},
+            std::JsonValue::Float(item) => {},
+            std::JsonValue::Array(items) => {},
+            std::JsonValue::Object(items) => {}
+        }
+        return std::Result::<String,std::Error>::Err(invalid());
+    }
+    fn invalid() -> std::Error {
+        return std::Error{code:"http_request_value",message:"invalid HTTP request field",offset:std::Option::<Int>::None()};
+    }
+    fn key(request: std::JsonValue, name: String) -> std::Result<String,std::Error> {
+        let value = string_field(request,name)?;
+        if value == "" { return std::Result::<String,std::Error>::Err(invalid()); }
+        return std::Result::<String,std::Error>::Ok(value);
+    }
+    // Exact dispatch keys, not HTTP syntax or authority validation.
+    export fn method(request: std::JsonValue) -> std::Result<String,std::Error> {
+        return key(request,"method");
+    }
+    export fn target(request: std::JsonValue) -> std::Result<String,std::Error> {
+        return key(request,"target");
+    }
+    export fn body(request: std::JsonValue) -> std::Result<std::Bytes,std::Error> {
+        let encoded = string_field(request,"body")?;
+        return std::bytes_from_base64(encoded);
+    }
+    export fn body_text(request: std::JsonValue) -> std::Result<String,std::Error> {
+        let bytes = body(request)?;
+        return std::bytes_to_utf8(bytes);
+    }
+    export fn body_json(request: std::JsonValue) -> std::Result<std::JsonValue,std::Error> {
+        let text = body_text(request)?;
+        return std::json_parse(text);
+    }
+}

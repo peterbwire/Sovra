@@ -306,6 +306,7 @@ def main():
         ('http-routing-test', [compiler, 'test', '--experimental-generics',
                                '--experimental-data', 'examples/http-routing']),
         ('http-routing-native', ['python3', 'scripts/test-http-routing.py']),
+        ('http-server-library', ['python3', 'scripts/test-http-server-library.py']),
     ]
     if args.windows_compile:
         commands.append(('windows-compile', ['cargo', '+stable', 'check', '--locked', '--all-targets', '--target', 'x86_64-pc-windows-gnu']))
