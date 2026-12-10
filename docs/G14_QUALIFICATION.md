@@ -333,3 +333,9 @@ builds a native executable, removes app and library source, clears PATH, and run
 all five behaviors again through the executable. This stage covers pure request
 field/decoding helpers, not live transport or server integration. Adding the stage
 does not extend the dated full qualification checkpoint to current source.
+
+The response-construction follow-up expands the same `http-server-library` stage
+to ten named tests (five request and five response cases), including descriptor
+shape, binary/text/JSON preservation, final-status limits and bodyless rejection.
+Stage count remains 23. The standalone consumer runs all ten tests again in its
+native entry point. This does not establish new live-server or full qualification.

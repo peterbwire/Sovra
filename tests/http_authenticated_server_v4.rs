@@ -52,6 +52,10 @@ impl Fixture {
                 "request.svr",
                 include_str!("../stdlib/http-server/request.svr"),
             ),
+            (
+                "response.svr",
+                include_str!("../stdlib/http-server/response.svr"),
+            ),
         ] {
             std::fs::write(readers.join(name), source).unwrap();
         }

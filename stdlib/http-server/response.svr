@@ -1,0 +1,29 @@
+mod response {
+    fn invalid(code: String, message: String) -> std::Error {
+        return std::Error{code:code,message:message,offset:std::Option::<Int>::None()};
+    }
+    fn descriptor(status: Int, body: std::Bytes, media: String) -> std::Result<std::JsonValue,std::Error> {
+        if status < 200 || status > 599 {
+            return std::Result::<std::JsonValue,std::Error>::Err(invalid("http_response_status","final status must be in 200..599"));
+        }
+        if ((status == 204 || status == 205 || status == 304) && std::bytes_len(body) != 0) {
+            return std::Result::<std::JsonValue,std::Error>::Err(invalid("http_response_body","status requires an empty body"));
+        }
+        let encoded = std::bytes_to_base64(body)?;
+        let media_json = std::json_stringify(std::JsonValue::String(media))?;
+        // Base64 contains no JSON string delimiters. Framing belongs to the host.
+        return std::json_parse("{\"status\":" + std::to_string(status) + ",\"headers\":[[\"Content-Type\"," + media_json + "]],\"body\":\"" + encoded + "\"}");
+    }
+    export fn bytes(status: Int, body: std::Bytes) -> std::Result<std::JsonValue,std::Error> {
+        return descriptor(status,body,"application/octet-stream");
+    }
+    export fn text(status: Int, body: String) -> std::Result<std::JsonValue,std::Error> {
+        let encoded = std::bytes_from_text(body)?;
+        return descriptor(status,encoded,"text/plain; charset=utf-8");
+    }
+    export fn json(status: Int, body: std::JsonValue) -> std::Result<std::JsonValue,std::Error> {
+        let text = std::json_stringify(body)?;
+        let encoded = std::bytes_from_text(text)?;
+        return descriptor(status,encoded,"application/json");
+    }
+}

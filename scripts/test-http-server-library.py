@@ -1,4 +1,4 @@
-"""Exercise the server request reader through an independent source-free consumer."""
+"""Exercise the server request/response library through an independent source-free consumer."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -8,7 +8,10 @@ ROOT = Path(__file__).resolve().parents[1]
 COMPILER = ROOT / 'target/debug/svr'
 FLAGS = ['--experimental-generics', '--experimental-data']
 TESTS = ['test_exact_and_repeated_reads', 'test_binary_and_empty',
-         'test_malformed_fields', 'test_decoding_errors', 'test_json_values']
+         'test_malformed_fields', 'test_decoding_errors', 'test_json_values',
+         'test_response_binary_repeated', 'test_response_text_exact',
+         'test_response_json_serialization', 'test_response_invalid_statuses',
+         'test_response_bodyless_statuses']
 
 with tempfile.TemporaryDirectory(prefix='svr-http-server-library-') as directory:
     root = Path(directory)
@@ -22,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix='svr-http-server-library-') as directory
         assert f'fn {name}()' in source and f'{name}();' in main, name
     tested = subprocess.run([str(COMPILER), 'test', *FLAGS, str(app)],
                             check=True, capture_output=True, text=True, timeout=30)
-    expected = [f'PASS {name}' for name in TESTS] + ['5 passed; 0 failed; 5 total']
+    expected = [f'PASS {name}' for name in TESTS] + [f'{len(TESTS)} passed; 0 failed; {len(TESTS)} total']
     assert tested.stdout.splitlines() == expected, tested.stdout
     print(tested.stdout, end='', flush=True)
     subprocess.run([str(COMPILER), 'run', *FLAGS, str(app)], check=True, timeout=30)
@@ -33,4 +36,4 @@ with tempfile.TemporaryDirectory(prefix='svr-http-server-library-') as directory
     shutil.rmtree(root / 'stdlib')
     subprocess.run([str(executable)], cwd=root, env={'PATH': '/nonexistent'},
                    check=True, timeout=30)
-print('PASS server request readers: CLI/native, app and library sources removed, PATH cleared')
+print('PASS server request/response library: CLI/native, app and library sources removed, PATH cleared')

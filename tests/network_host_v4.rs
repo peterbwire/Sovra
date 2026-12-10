@@ -1066,7 +1066,7 @@ fn operator_program(source: &str) -> CompiledGenericPackage {
     for (directory, files) in [
         (
             "http-routing",
-            [
+            &[
                 (
                     "sovra.toml",
                     include_str!("../stdlib/http-routing/sovra.toml"),
@@ -1076,11 +1076,11 @@ fn operator_program(source: &str) -> CompiledGenericPackage {
                     "routes.svr",
                     include_str!("../stdlib/http-routing/routes.svr"),
                 ),
-            ],
+            ][..],
         ),
         (
             "http-server",
-            [
+            &[
                 (
                     "sovra.toml",
                     include_str!("../stdlib/http-server/sovra.toml"),
@@ -1090,7 +1090,11 @@ fn operator_program(source: &str) -> CompiledGenericPackage {
                     "request.svr",
                     include_str!("../stdlib/http-server/request.svr"),
                 ),
-            ],
+                (
+                    "response.svr",
+                    include_str!("../stdlib/http-server/response.svr"),
+                ),
+            ][..],
         ),
     ] {
         let path = f.0.join(directory);

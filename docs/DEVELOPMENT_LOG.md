@@ -13509,3 +13509,44 @@ Native results after correcting the fixture directory:
 
 Both ran after deleting the app, routing library and request-reader library,
 with PATH cleared; external policy/authentication fixtures stayed available.
+
+2026-12-10 G14 pure response construction: acceptance recorded before editing in
+`docs/design/G14_SERVER_RESPONSE_LIBRARY.md`. Added the registered response module
+to `stdlib/http-server`, exposing bytes/text/JSON constructors with fixed media
+types and status/headers/Base64-body descriptors. No host call or network authority
+is introduced. Final statuses outside 200..599 refuse; 204/205/304 reject nonempty
+bodies without discarding data. The host still independently validates responses
+and owns framing, HEAD handling, limits and I/O. Server response integration is
+not included in this slice.
+
+The separate consumer now has ten named tests: five existing request tests plus
+exact binary/text/JSON descriptors, repeated immutable construction, invalid
+statuses and bodyless acceptance/refusal. The native entry point calls all ten.
+Copied server/operator fixtures now include the newly registered module. The
+qualification harness checks the complete ten-name result and count; its stage
+count remains 23. Initial fixture syntax used an unsupported unary negative
+literal; changed it to established subtraction syntax, without compiler changes.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-server-library`: 10 passed, 0 failed.
+- `cargo test --offline --locked --test http_server_v4 routing_integration_preserves_target_only_handler_selection`: 1 passed.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test network_host_v4 --test http_server_v4 --test http_authenticated_server_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test network_host_v4 --test http_server_v4 --test http_authenticated_server_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 376 Markdown files / 1,907 local links passed; external URLs and heading fragments excluded.
+- `git diff --check`: passed.
+
+Socket tests used sandbox network access; compiler/native tools use the offline
+workspace Rust installation. No new dependency, compiler/runtime, language or
+reference-server response behavior changes. Full frozen-source qualification,
+live native server suites and other OS runs were not repeated. G14 remains
+partial; response integration is next. Local, unpushed and unmerged work.
+
+`python3 scripts/test-http-server-library.py` passed: ten named source tests,
+CLI execution and all ten behaviors in native execution after deleting app and
+library source and clearing PATH. A subsequent edit corrected only the harness's
+final success-message spelling.

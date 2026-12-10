@@ -1,4 +1,5 @@
 use server::request;
+use server::response;
 fn require(value: Bool) { if value == false { let failure = 1 / 0; } }
 fn checked(value: std::Result<Bool,std::Error>) {
     match value {
@@ -122,4 +123,64 @@ fn json_values() -> std::Result<Bool,std::Error> {
     return std::Result::<Bool,std::Error>::Ok(true);
 }
 fn test_json_values() { checked(json_values()); }
-fn main() { test_exact_and_repeated_reads(); test_binary_and_empty(); test_malformed_fields(); test_decoding_errors(); test_json_values(); }
+fn response_matches(value: std::JsonValue, expected: String) -> std::Result<Bool,std::Error> {
+    let actual = std::json_stringify(value)?;
+    return std::Result::<Bool,std::Error>::Ok(actual == expected);
+}
+fn response_bytes() -> std::Result<Bool,std::Error> {
+    let body = std::bytes_from_base64("AP8=")?;
+    let reply = server::response::bytes(200,body)?;
+    let again = server::response::bytes(200,body)?;
+    require(std::json_stringify(reply)? == std::json_stringify(again)?);
+    require(std::bytes_to_hex(body)? == "00ff");
+    return response_matches(reply,"{\"status\":200,\"headers\":[[\"Content-Type\",\"application/octet-stream\"]],\"body\":\"AP8=\"}");
+}
+fn test_response_binary_repeated() { checked(response_bytes()); }
+fn response_text() -> std::Result<Bool,std::Error> {
+    let reply = server::response::text(599,"λ\r\n\"\\")?;
+    return response_matches(reply,"{\"status\":599,\"headers\":[[\"Content-Type\",\"text/plain; charset=utf-8\"]],\"body\":\"zrsNCiJc\"}");
+}
+fn test_response_text_exact() { checked(response_text()); }
+fn response_json() -> std::Result<Bool,std::Error> {
+    let input = std::json_parse("{\"ok\":true}")?;
+    let before = std::json_stringify(input)?;
+    let reply = server::response::json(201,input)?;
+    require(before == std::json_stringify(input)?);
+    require(response_matches(reply,"{\"status\":201,\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":\"eyJvayI6dHJ1ZX0=\"}")?);
+    let scalar = server::response::json(200,std::JsonValue::Null())?;
+    return response_matches(scalar,"{\"status\":200,\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":\"bnVsbA==\"}");
+}
+fn test_response_json_serialization() { checked(response_json()); }
+fn response_statuses() -> std::Result<Bool,std::Error> {
+    let body = std::bytes_from_text("")?;
+    let statuses: [Int] = [0 - 1,0,100,199,600];
+    let mut index = 0;
+    while (index < std::array_len(statuses)) {
+        require(refused::<std::JsonValue>(server::response::bytes(statuses[index],body),"http_response_status"));
+        require(refused::<std::JsonValue>(server::response::text(statuses[index],""),"http_response_status"));
+        require(refused::<std::JsonValue>(server::response::json(statuses[index],std::JsonValue::Null()),"http_response_status"));
+        index = index + 1;
+    }
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn test_response_invalid_statuses() { checked(response_statuses()); }
+fn response_bodyless() -> std::Result<Bool,std::Error> {
+    let empty = std::bytes_from_text("")?;
+    let nonempty = std::bytes_from_base64("AA==")?;
+    let statuses: [Int] = [204,205,304];
+    let mut index = 0;
+    while (index < std::array_len(statuses)) {
+        let status = statuses[index];
+        let bytes = server::response::bytes(status,empty)?;
+        let text = server::response::text(status,"")?;
+        require(response_matches(bytes,"{\"status\":" + std::to_string(status) + ",\"headers\":[[\"Content-Type\",\"application/octet-stream\"]],\"body\":\"\"}")?);
+        require(response_matches(text,"{\"status\":" + std::to_string(status) + ",\"headers\":[[\"Content-Type\",\"text/plain; charset=utf-8\"]],\"body\":\"\"}")?);
+        require(refused::<std::JsonValue>(server::response::bytes(status,nonempty),"http_response_body"));
+        require(refused::<std::JsonValue>(server::response::text(status,"x"),"http_response_body"));
+        require(refused::<std::JsonValue>(server::response::json(status,std::JsonValue::Null()),"http_response_body"));
+        index = index + 1;
+    }
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn test_response_bodyless_statuses() { checked(response_bodyless()); }
+fn main() { test_response_binary_repeated(); test_response_text_exact(); test_response_json_serialization(); test_response_invalid_statuses(); test_response_bodyless_statuses(); test_exact_and_repeated_reads(); test_binary_and_empty(); test_malformed_fields(); test_decoding_errors(); test_json_values(); }
