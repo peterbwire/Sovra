@@ -381,3 +381,8 @@ to fifteen named tests for received-header lookup and its 64-entry ceiling. The
 same source-free native harness executes all fifteen. Stage count remains 24.
 This later addition has focused evidence only; the dated full result does not
 cover it.
+
+The later Content-Type gate expands the middleware consumer to ten named tests,
+including exact-value policy, duplicates, error propagation and short-circuiting.
+Its focused CLI/native evidence does not extend the `5ef4cf2` full checkpoint;
+the runner still has 24 stages.

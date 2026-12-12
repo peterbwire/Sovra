@@ -94,4 +94,93 @@ fn sequencing() -> std::Result<Bool,std::Error> {
     return std::Result::<Bool,std::Error>::Ok(std::json_stringify(response)? == "{\"status\":200,\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":\"e30=\"}");
 }
 fn test_explicit_short_circuit() { checked(sequencing()); }
-fn main() { test_byte_boundaries(); test_repeated_refusal_descriptor(); test_invalid_limits_and_fields(); test_codec_errors(); test_explicit_short_circuit(); }
+fn type_request(headers: String, body: String) -> std::Result<std::JsonValue,std::Error> {
+    return std::json_parse("{\"headers\":" + headers + ",\"body\":\"" + body + "\"}");
+}
+fn type_decision(headers: String, expected_status: Int) -> std::Result<Bool,std::Error> {
+    let request = type_request(headers,"ew==")?;
+    let before = std::json_stringify(request)?;
+    let outcome = http::middleware::require_content_type_exact(request,"application/json")?;
+    let again = http::middleware::require_content_type_exact(request,"application/json")?;
+    require(std::to_string(outcome) == std::to_string(again) && before == std::json_stringify(request)?);
+    match outcome {
+        std::Option::None() => { return std::Result::<Bool,std::Error>::Ok(expected_status == 0); },
+        std::Option::Some(response) => {
+            let message = "{\"error\":\"unsupported_media_type\"}";
+            let mut body = message;
+            if expected_status == 400 { body = "{\"error\":\"ambiguous_content_type\"}"; }
+            let expected = server::response::json(expected_status,std::json_parse(body)?)?;
+            return std::Result::<Bool,std::Error>::Ok(std::json_stringify(response)? == std::json_stringify(expected)?);
+        }
+    }
+}
+fn test_type_exact_and_missing() {
+    checked(type_decision("[{\"name\":\"cOnTeNt-TyPe\",\"value\":\"YXBwbGljYXRpb24vanNvbg==\"}]",0));
+    checked(type_decision("[]",415));
+    checked(type_decision("[{\"name\":\"Other\",\"value\":\"\"}]",415));
+}
+fn test_type_value_distinctions() {
+    checked(type_decision("[{\"name\": \"Content-Type\", \"value\": \"\"}]",415));
+    checked(type_decision("[{\"name\": \"Content-Type\", \"value\": \"/w==\"}]",415));
+    checked(type_decision("[{\"name\": \"Content-Type\", \"value\": \"QXBwbGljYXRpb24vSlNPTg==\"}]",415));
+    checked(type_decision("[{\"name\": \"Content-Type\", \"value\": \"YXBwbGljYXRpb24vanNvbjsgY2hhcnNldD11dGYtOA==\"}]",415));
+    checked(type_decision("[{\"name\": \"Content-Type\", \"value\": \"IGFwcGxpY2F0aW9uL2pzb24=\"}]",415));
+    checked(type_decision("[{\"name\": \"Content-Type\", \"value\": \"dGV4dC9wbGFpbg==\"}]",415));
+}
+fn test_type_duplicate_refusal() {
+    checked(type_decision("[{\"name\": \"Content-Type\", \"value\": \"YXBwbGljYXRpb24vanNvbg==\"}, {\"name\": \"content-type\", \"value\": \"YXBwbGljYXRpb24vanNvbg==\"}]",400));
+    checked(type_decision("[{\"name\": \"Content-Type\", \"value\": \"YXBwbGljYXRpb24vanNvbg==\"}, {\"name\": \"content-type\", \"value\": \"dGV4dC9wbGFpbg==\"}]",400));
+}
+fn type_error(input: String, expected: String, code: String) -> std::Result<Bool,std::Error> {
+    let request = std::json_parse(input)?;
+    let outcome = http::middleware::require_content_type_exact(request,expected);
+    match outcome {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(error.code == code); }
+    }
+}
+fn type_late_codec() -> std::Result<Bool,std::Error> {
+    let input = type_request("[{\"name\":\"Content-Type\",\"value\":\"YXBwbGljYXRpb24vanNvbg==\"},{\"name\":\"Other\",\"value\":\"!!!!\"}]","")?;
+    let outcome = http::middleware::require_content_type_exact(input,"application/json");
+    let expected = std::bytes_from_base64("!!!!");
+    match outcome {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(actual) => {
+            match expected {
+                std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+                std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(std::to_string(actual) == std::to_string(error)); }
+            }
+        }
+    }
+}
+fn test_type_errors() {
+    checked(type_late_codec());
+    checked(type_error("{}","","http_middleware_type"));
+    checked(type_error("{}","application/json","http_request_value"));
+    checked(type_error("{\"headers\":[{\"name\":\"Content-Type\",\"value\":\"YXBwbGljYXRpb24vanNvbg==\"},{\"name\":\"bad name\",\"value\":\"\"}]}","application/json","http_request_value"));
+}
+fn type_pipeline(request: std::JsonValue) -> std::Result<std::JsonValue,std::Error> {
+    let decision = http::middleware::require_content_type_exact(request,"application/json")?;
+    match decision {
+        std::Option::Some(response) => { return std::Result::<std::JsonValue,std::Error>::Ok(response); },
+        std::Option::None() => {}
+    }
+    return server::response::json(200,server::request::body_json(request)?);
+}
+fn type_sequencing() -> std::Result<Bool,std::Error> {
+    let missing = type_request("[]","ew==")?;
+    let response = type_pipeline(missing)?;
+    let expected = server::response::json(415,std::json_parse("{\"error\":\"unsupported_media_type\"}")?)?;
+    require(std::json_stringify(response)? == std::json_stringify(expected)?);
+    let headers = "[{\"name\":\"Content-Type\",\"value\":\"YXBwbGljYXRpb24vanNvbg==\"}]";
+    let malformed = type_pipeline(type_request(headers,"ew==")?);
+    match malformed {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => {}
+    }
+    let valid = type_pipeline(type_request(headers,"e30=")?)?;
+    let good = server::response::json(200,std::json_parse("{}")?)?;
+    return std::Result::<Bool,std::Error>::Ok(std::json_stringify(valid)? == std::json_stringify(good)?);
+}
+fn test_type_short_circuit() { checked(type_sequencing()); }
+fn main() { test_type_exact_and_missing(); test_type_value_distinctions(); test_type_duplicate_refusal(); test_type_errors(); test_type_short_circuit(); test_byte_boundaries(); test_repeated_refusal_descriptor(); test_invalid_limits_and_fields(); test_codec_errors(); test_explicit_short_circuit(); }

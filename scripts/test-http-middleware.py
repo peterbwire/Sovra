@@ -9,7 +9,9 @@ COMPILER = ROOT / 'target/debug/svr'
 FLAGS = ['--experimental-generics', '--experimental-data']
 TESTS = ['test_byte_boundaries', 'test_repeated_refusal_descriptor',
          'test_invalid_limits_and_fields', 'test_codec_errors',
-         'test_explicit_short_circuit']
+         'test_explicit_short_circuit', 'test_type_exact_and_missing',
+         'test_type_value_distinctions', 'test_type_duplicate_refusal',
+         'test_type_errors', 'test_type_short_circuit']
 
 with tempfile.TemporaryDirectory(prefix='svr-http-middleware-') as directory:
     root = Path(directory)

@@ -13743,3 +13743,42 @@ contract. Work remains local, unpushed and unmerged.
 `python3 scripts/test-http-server-library.py`: passed all fifteen named source
 tests, CLI execution and native execution after deleting app/library sources and
 clearing PATH. Native compilation used offline workspace Rust tools.
+
+2026-12-12 G14 exact Content-Type middleware: recorded acceptance first in
+`docs/design/G14_CONTENT_TYPE_GATE.md`. Added `require_content_type_exact` using
+the request header lookup. One byte-exact value continues, missing/mismatched
+values return JSON 415, and duplicate values return JSON 400 even when identical.
+Empty expected configuration returns `http_middleware_type`; malformed metadata
+and codec errors propagate before any decision. Inputs remain unchanged.
+
+This is opt-in application policy, not media-type parsing: header-name case is
+ignored but value case/parameters/whitespace are exact. Documented that valid
+alternative media-type spellings may be refused. The helper performs no host
+call, body parsing, sniffing, authentication or pre-body admission. The reference
+server does not enable it, preserving clients that omit Content-Type. General
+media-type matching and explicit route integration remain separate tasks.
+
+Five new source tests extend the consumer to ten, covering exact/repeated reads,
+missing/empty/binary/mismatched values, casing/parameters, duplicates, invalid
+configuration, malformed/late headers, complete codec-error propagation and
+short-circuit sequencing. Rejected media avoids JSON handler parsing; matching
+media with malformed JSON still fails in the handler; matching valid JSON succeeds.
+The existing native harness requires all ten named passes and executes all ten
+through the CLI/native entry point.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-middleware`: 10 passed, 0 failed; the harness subsequently reran all ten with the added late-codec assertion.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 380 Markdown files / 1,916 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/language/authority changes or new external dependencies.
+Rust suites, live server regressions, full qualification and other OS runs were
+not repeated for this pure helper. The 24-stage `5ef4cf2` qualification remains
+valid for its original snapshot only. G14 remains partial; next is an explicit
+opt-in route consumer with independent HTTP acceptance. Local, unpushed work.
+
+`python3 scripts/test-http-middleware.py`: passed all ten named source tests,
+CLI execution and native execution after deleting app and both dependency source
+trees and clearing PATH. Native compilation used offline workspace Rust tools.

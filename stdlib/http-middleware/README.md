@@ -32,9 +32,31 @@ authentication, framing checks or rate admission. Configuring a larger limit
 cannot expand host/VM authority or budgets. No callbacks, implicit pipeline,
 streaming, arbitrary headers or new language semantics are provided.
 
-Run `python3 scripts/test-http-middleware.py` for five named tests, CLI execution
+Run `python3 scripts/test-http-middleware.py` for ten named tests, CLI execution
 and native execution after deleting copied app/library sources and clearing PATH.
 See the [design and acceptance](../../docs/design/G14_MIDDLEWARE.md).
 The HTTP reference server uses this gate with an explicit 1,024-byte application
 limit after host receive and before handler dispatch. General callback composition
 and streaming remain outside this foundation.
+
+## Exact Content-Type gate
+
+`http::middleware::require_content_type_exact(request, expected)` returns the same
+`Result<Option<JsonValue>,Error>` decision shape. `expected` must be nonempty
+(`http_middleware_type` otherwise). One Content-Type value matching its UTF-8 bytes
+returns None. No value or a mismatch returns a JSON 415 descriptor with
+`unsupported_media_type`. Multiple values, even identical ones, return JSON 400
+with `ambiguous_content_type`. Malformed header metadata/codec errors propagate;
+the complete header list is validated before any decision. Inputs stay unchanged.
+
+This is **byte-exact application policy**, not a MIME parser: header names are
+case-insensitive, but value case, whitespace and parameters are not normalized.
+For example, expecting `application/json` refuses `Application/JSON` and
+`application/json; charset=utf-8`, even though these may be valid media types.
+Applications requiring semantic media-type matching need a separately specified
+parser. No sniffing, body parsing, authentication or pre-body admission occurs.
+
+The live reference server has not enabled this gate. Existing clients without
+Content-Type remain compatible. Any integration must choose an explicit route
+policy and ordering with other middleware. See the
+[acceptance contract](../../docs/design/G14_CONTENT_TYPE_GATE.md).

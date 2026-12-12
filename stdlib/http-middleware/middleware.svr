@@ -14,4 +14,26 @@ mod middleware {
         }
         return std::Result::<std::Option<std::JsonValue>,std::Error>::Ok(std::Option::<std::JsonValue>::None());
     }
+    fn refusal(status: Int, message: String) -> std::Result<std::Option<std::JsonValue>,std::Error> {
+        let payload = std::json_parse(message)?;
+        let response = server::response::json(status,payload)?;
+        return std::Result::<std::Option<std::JsonValue>,std::Error>::Ok(std::Option::<std::JsonValue>::Some(response));
+    }
+    // Exact application policy, not MIME parsing or pre-body admission.
+    export fn require_content_type_exact(request: std::JsonValue, expected: String) -> std::Result<std::Option<std::JsonValue>,std::Error> {
+        if expected == "" {
+            return std::Result::<std::Option<std::JsonValue>,std::Error>::Err(std::Error{code:"http_middleware_type",message:"nonempty expected Content-Type required",offset:std::Option::<Int>::None()});
+        }
+        let values = server::request::header_values(request,"Content-Type")?;
+        if std::array_len(values) > 1 {
+            return refusal(400,"{\"error\":\"ambiguous_content_type\"}");
+        }
+        if std::array_len(values) == 1 {
+            let desired = std::bytes_from_text(expected)?;
+            if (values[0] == desired) {
+                return std::Result::<std::Option<std::JsonValue>,std::Error>::Ok(std::Option::<std::JsonValue>::None());
+            }
+        }
+        return refusal(415,"{\"error\":\"unsupported_media_type\"}");
+    }
 }
