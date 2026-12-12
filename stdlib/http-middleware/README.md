@@ -77,6 +77,7 @@ this profile. RFC 8259 defines no JSON charset parameter: accepting UTF-8 here
 is compatibility policy, not negotiation or transcoding. Body parsing remains
 separate, as do host admission and authentication.
 
-The byte-exact gate and existing `/json` route remain unchanged. Applications
-must opt into this profile explicitly. See the
+The byte-exact gate and existing `/json` route remain unchanged. The separate
+`/json-media` reference route opts into this profile explicitly, after its body
+limit; other applications must opt in as well. See the
 [design and standards references](../../docs/design/G14_JSON_MEDIA_GATE.md).

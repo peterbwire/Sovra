@@ -33,6 +33,7 @@
       "/health",
       "/echo",
       "/json",
+      "/json-media",
       "/missing",
       "/failure"
     ]

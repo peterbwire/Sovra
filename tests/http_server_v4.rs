@@ -90,7 +90,7 @@ impl Fixture {
             root.join("app/main.svr"),
             include_str!("../examples/http-loopback/app/main.svr")
                 .replace("47123", &port.to_string())
-                .replace("serve(13)", "serve(26)"),
+                .replace("serve(13)", "serve(36)"),
         )
         .unwrap();
         std::fs::write(
@@ -147,6 +147,18 @@ for fields,payload,status,expected in [
  ([('Content-Type','application/json')],b'{',500,{'error':'handler'}),
  ([],b'{'*1025,413,{'error':'payload_too_large'})]:
  cases.append(('POST','/json',{'media':fields,'payload':payload},status,expected))
+for fields,payload,status,expected in [
+ ([('Content-Type','Application/JSON')],b'{}',200,{}),
+ ([('Content-Type','application/json ; Charset="UTF-8"')],b'{"media":true}',200,{'media':True}),
+ ([('Content-Type','application/json;charset=latin1')],b'{',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','application/json;charset=utf-8;charset=utf-8')],b'{}',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','application/json'),('content-type','Application/JSON')],b'{}',400,{'error':'ambiguous_content_type'}),
+ ([],b'{',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','Application/JSON')],b'{',500,{'error':'handler'}),
+ ([],b'{'*1025,413,{'error':'payload_too_large'}),
+ ([('Content-Type','application/json'+' '*226+';charset=utf-8')],b'{}',200,{}),
+ ([('Content-Type','application/json'+' '*227+';charset=utf-8')],b'{}',415,{'error':'unsupported_media_type'})]:
+ cases.append(('POST','/json-media',{'media':fields,'payload':payload},status,expected))
 slow=None
 for index,(method,target,body,status,expected) in enumerate(cases):
  if index in (0,1):

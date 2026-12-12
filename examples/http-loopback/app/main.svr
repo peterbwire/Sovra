@@ -11,6 +11,7 @@ fn route_id(method: String, target: String) -> std::Result<Int,std::Error> {
         routing::routes::Route::<Int>{method: method, target: "/health", value: 1},
         routing::routes::Route::<Int>{method: method, target: "/echo", value: 2},
         routing::routes::Route::<Int>{method: method, target: "/json", value: 2},
+        routing::routes::Route::<Int>{method: method, target: "/json-media", value: 2},
         routing::routes::Route::<Int>{method: method, target: "/failure", value: 3}
     ];
     let selected = routing::routes::select::<Int>(table,method,target)?;
@@ -76,6 +77,13 @@ fn application_response(request: std::JsonValue) -> std::Result<std::JsonValue,s
     let target = server::request::target(request)?;
     if target == "/json" {
         let media = middleware::middleware::require_content_type_exact(request,"application/json")?;
+        match media {
+            std::Option::Some(response) => { return std::Result::<std::JsonValue,std::Error>::Ok(response); },
+            std::Option::None() => {}
+        }
+    }
+    if target == "/json-media" {
+        let media = middleware::middleware::require_json_content_type(request)?;
         match media {
             std::Option::Some(response) => { return std::Result::<std::JsonValue,std::Error>::Ok(response); },
             std::Option::None() => {}

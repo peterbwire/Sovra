@@ -27,3 +27,14 @@ perform no host call/body parsing/authentication. Test accepted casing/OWS/token
 quote variants, malformed/trailing/parameter confusion, 256/257 boundaries,
 duplicates/codec errors, immutable inputs and explicit handler short-circuiting.
 Run independent CLI/native consumers after source removal. No language/host changes.
+
+## Explicit route adoption acceptance (2026-12-12)
+
+Before editing: add `/json-media` as a separate echo alias using the restricted
+JSON media gate after the existing body-size gate. Preserve `/json` byte-exact
+policy and legacy `/echo`. Add only the new exact target to external example
+policy; no embedded grants. Independent CLI/native peers must cover value-case
+and quoted-charset acceptance, missing/duplicate/unsupported media, duplicate
+parameters, exact 256/257-byte values, malformed JSON and 413 precedence. Retain
+legacy route/authentication/lifecycle tests and source-free native startup.
+This is demonstration of an existing opt-in profile, not full MIME conformance.

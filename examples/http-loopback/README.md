@@ -232,3 +232,18 @@ media values: `Application/JSON` and `application/json; charset=utf-8` are refus
 This is not general media-type parsing. `/echo` remains compatible with omitted
 Content-Type. The external example policy includes `/json`; compiled applications
 still require their runtime grants. No authentication or pre-body defense is added.
+
+### JSON media profile route
+
+`/json-media` opts into the restricted JSON media gate while sharing the echo
+handler. It accepts case-insensitive `application/json` and an optional UTF-8
+charset token or unescaped quoted value, subject to the documented 256-byte
+media-value limit. It does not implement general MIME parsing or transcoding.
+Order remains host admission/authentication/receive, body-size gate, media gate,
+then handler. Duplicate headers return 400; missing/unsupported media returns 415;
+matching malformed JSON returns 500; oversized bodies take precedence with 413.
+
+The external target allowlist explicitly includes `/json-media`. `/json` retains
+its byte-exact policy and `/echo` remains compatible with omitted Content-Type.
+Independent CLI/native peer tests retain all previous route cases and add ten
+media-profile cases, including full 256/257-byte values with internal whitespace.
