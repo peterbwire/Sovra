@@ -90,7 +90,7 @@ impl Fixture {
             root.join("app/main.svr"),
             include_str!("../examples/http-loopback/app/main.svr")
                 .replace("47123", &port.to_string())
-                .replace("serve(13)", "serve(18)"),
+                .replace("serve(13)", "serve(26)"),
         )
         .unwrap();
         std::fs::write(
@@ -137,6 +137,16 @@ import http.client,json,sys,time,socket
 port=int(sys.argv[1]);deadline=time.monotonic()+8
 cases=[('GET','/health',None,200,{'ok':True}),('HEAD','/health',None,200,None),('POST','/echo','{"n":7,"message":"λ😀"}'.encode('utf-8'),200,{'n':7,'message':'λ😀'}),('POST','/echo',[b'{"chunked":"', 'λ😀'.encode('utf-8')[:1], 'λ😀'.encode('utf-8')[1:], b'"}'],200,{'chunked':'λ😀'}),('POST','/echo',{'trailers':'{"trailers":"λ😀"}'.encode('utf-8')},200,{'trailers':'λ😀'}),('POST','/echo',{'expect':'100-continue','payload':b'{"continue":true}'},200,{'continue':True}),('POST','/echo',{'expect':'unrecognized','payload':b'{"never":true}'},417,None),('POST','/echo',{'access':'origin','payload':b'{"never":true}'},403,None),('POST','/echo',{'access':'host','payload':b'{"never":true}'},403,None),('DELETE','/health',{'access':'method','payload':b'{"never":true}'},403,None),('POST','/health?x=1',{'access':'target','payload':b'{"never":true}'},403,None),('GET','/missing',None,404,{'error':'not_found'}),('GET','/failure',None,500,{'error':'handler'})]
 cases += [('POST','/echo',('"' + 'λ'*511 + '"').encode('utf-8'),200,'λ'*511),('POST','/echo',b'{'*1025,413,{'error':'payload_too_large'}),('POST','/echo',b'{',500,{'error':'handler'})]
+for fields,payload,status,expected in [
+ ([('cOnTeNt-TyPe','application/json')],b'{"strict":true}',200,{'strict':True}),
+ ([],b'{',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','text/plain')],b'{',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','application/json'),('content-type','application/json')],b'{}',400,{'error':'ambiguous_content_type'}),
+ ([('Content-Type','Application/JSON')],b'{}',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','application/json; charset=utf-8')],b'{}',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','application/json')],b'{',500,{'error':'handler'}),
+ ([],b'{'*1025,413,{'error':'payload_too_large'})]:
+ cases.append(('POST','/json',{'media':fields,'payload':payload},status,expected))
 slow=None
 for index,(method,target,body,status,expected) in enumerate(cases):
  if index in (0,1):
@@ -157,6 +167,11 @@ for index,(method,target,body,status,expected) in enumerate(cases):
     connection.putheader('Content-Length',str(len(body['payload'])))
     connection.putheader('Expect','100-continue')
     connection.endheaders()
+   elif isinstance(body,dict) and 'media' in body:
+    connection.putrequest(method,target)
+    connection.putheader('Content-Length',str(len(body['payload'])))
+    for name,value in body['media']:connection.putheader(name,value)
+    connection.endheaders(body['payload'])
    elif isinstance(body,dict) and 'expect' in body:
     payload=body['payload']
     connection.putrequest(method,target)

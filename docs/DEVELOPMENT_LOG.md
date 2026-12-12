@@ -13782,3 +13782,45 @@ opt-in route consumer with independent HTTP acceptance. Local, unpushed work.
 `python3 scripts/test-http-middleware.py`: passed all ten named source tests,
 CLI execution and native execution after deleting app and both dependency source
 trees and clearing PATH. Native compilation used offline workspace Rust tools.
+
+2026-12-12 G14 explicit Content-Type route integration: acceptance recorded before
+editing in `docs/design/G14_CONTENT_TYPE_GATE.md`. Added exact `/json` as an echo
+route with the media gate, after the existing 1,024-byte application body gate and
+host receive/authentication. The external example target allowlist now explicitly
+includes `/json`; no grants are embedded. `/echo` retains omitted-Content-Type
+compatibility. This is exact application policy, not semantic MIME parsing.
+
+The independent ordinary-server peer now covers eight new cases: mixed-case
+header-name success, missing/mismatched media, identical duplicate headers,
+value-case/parameter distinctions, matching malformed JSON and oversized missing-
+media payloads. It verifies JSON status/body/framing; 413 precedes media refusal,
+415/400 precede handler parsing, and matching malformed JSON yields the existing
+500. The test fixture handles eight more connections; the app's demo count is
+unchanged. Existing legacy routes/authentication/lifecycle assertions remain.
+
+Validation (offline workspace Rust; socket tests granted network access):
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: 1 passed, including eight new independent cases.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/check-doc-links.mjs`: 380 Markdown files / 1,916 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/language changes, new dependencies or implicit authority.
+Full qualification, native signal/relocation/pool variants and other OS runs were
+not repeated. External policy and Python authentication verifier/credentials
+remain required. G14 remains partial; semantic media-type matching and broader
+A09 capabilities remain open. The previous full checkpoint covers `5ef4cf2`, not
+these later edits. Local work, unpushed and unmerged.
+
+Native results:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 28 filtered out (78.49 seconds), including all eight new `/json` peer cases.
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (79.14 seconds).
+
+Both remove app/routing/server-helper/middleware sources and clear PATH before
+startup; external runtime policy and authentication fixtures stay available.

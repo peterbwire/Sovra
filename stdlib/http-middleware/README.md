@@ -56,7 +56,7 @@ For example, expecting `application/json` refuses `Application/JSON` and
 Applications requiring semantic media-type matching need a separately specified
 parser. No sniffing, body parsing, authentication or pre-body admission occurs.
 
-The live reference server has not enabled this gate. Existing clients without
-Content-Type remain compatible. Any integration must choose an explicit route
-policy and ordering with other middleware. See the
+The reference server enables this gate only on exact `/json`, after the body-size
+gate. Existing `/echo` clients without Content-Type remain compatible. The example
+external policy explicitly admits `/json`; no grants are embedded. See the
 [acceptance contract](../../docs/design/G14_CONTENT_TYPE_GATE.md).

@@ -217,3 +217,18 @@ handler-error response. Host framing/access/authentication and transport limits
 still run first. This post-receive gate does not prevent upload allocation.
 The independent CLI/native peer cases cover an exact-limit Unicode JSON body,
 an oversized malformed JSON body and a small malformed JSON body.
+
+### Strict JSON route
+
+`/json` shares the echo handler but opts into an exact `application/json`
+Content-Type policy. The host validates/adjudicates the request first, then the
+1,024-byte body gate runs, then the Content-Type gate, then JSON parsing.
+Missing/mismatched media returns JSON 415; duplicate Content-Type values return
+JSON 400 even when identical. An oversized request returns 413 before the media
+check; matching media with malformed JSON retains handler-error 500.
+
+Header names are case-insensitive, but this example deliberately uses byte-exact
+media values: `Application/JSON` and `application/json; charset=utf-8` are refused.
+This is not general media-type parsing. `/echo` remains compatible with omitted
+Content-Type. The external example policy includes `/json`; compiled applications
+still require their runtime grants. No authentication or pre-body defense is added.
