@@ -39,3 +39,15 @@ Keep the live reference server unchanged until a separate integration contract.
    First-class callable semantics require separate governance approval.
 4. Keep production authentication, TLS, rate admission and transport defenses in
    their reviewed host boundaries. Middleware does not complete G14.
+
+## Reference-server integration acceptance (2026-12-12)
+
+Before editing: apply an explicit 1,024-byte decoded-body application limit after
+host receive/authentication and before any handler. At or below the limit retain
+existing routing/error behavior; above it return the middleware's JSON 413 without
+parsing the handler payload. Host limits and policies remain unchanged; this does
+not protect upload allocation. Test exact-limit Unicode JSON, oversized malformed
+JSON (413), and small malformed JSON (existing 500) through independent CLI/native
+peers. Preserve authentication and operator lifecycle tests. Copy the transitive
+middleware dependency in fixtures and delete it before source-free native startup.
+No compiler, host, language or authority changes.

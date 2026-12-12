@@ -187,7 +187,7 @@ Build/check the app with its local dependency available. Native images retain
 the checked package graph; runtime network grants remain external.
 
 Focused Linux native tests for ordinary and authenticated HTTP handling now remove
-the copied app, routing library and request-reader library before startup and clear PATH.
+the copied app, routing, server-helper and middleware libraries before startup and clear PATH.
 Runtime policy remains external. Authentication still uses an explicit external
 Python verifier and credential fixtures; this is not evidence of a bundled
 production identity provider. Native signal and relocation variants have separate
@@ -207,3 +207,13 @@ The host still validates handles, owns framing and drives output. Valid route,
 HEAD, JSON Content-Type and handler-error responses retain their existing behavior.
 Malformed direct reply payloads refuse before sending; this helper does not
 provide arbitrary pre-serialized response bodies or new network authority.
+
+The example now applies `middleware::middleware::limit_body(request, 1024)` after
+host receive/authentication and before route handlers. This is an explicit demo
+application policy: decoded bodies up to 1,024 bytes continue; larger bodies
+return JSON 413 (`payload_too_large`) without handler parsing. The limit applies
+to all admitted requests. Small invalid JSON on `/echo` retains the existing 500
+handler-error response. Host framing/access/authentication and transport limits
+still run first. This post-receive gate does not prevent upload allocation.
+The independent CLI/native peer cases cover an exact-limit Unicode JSON body,
+an oversized malformed JSON body and a small malformed JSON body.

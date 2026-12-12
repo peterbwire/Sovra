@@ -1,6 +1,7 @@
 use routing::routes;
 use server::request;
 use server::response;
+use middleware::middleware;
 // Bounded configurable round robin; one HTTP request per accepted connection.
 struct Reply<T> { status: Int, body: T }
 struct Slot<T> { handle: T, phase: Int }
@@ -39,6 +40,9 @@ fn call(input: String) -> std::Result<std::JsonValue, std::Error> {
 fn response_command(handle: String, reply: Reply<String>) -> std::Result<std::JsonValue, std::Error> {
     let payload = std::json_parse(reply.body)?;
     let descriptor = server::response::json(reply.status, payload)?;
+    return descriptor_command(handle,descriptor);
+}
+fn descriptor_command(handle: String, descriptor: std::JsonValue) -> std::Result<std::JsonValue, std::Error> {
     let token = std::json_parse(handle)?;
     match descriptor {
         std::JsonValue::Object(fields) => {
@@ -61,6 +65,17 @@ fn respond(handle: String, reply: Reply<String>) -> std::Result<Bool, std::Error
     let sent = std::host_call(command)?;
     return std::Result::<Bool, std::Error>::Ok(true);
 }
+// Post-receive application policy; transport limits and authentication stay host-owned.
+fn application_response(request: std::JsonValue) -> std::Result<std::JsonValue,std::Error> {
+    let decision = middleware::middleware::limit_body(request,1024)?;
+    match decision {
+        std::Option::Some(response) => { return std::Result::<std::JsonValue,std::Error>::Ok(response); },
+        std::Option::None() => {}
+    }
+    let reply = handler(request)?;
+    let payload = std::json_parse(reply.body)?;
+    return server::response::json(reply.status,payload);
+}
 fn poll(handle: String, operation: String) -> std::Result<Bool, std::Error> {
     let progress = call("{\"version\":4,\"op\":\"" + operation + "\",\"handle\":" + handle + "}")?;
     let state = std::json_stringify(progress)?;
@@ -75,9 +90,9 @@ fn advance(slot: Slot<String>) -> std::Result<Slot<String>, std::Error> {
         let ready = poll(slot.handle, "http.poll_body")?;
         if (ready) {
             let request = call("{\"version\":4,\"op\":\"http.receive\",\"handle\":" + slot.handle + "}")?;
-            let outcome = handler(request);
+            let outcome = application_response(request);
             match outcome {
-                std::Result::Ok(reply) => { let sent = respond(slot.handle, reply)?; },
+                std::Result::Ok(reply) => { let command = descriptor_command(slot.handle,reply)?; let sent = std::host_call(command)?; },
                 std::Result::Err(error) => { let sent = respond(slot.handle, Reply::<String>{status: 500, body: "{\"error\":\"handler\"}"})?; }
             }
             return std::Result::<Slot<String>, std::Error>::Ok(Slot::<String>{handle: slot.handle, phase: 3});

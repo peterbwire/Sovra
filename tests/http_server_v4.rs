@@ -57,6 +57,24 @@ impl Fixture {
         ] {
             std::fs::write(readers.join(name), source).unwrap();
         }
+        let middleware = root.join("http-middleware");
+        std::fs::create_dir(&middleware).unwrap();
+        std::fs::write(
+            middleware.join("sovra.toml"),
+            include_str!("../stdlib/http-middleware/sovra.toml")
+                .replace("../http-server", "../http-server-library"),
+        )
+        .unwrap();
+        std::fs::write(
+            middleware.join("main.svr"),
+            include_str!("../stdlib/http-middleware/main.svr"),
+        )
+        .unwrap();
+        std::fs::write(
+            middleware.join("middleware.svr"),
+            include_str!("../stdlib/http-middleware/middleware.svr"),
+        )
+        .unwrap();
         let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = probe.local_addr().unwrap().port();
         drop(probe);
@@ -64,14 +82,15 @@ impl Fixture {
             root.join("app/sovra.toml"),
             include_str!("../examples/http-loopback/app/sovra.toml")
                 .replace("../../../stdlib/http-routing", "../http-routing")
-                .replace("../../../stdlib/http-server", "../http-server-library"),
+                .replace("../../../stdlib/http-server", "../http-server-library")
+                .replace("../../../stdlib/http-middleware", "../http-middleware"),
         )
         .unwrap();
         std::fs::write(
             root.join("app/main.svr"),
             include_str!("../examples/http-loopback/app/main.svr")
                 .replace("47123", &port.to_string())
-                .replace("serve(13)", "serve(15)"),
+                .replace("serve(13)", "serve(18)"),
         )
         .unwrap();
         std::fs::write(
@@ -117,6 +136,7 @@ fn client_and_wait(mut server: Command, port: u16) {
 import http.client,json,sys,time,socket
 port=int(sys.argv[1]);deadline=time.monotonic()+8
 cases=[('GET','/health',None,200,{'ok':True}),('HEAD','/health',None,200,None),('POST','/echo','{"n":7,"message":"λ😀"}'.encode('utf-8'),200,{'n':7,'message':'λ😀'}),('POST','/echo',[b'{"chunked":"', 'λ😀'.encode('utf-8')[:1], 'λ😀'.encode('utf-8')[1:], b'"}'],200,{'chunked':'λ😀'}),('POST','/echo',{'trailers':'{"trailers":"λ😀"}'.encode('utf-8')},200,{'trailers':'λ😀'}),('POST','/echo',{'expect':'100-continue','payload':b'{"continue":true}'},200,{'continue':True}),('POST','/echo',{'expect':'unrecognized','payload':b'{"never":true}'},417,None),('POST','/echo',{'access':'origin','payload':b'{"never":true}'},403,None),('POST','/echo',{'access':'host','payload':b'{"never":true}'},403,None),('DELETE','/health',{'access':'method','payload':b'{"never":true}'},403,None),('POST','/health?x=1',{'access':'target','payload':b'{"never":true}'},403,None),('GET','/missing',None,404,{'error':'not_found'}),('GET','/failure',None,500,{'error':'handler'})]
+cases += [('POST','/echo',('"' + 'λ'*511 + '"').encode('utf-8'),200,'λ'*511),('POST','/echo',b'{'*1025,413,{'error':'payload_too_large'}),('POST','/echo',b'{',500,{'error':'handler'})]
 slow=None
 for index,(method,target,body,status,expected) in enumerate(cases):
  if index in (0,1):
@@ -269,6 +289,7 @@ fn native_http_handlers_run_without_project_or_node() {
     // The executable must also run without its local routing dependency source.
     std::fs::remove_dir_all(f.root.join("http-routing")).unwrap();
     std::fs::remove_dir_all(f.root.join("http-server-library")).unwrap();
+    std::fs::remove_dir_all(f.root.join("http-middleware")).unwrap();
     let mut server = Command::new(exe);
     server
         .arg("--host-policy")

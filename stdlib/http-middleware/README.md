@@ -35,4 +35,6 @@ streaming, arbitrary headers or new language semantics are provided.
 Run `python3 scripts/test-http-middleware.py` for five named tests, CLI execution
 and native execution after deleting copied app/library sources and clearing PATH.
 See the [design and acceptance](../../docs/design/G14_MIDDLEWARE.md).
-The live reference server is unchanged; integration is the next slice.
+The HTTP reference server uses this gate with an explicit 1,024-byte application
+limit after host receive and before handler dispatch. General callback composition
+and streaming remain outside this foundation.

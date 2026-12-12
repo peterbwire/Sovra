@@ -13632,3 +13632,49 @@ Changes are local, unpushed and unmerged.
 CLI execution and the same five behaviors through the native executable after
 removing the app and both dependency source trees and clearing PATH. Native
 compilation used the offline workspace Rust tools.
+
+2026-12-12 G14 application middleware integration: recorded acceptance before
+editing in `docs/design/G14_MIDDLEWARE.md`. The reference server now explicitly
+applies a 1,024-byte decoded-body limit after host receive/authentication and
+before handlers. Inclusive accepted bodies retain prior routing; oversized bodies
+use the middleware's JSON 413 descriptor without parsing the handler payload.
+Small malformed echo payloads retain the existing JSON 500 response. This is a
+post-receive demo application policy, not upload-allocation protection or a host
+limit change. The policy applies to all admitted requests.
+
+The app now separates descriptor-to-host-command composition so middleware and
+handler descriptors share the same trusted host call. Server/authentication/
+operator fixtures include the transitive middleware package, rewriting its local
+server dependency to the existing copied server library. Source-free native tests
+also delete the middleware package. The independent peer adds exact-limit Unicode
+JSON (1,024 bytes, 200), oversized malformed JSON (1,025 bytes, 413) and small
+malformed JSON (500). Fixture request count increases by those three cases only;
+the app's demonstration count stays unchanged.
+
+Validation (offline workspace Rust tools; socket fixtures granted network access):
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: 1 passed, including all new peer cases.
+- `cargo test --offline --locked --test http_server_v4 response_constructor_builds_commands_and_refuses_invalid_payloads`: 1 passed (two source tests).
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/check-doc-links.mjs`: 378 Markdown files / 1,911 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/host/language changes or external dependencies. Full
+frozen-source qualification, native signal/relocation/pool variants and other OS
+runs were not repeated. External runtime policy and Python authentication verifier/
+credential fixtures remain required. G14 remains partial. Next is the expanded
+frozen-source G14 qualification checkpoint before further API expansion. Changes
+remain local, unpushed and unmerged.
+
+Native integration results:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 28 filtered out (80.72 seconds), including the three new independent payload cases.
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (80.71 seconds).
+
+Both native paths remove the app, routing, server-helper and middleware sources
+and clear PATH before startup; external policy/authentication fixtures remain.

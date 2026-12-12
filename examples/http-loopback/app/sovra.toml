@@ -7,3 +7,6 @@ path = "../../../stdlib/http-routing"
 
 [dependencies.server]
 path = "../../../stdlib/http-server"
+
+[dependencies.middleware]
+path = "../../../stdlib/http-middleware"

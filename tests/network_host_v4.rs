@@ -1096,6 +1096,23 @@ fn operator_program(source: &str) -> CompiledGenericPackage {
                 ),
             ][..],
         ),
+        (
+            "http-middleware",
+            &[
+                (
+                    "sovra.toml",
+                    include_str!("../stdlib/http-middleware/sovra.toml"),
+                ),
+                (
+                    "main.svr",
+                    include_str!("../stdlib/http-middleware/main.svr"),
+                ),
+                (
+                    "middleware.svr",
+                    include_str!("../stdlib/http-middleware/middleware.svr"),
+                ),
+            ][..],
+        ),
     ] {
         let path = f.0.join(directory);
         std::fs::create_dir(&path).unwrap();
@@ -1107,7 +1124,8 @@ fn operator_program(source: &str) -> CompiledGenericPackage {
         f.0.join("sovra.toml"),
         include_str!("../examples/http-loopback/app/sovra.toml")
             .replace("../../../stdlib/http-routing", "http-routing")
-            .replace("../../../stdlib/http-server", "http-server"),
+            .replace("../../../stdlib/http-server", "http-server")
+            .replace("../../../stdlib/http-middleware", "http-middleware"),
     )
     .unwrap();
     compile_generic_data_package(
