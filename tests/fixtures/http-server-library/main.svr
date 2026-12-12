@@ -183,4 +183,60 @@ fn response_bodyless() -> std::Result<Bool,std::Error> {
     return std::Result::<Bool,std::Error>::Ok(true);
 }
 fn test_response_bodyless_statuses() { checked(response_bodyless()); }
-fn main() { test_response_binary_repeated(); test_response_text_exact(); test_response_json_serialization(); test_response_invalid_statuses(); test_response_bodyless_statuses(); test_exact_and_repeated_reads(); test_binary_and_empty(); test_malformed_fields(); test_decoding_errors(); test_json_values(); }
+fn request_headers() -> std::Result<Bool,std::Error> {
+    let request = std::json_parse("{\"headers\":[{\"name\":\"X-Test\",\"value\":\"YQ==\"},{\"name\":\"Other\",\"value\":\"\"},{\"name\":\"x-test\",\"value\":\"/w==\"}]}")?;
+    let before = std::json_stringify(request)?;
+    let values = server::request::header_values(request,"X-TEST")?;
+    let again = server::request::header_values(request,"x-test")?;
+    require(std::array_len(values) == 2 && std::bytes_to_hex(values[0])? == "61" && std::bytes_to_hex(values[1])? == "ff");
+    require(std::to_string(values) == std::to_string(again) && before == std::json_stringify(request)?);
+    let empty_value = server::request::header_values(request,"other")?;
+    require(std::array_len(empty_value) == 1 && std::bytes_len(empty_value[0]) == 0);
+    let missing = server::request::header_values(request,"missing")?;
+    let empty = std::json_parse("{\"headers\":[]}")?;
+    let empty_values = server::request::header_values(empty,"!#$%&'*+-.^_`|~09AZaz")?;
+    return std::Result::<Bool,std::Error>::Ok(std::array_len(missing) == 0 && std::array_len(empty_values) == 0);
+}
+fn test_request_header_values() { checked(request_headers()); }
+fn rejects_headers(input: String, query: String, code: String) -> std::Result<Bool,std::Error> {
+    let request = std::json_parse(input)?;
+    return std::Result::<Bool,std::Error>::Ok(refused::<[std::Bytes]>(server::request::header_values(request,query),code));
+}
+fn test_request_header_query_errors() {
+    checked(rejects_headers("{\"headers\":[]}","","http_header_name"));
+    checked(rejects_headers("{\"headers\":[]}","a b","http_header_name"));
+    checked(rejects_headers("{\"headers\":[]}","a:b","http_header_name"));
+    checked(rejects_headers("{\"headers\":[]}","λ","http_header_name"));
+    checked(rejects_headers("{\"headers\":[]}","X\r\n","http_header_name"));
+}
+fn test_request_header_shapes() {
+    checked(rejects_headers("null","x","http_request_value"));
+    checked(rejects_headers("{}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": 1}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [null]}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [[\"x\", \"\"]]}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [{}]}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [{\"name\": \"x\", \"value\": null}]}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [{\"name\": \"x\", \"value\": \"\"}, {\"name\": \"Bad Name\", \"value\": \"\"}]}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [{\"name\": \"x\", \"value\": \"\"}, {\"name\": 1, \"value\": \"\"}]}","x","http_request_value"));
+}
+fn request_header_codec() -> std::Result<Bool,std::Error> {
+    let request = std::json_parse("{\"headers\":[{\"name\":\"x\",\"value\":\"YQ==\"},{\"name\":\"Other\",\"value\":\"!!!!\"}]}")?;
+    return std::Result::<Bool,std::Error>::Ok(same_error::<[std::Bytes],std::Bytes>(server::request::header_values(request,"x"),std::bytes_from_base64("!!!!")));
+}
+fn test_request_header_late_codec_error() { checked(request_header_codec()); }
+fn request_header_limits() -> std::Result<Bool,std::Error> {
+    let mut fields = "";
+    let mut index = 0;
+    while index < 64 {
+        if index != 0 { fields = fields + ","; }
+        fields = fields + "{\"name\":\"x\",\"value\":\"\"}";
+        index = index + 1;
+    }
+    let request = std::json_parse("{\"headers\":[" + fields + "]}")?;
+    let values = server::request::header_values(request,"x")?;
+    require(std::array_len(values) == 64);
+    return rejects_headers("{\"headers\":[" + fields + ",{\"name\":\"x\",\"value\":\"\"}]}","x","http_request_headers");
+}
+fn test_request_header_limits() { checked(request_header_limits()); }
+fn main() { test_request_header_values(); test_request_header_query_errors(); test_request_header_shapes(); test_request_header_late_codec_error(); test_request_header_limits(); test_response_binary_repeated(); test_response_text_exact(); test_response_json_serialization(); test_response_invalid_statuses(); test_response_bodyless_statuses(); test_exact_and_repeated_reads(); test_binary_and_empty(); test_malformed_fields(); test_decoding_errors(); test_json_values(); }

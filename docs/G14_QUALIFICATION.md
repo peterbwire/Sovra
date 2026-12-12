@@ -373,3 +373,11 @@ tests, CLI execution and a native consumer with app and both dependency packages
 removed and PATH cleared. Coverage is the pure post-receive byte gate and explicit
 short-circuit sequencing, not live HTTP integration or pre-body admission. The
 historical full qualification checkpoint is unchanged.
+
+## Request-header lookup follow-up
+
+After the `5ef4cf2` full checkpoint, the server-helper consumer expands from ten
+to fifteen named tests for received-header lookup and its 64-entry ceiling. The
+same source-free native harness executes all fifteen. Stage count remains 24.
+This later addition has focused evidence only; the dated full result does not
+cover it.

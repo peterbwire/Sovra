@@ -11,7 +11,9 @@ TESTS = ['test_exact_and_repeated_reads', 'test_binary_and_empty',
          'test_malformed_fields', 'test_decoding_errors', 'test_json_values',
          'test_response_binary_repeated', 'test_response_text_exact',
          'test_response_json_serialization', 'test_response_invalid_statuses',
-         'test_response_bodyless_statuses']
+         'test_response_bodyless_statuses', 'test_request_header_values',
+         'test_request_header_query_errors', 'test_request_header_shapes',
+         'test_request_header_late_codec_error', 'test_request_header_limits']
 
 with tempfile.TemporaryDirectory(prefix='svr-http-server-library-') as directory:
     root = Path(directory)

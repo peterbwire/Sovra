@@ -13704,3 +13704,42 @@ Windows compile/runtime, macOS, mobile/browser, remote/DNS/TLS and broader serve
 capabilities remain open. External auth verifier/runtime policy requirements
 remain. Next: choose the next unmet G14 capability from the completion contract.
 Local documentation commit only; no push or merge.
+
+2026-12-12 G14 received-request header lookup: reviewed the remaining A09
+middleware gap and recorded acceptance first in `docs/design/G14_REQUEST_HEADERS.md`.
+Added `server::request::header_values` for the host's name/value object arrays,
+not response header pairs. It matches ASCII HTTP token names case-insensitively,
+preserves duplicate order and raw/empty/binary values, and validates every entry
+before returning matches. Invalid query names use `http_header_name`; malformed
+fields/names use `http_request_value`; Base64 errors propagate. The 64-header
+ceiling matches the current host parser maximum and uses `http_request_headers`
+for excess. Unrelated object fields are ignored; whole-envelope and field-value
+protocol validation remain host responsibilities.
+
+This introduces no host call or authority, trailer merging, authentication or
+redaction change. Published headers cannot restore redacted credentials; synthetic
+JSON is not trusted identity metadata. Existing private ASCII token/folding logic
+was adapted from the client helper to retain matching conventions without adding
+a client-library dependency to the server package. Live server behavior is unchanged.
+
+Five new consumer tests cover mixed/duplicate/empty/binary values, misses,
+repeated unchanged inputs, invalid query names/entry shapes, late unmatched codec
+errors and 64/65 limits. The existing server harness now requires and executes
+fifteen named tests. Qualification remains 24 stages; the full `5ef4cf2` checkpoint
+is historical evidence for its exact source, not this later addition.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-server-library`: 15 passed, 0 failed.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 379 Markdown files / 1,914 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+Rust/compiler suites, live HTTP regressions, full qualification and other OS
+runs were not repeated for this pure-library addition. G14 remains partial;
+next is an explicit header-driven middleware consumer under its own behavior
+contract. Work remains local, unpushed and unmerged.
+
+`python3 scripts/test-http-server-library.py`: passed all fifteen named source
+tests, CLI execution and native execution after deleting app/library sources and
+clearing PATH. Native compilation used offline workspace Rust tools.
