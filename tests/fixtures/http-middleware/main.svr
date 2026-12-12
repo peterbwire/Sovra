@@ -1,0 +1,97 @@
+use http::middleware;
+use server::request;
+use server::response;
+fn require(ok: Bool) { if ok == false { let failed = 1 / 0; } }
+fn checked(value: std::Result<Bool,std::Error>) {
+    match value {
+        std::Result::Ok(ok) => { require(ok); },
+        std::Result::Err(error) => { require(false); }
+    }
+}
+fn admitted(encoded: String, limit: Int) -> std::Result<Bool,std::Error> {
+    let request = std::json_parse("{\"body\":\"" + encoded + "\"}")?;
+    let result = http::middleware::limit_body(request,limit)?;
+    match result {
+        std::Option::None() => { return std::Result::<Bool,std::Error>::Ok(true); },
+        std::Option::Some(response) => { return std::Result::<Bool,std::Error>::Ok(false); }
+    }
+}
+fn boundaries() -> std::Result<Bool,std::Error> {
+    require(admitted("",0)?);
+    require(admitted("zrs=",2)?);
+    require(admitted("AP8=",2)?);
+    require(admitted("zrs=",1)? == false);
+    require(admitted("AA==",0)? == false);
+    require(admitted("AP8=",100)?);
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn test_byte_boundaries() { checked(boundaries()); }
+fn descriptor() -> std::Result<Bool,std::Error> {
+    let request = std::json_parse("{\"body\":\"AP8=\"}")?;
+    let before = std::json_stringify(request)?;
+    let first = http::middleware::limit_body(request,1)?;
+    let again = http::middleware::limit_body(request,1)?;
+    require(std::to_string(first) == std::to_string(again));
+    require(before == std::json_stringify(request)?);
+    match first {
+        std::Option::None() => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Option::Some(response) => {
+            let encoded = std::json_stringify(response)?;
+            return std::Result::<Bool,std::Error>::Ok(encoded == "{\"status\":413,\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":\"eyJlcnJvciI6InBheWxvYWRfdG9vX2xhcmdlIn0=\"}");
+        }
+    }
+}
+fn test_repeated_refusal_descriptor() { checked(descriptor()); }
+fn refusal(input: String, limit: Int, code: String) -> std::Result<Bool,std::Error> {
+    let request = std::json_parse(input)?;
+    let outcome = http::middleware::limit_body(request,limit);
+    match outcome {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(error.code == code); }
+    }
+}
+fn test_invalid_limits_and_fields() {
+    checked(refusal("{}",0 - 1,"http_middleware_limit"));
+    checked(refusal("{}",1,"http_request_value"));
+    checked(refusal("{\"body\":null}",1,"http_request_value"));
+    checked(refusal("{\"body\":1}",1,"http_request_value"));
+}
+fn codecs() -> std::Result<Bool,std::Error> {
+    let input = std::json_parse("{\"body\":\"!!!!\"}")?;
+    let outcome = http::middleware::limit_body(input,0);
+    let expected = std::bytes_from_base64("!!!!");
+    match outcome {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(actual) => {
+            match expected {
+                std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+                std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(std::to_string(actual) == std::to_string(error)); }
+            }
+        }
+    }
+}
+fn test_codec_errors() { checked(codecs()); }
+fn pipeline(request: std::JsonValue, limit: Int) -> std::Result<std::JsonValue,std::Error> {
+    let decision = http::middleware::limit_body(request,limit)?;
+    match decision {
+        std::Option::Some(response) => { return std::Result::<std::JsonValue,std::Error>::Ok(response); },
+        std::Option::None() => {}
+    }
+    let payload = server::request::body_json(request)?;
+    return server::response::json(200,payload);
+}
+fn sequencing() -> std::Result<Bool,std::Error> {
+    let invalid = std::json_parse("{\"body\":\"ew==\"}")?;
+    let stopped = pipeline(invalid,0)?;
+    require(std::json_stringify(stopped)? == "{\"status\":413,\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":\"eyJlcnJvciI6InBheWxvYWRfdG9vX2xhcmdlIn0=\"}");
+    let continued = pipeline(invalid,1);
+    match continued {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => {}
+    }
+    let valid = std::json_parse("{\"body\":\"e30=\"}")?;
+    let response = pipeline(valid,2)?;
+    return std::Result::<Bool,std::Error>::Ok(std::json_stringify(response)? == "{\"status\":200,\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":\"e30=\"}");
+}
+fn test_explicit_short_circuit() { checked(sequencing()); }
+fn main() { test_byte_boundaries(); test_repeated_refusal_descriptor(); test_invalid_limits_and_fields(); test_codec_errors(); test_explicit_short_circuit(); }

@@ -1,0 +1,9 @@
+[project]
+name = "middleware-consumer"
+entry = "main.svr"
+
+[dependencies.http]
+path = "../../../stdlib/http-middleware"
+
+[dependencies.server]
+path = "../../../stdlib/http-server"

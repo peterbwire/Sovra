@@ -13592,3 +13592,43 @@ Native integration results:
 
 Both executed after deleting app and both library sources and clearing PATH;
 external runtime policy and authentication fixtures stayed available.
+
+2026-12-12 G14 middleware foundation: inspected the language's named-call limits
+and recorded acceptance before implementation in `docs/design/G14_MIDDLEWARE.md`.
+Added a local pure Sovra `http-middleware` package depending on existing server
+helpers. `limit_body` returns None to continue or a JSON 413 descriptor to stop;
+negative configuration and malformed request/codec inputs return errors. It counts
+decoded bytes inclusively, preserving input and existing resource errors.
+
+This is an application gate after receive: the host already admitted/read the
+body. It provides no transport allocation protection, authentication, pre-body
+admission, streaming, new authority or callback semantics. Application code must
+sequence stages and return early explicitly. Reference-server behavior is unchanged.
+The design records remaining live integration/composition work and governance
+requirements for any future first-class callable semantics.
+
+A separate consumer tests byte/Unicode/binary boundaries, zero/negative limits,
+exact 413 descriptors, repeated immutable reads, malformed fields/Base64 and
+short-circuit behavior. An oversized malformed JSON payload skips handler parsing;
+a small malformed payload reaches the handler and fails, while valid small JSON
+produces 200. The qualification runner includes this harness as stage 24 without
+claiming a new frozen-source checkpoint.
+
+Validation:
+
+- `target/debug/svr check --experimental-generics --experimental-data tests/fixtures/http-middleware`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-middleware`: 5 passed, 0 failed.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 378 Markdown files / 1,911 local links passed; external URLs and heading fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/host changes or external dependency were introduced. Rust
+suites, live server regressions, full qualification and other operating systems
+were not rerun for this isolated pure package. G14 remains partial; next is an
+explicit reference-app body policy with independent HTTP integration acceptance.
+Changes are local, unpushed and unmerged.
+
+`python3 scripts/test-http-middleware.py`: passed all five named source tests,
+CLI execution and the same five behaviors through the native executable after
+removing the app and both dependency source trees and clearing PATH. Native
+compilation used the offline workspace Rust tools.

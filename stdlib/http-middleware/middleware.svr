@@ -1,0 +1,17 @@
+use server::request;
+use server::response;
+mod middleware {
+    // Application policy after receive; transport limits remain host-owned.
+    export fn limit_body(request: std::JsonValue, max_bytes: Int) -> std::Result<std::Option<std::JsonValue>,std::Error> {
+        if max_bytes < 0 {
+            return std::Result::<std::Option<std::JsonValue>,std::Error>::Err(std::Error{code:"http_middleware_limit",message:"nonnegative body limit required",offset:std::Option::<Int>::None()});
+        }
+        let body = server::request::body(request)?;
+        if (std::bytes_len(body) > max_bytes) {
+            let message = std::json_parse("{\"error\":\"payload_too_large\"}")?;
+            let response = server::response::json(413,message)?;
+            return std::Result::<std::Option<std::JsonValue>,std::Error>::Ok(std::Option::<std::JsonValue>::Some(response));
+        }
+        return std::Result::<std::Option<std::JsonValue>,std::Error>::Ok(std::Option::<std::JsonValue>::None());
+    }
+}

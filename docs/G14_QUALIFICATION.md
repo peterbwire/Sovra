@@ -339,3 +339,11 @@ to ten named tests (five request and five response cases), including descriptor
 shape, binary/text/JSON preservation, final-status limits and bodyless rejection.
 Stage count remains 23. The standalone consumer runs all ten tests again in its
 native entry point. This does not establish new live-server or full qualification.
+
+## Middleware foundation follow-up (2026-12-12)
+
+The runner adds `http-middleware` (24 stages total). It requires five named source
+tests, CLI execution and a native consumer with app and both dependency packages
+removed and PATH cleared. Coverage is the pure post-receive byte gate and explicit
+short-circuit sequencing, not live HTTP integration or pre-body admission. The
+historical full qualification checkpoint is unchanged.

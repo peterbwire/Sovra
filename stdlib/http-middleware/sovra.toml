@@ -1,0 +1,9 @@
+[project]
+name = "sovra-http-middleware"
+entry = "main.svr"
+
+[modules]
+middleware = "middleware.svr"
+
+[dependencies.server]
+path = "../http-server"
