@@ -199,3 +199,11 @@ and responses. Direct malformed handler inputs return errors rather than coercin
 missing or wrongly typed fields to empty strings. The serving loop still maps
 handler errors to its existing JSON 500 reply. Host framing, authentication and
 access checks remain authoritative. See the [request-reader contract](../../stdlib/http-server/README.md).
+
+Outgoing replies now use `server::response::json`. The app parses its existing
+JSON reply string, obtains the library's status/header/body descriptor, then adds
+version, operation and handle through JSON map operations before the host call.
+The host still validates handles, owns framing and drives output. Valid route,
+HEAD, JSON Content-Type and handler-error responses retain their existing behavior.
+Malformed direct reply payloads refuse before sending; this helper does not
+provide arbitrary pre-serialized response bodies or new network authority.

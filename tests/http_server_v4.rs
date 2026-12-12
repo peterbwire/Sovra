@@ -1601,3 +1601,56 @@ fn test_handler_field_errors() {
     );
     assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed; 0 failed; 1 total"));
 }
+
+#[test]
+fn response_constructor_builds_commands_and_refuses_invalid_payloads() {
+    let f = Fixture::new();
+    let path = f.root.join("app/main.svr");
+    let mut source = std::fs::read_to_string(&path).unwrap();
+    source.push_str(r#"
+fn verify_command() -> std::Result<Bool,std::Error> {
+    let reply = Reply::<String>{status:200,body:"{\"ok\":true}"};
+    let command = response_command("17",reply)?;
+    let encoded = std::json_stringify(command)?;
+    let again = std::json_stringify(response_command("17",reply)?)?;
+    return std::Result::<Bool,std::Error>::Ok(encoded == "{\"status\":200,\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":\"eyJvayI6dHJ1ZX0=\",\"version\":4,\"op\":\"http.start_response\",\"handle\":17}" && again == encoded && reply.body == "{\"ok\":true}");
+}
+fn test_command_shape() {
+    let outcome = verify_command();
+    match outcome {
+        std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+        std::Result::Err(error) => { let failed = 1 / 0; }
+    }
+}
+fn test_invalid_reply_refusal() {
+    let bad_json = response_command("17",Reply::<String>{status:200,body:"{"});
+    match bad_json {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+    let bad_status = response_command("17",Reply::<String>{status:199,body:"null"});
+    match bad_status {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => { if error.code != "http_response_status" { let failed = 1 / 0; } }
+    }
+    let bodyless = response_command("17",Reply::<String>{status:204,body:"null"});
+    match bodyless {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => { if error.code != "http_response_body" { let failed = 1 / 0; } }
+    }
+    let bad_handle = response_command("17,\"op\":\"net.close\"",Reply::<String>{status:200,body:"null"});
+    match bad_handle {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+"#);
+    std::fs::write(path, source).unwrap();
+    let output = f.cli("test").arg(f.root.join("app")).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("2 passed; 0 failed; 2 total"));
+}

@@ -13550,3 +13550,45 @@ partial; response integration is next. Local, unpushed and unmerged work.
 CLI execution and all ten behaviors in native execution after deleting app and
 library source and clearing PATH. A subsequent edit corrected only the harness's
 final success-message spelling.
+
+2026-12-12 G14 reference-server response integration: completed the slice begun
+2026-12-11 under acceptance recorded in `docs/design/G14_SERVER_RESPONSE_LIBRARY.md`.
+The app now uses `server::response::json` for outgoing descriptors and adds
+version/op/handle through JSON map operations. The application retains its
+Reply<String> interface, explicitly parses its JSON payload, and performs the
+host call itself. Removed duplicated status/header/Base64 construction. Trusted
+host framing, handle validation, resource limits and I/O remain unchanged.
+
+A new pure command test checks exact descriptor/command fields, repeated reads,
+unchanged reply input, invalid JSON/status/bodyless rejection and malformed handle
+JSON refusal. Valid independent HTTP cases preserve Content-Type, HEAD lengths,
+JSON echo, route misses and handler-error recovery. Authentication and operator
+lifecycle tests retain their prior expectations. No new authority, dependencies,
+compiler/runtime behavior or language semantics.
+
+Validation (offline workspace Rust tools; network permission for socket fixtures):
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed before integration tests.
+- `cargo test --offline --locked --test http_server_v4 response_constructor_builds_commands_and_refuses_invalid_payloads`: 1 passed, containing two executed source tests.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: 1 passed.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/check-doc-links.mjs`: 376 Markdown files / 1,907 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+Full frozen-source qualification, native signal/relocation/pool variants and
+other OS runs were not repeated. External runtime policy and authentication
+Python verifier/credential fixtures remain required. G14 remains partial;
+next is a bounded middleware design using existing language capabilities and
+explicit authority boundaries. Work remains local, unpushed and unmerged.
+
+Native integration results:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 28 filtered out (77.00 seconds).
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (77.27 seconds).
+
+Both executed after deleting app and both library sources and clearing PATH;
+external runtime policy and authentication fixtures stayed available.

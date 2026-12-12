@@ -30,7 +30,8 @@ package consumer's ten named tests, CLI execution and a native executable after
 removing both source trees and clearing PATH. See the
 [acceptance contract](../../docs/design/G14_SERVER_REQUEST_LIBRARY.md).
 The HTTP reference server now uses these readers for method, target and JSON
-echo handling. Response integration, arbitrary headers and middleware remain separate work.
+echo handling, and the JSON response constructor for outgoing replies. Arbitrary
+headers and middleware remain separate work.
 
 ## Pure response constructors
 

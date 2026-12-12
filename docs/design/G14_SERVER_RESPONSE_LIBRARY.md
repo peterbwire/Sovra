@@ -19,3 +19,15 @@ Acceptance before editing (2026-12-10):
   launch. Update copied package fixtures to include the new registered module.
   Keep reference-server response behavior unchanged until a later integration.
   No compiler, protocol, dependencies or language semantics changes.
+
+## Reference-server response integration (2026-12-11)
+
+Before editing: replace app-local status/header/Base64 construction with the JSON
+response constructor. Keep the app's existing Reply<String> handler interface and
+parse its JSON payload explicitly. Compose version/op/handle using JsonValue map
+operations, leaving the actual host call in the application. Preserve existing
+JSON bodies, Content-Type, status, HEAD framing, 404/500 recovery, authentication
+and lifecycle. Test the pure command shape and malformed payload refusal, plus
+independent ordinary/authenticated CLI/native peers and operator lifecycle tests.
+Native tests must still delete app and both library sources before launching.
+No new host operation, authority, protocol or language semantics.

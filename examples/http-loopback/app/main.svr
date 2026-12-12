@@ -1,5 +1,6 @@
 use routing::routes;
 use server::request;
+use server::response;
 // Bounded configurable round robin; one HTTP request per accepted connection.
 struct Reply<T> { status: Int, body: T }
 struct Slot<T> { handle: T, phase: Int }
@@ -35,12 +36,29 @@ fn call(input: String) -> std::Result<std::JsonValue, std::Error> {
     let request = std::json_parse(input)?;
     return std::host_call(request);
 }
+fn response_command(handle: String, reply: Reply<String>) -> std::Result<std::JsonValue, std::Error> {
+    let payload = std::json_parse(reply.body)?;
+    let descriptor = server::response::json(reply.status, payload)?;
+    let token = std::json_parse(handle)?;
+    match descriptor {
+        std::JsonValue::Object(fields) => {
+            let versioned = std::map_insert(fields,"version",std::JsonValue::Int(4));
+            let operation = std::map_insert(versioned,"op",std::JsonValue::String("http.start_response"));
+            let command = std::map_insert(operation,"handle",token);
+            return std::Result::<std::JsonValue,std::Error>::Ok(std::JsonValue::Object(command));
+        },
+        std::JsonValue::Null() => {},
+        std::JsonValue::Bool(item) => {},
+        std::JsonValue::Int(item) => {},
+        std::JsonValue::Float(item) => {},
+        std::JsonValue::String(item) => {},
+        std::JsonValue::Array(items) => {}
+    }
+    return std::Result::<std::JsonValue,std::Error>::Err(std::Error{code:"http_response_value",message:"response descriptor must be an object",offset:std::Option::<Int>::None()});
+}
 fn respond(handle: String, reply: Reply<String>) -> std::Result<Bool, std::Error> {
-    let status = std::json_stringify(std::JsonValue::Int(reply.status))?;
-    let bytes = std::bytes_from_text(reply.body)?;
-    let encoded = std::bytes_to_base64(bytes)?;
-    let body = std::json_stringify(std::JsonValue::String(encoded))?;
-    let sent = call("{\"version\":4,\"op\":\"http.start_response\",\"handle\":" + handle + ",\"status\":" + status + ",\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":" + body + "}")?;
+    let command = response_command(handle, reply)?;
+    let sent = std::host_call(command)?;
     return std::Result::<Bool, std::Error>::Ok(true);
 }
 fn poll(handle: String, operation: String) -> std::Result<Bool, std::Error> {
