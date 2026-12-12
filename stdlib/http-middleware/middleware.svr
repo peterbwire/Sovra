@@ -36,4 +36,65 @@ mod middleware {
         }
         return refusal(415,"{\"error\":\"unsupported_media_type\"}");
     }
+    fn media_code(value: std::Bytes, index: Int) -> std::Result<Int,std::Error> {
+        if index >= std::bytes_len(value) { return std::Result::<Int,std::Error>::Ok(0 - 1); }
+        return std::Result::<Int,std::Error>::Ok(std::byte_to_int(std::bytes_get(value,index)?));
+    }
+    fn media_ows(value: std::Bytes, start: Int) -> std::Result<Int,std::Error> {
+        let mut index = start;
+        let mut code = media_code(value,index)?;
+        while (code == 32 || code == 9) {
+            index = index + 1;
+            code = media_code(value,index)?;
+        }
+        return std::Result::<Int,std::Error>::Ok(index);
+    }
+    fn media_word(value: std::Bytes, start: Int, word: String) -> std::Result<Int,std::Error> {
+        let expected = std::bytes_from_text(word)?;
+        let mut offset = 0;
+        while (offset < std::bytes_len(expected)) {
+            let mut code = media_code(value,start + offset)?;
+            if code >= 65 && code <= 90 { code = code + 32; }
+            let desired = std::byte_to_int(std::bytes_get(expected,offset)?);
+            if (code != desired) { return std::Result::<Int,std::Error>::Ok(0 - 1); }
+            offset = offset + 1;
+        }
+        return std::Result::<Int,std::Error>::Ok(start + offset);
+    }
+    fn json_media(value: std::Bytes) -> std::Result<Bool,std::Error> {
+        let size = std::bytes_len(value);
+        if size > 256 { return std::Result::<Bool,std::Error>::Ok(false); }
+        let start = media_ows(value,0)?;
+        let mut index = media_word(value,start,"application/json")?;
+        if index < 0 { return std::Result::<Bool,std::Error>::Ok(false); }
+        index = media_ows(value,index)?;
+        if (index == size) { return std::Result::<Bool,std::Error>::Ok(true); }
+        let delimiter = media_code(value,index)?;
+        if delimiter != 59 { return std::Result::<Bool,std::Error>::Ok(false); }
+        index = media_ows(value,index + 1)?;
+        index = media_word(value,index,"charset=")?;
+        if index < 0 { return std::Result::<Bool,std::Error>::Ok(false); }
+        let first = media_code(value,index)?;
+        let quoted = first == 34;
+        if quoted == true { index = index + 1; }
+        index = media_word(value,index,"utf-8")?;
+        if index < 0 { return std::Result::<Bool,std::Error>::Ok(false); }
+        if quoted == true {
+            let last = media_code(value,index)?;
+            if last != 34 { return std::Result::<Bool,std::Error>::Ok(false); }
+            index = index + 1;
+        }
+        index = media_ows(value,index)?;
+        return std::Result::<Bool,std::Error>::Ok(index == size);
+    }
+    // Restricted JSON profile; no charset negotiation or transcoding.
+    export fn require_json_content_type(request: std::JsonValue) -> std::Result<std::Option<std::JsonValue>,std::Error> {
+        let values = server::request::header_values(request,"Content-Type")?;
+        if std::array_len(values) > 1 { return refusal(400,"{\"error\":\"ambiguous_content_type\"}"); }
+        if std::array_len(values) == 1 {
+            let accepted = json_media(values[0])?;
+            if accepted == true { return std::Result::<std::Option<std::JsonValue>,std::Error>::Ok(std::Option::<std::JsonValue>::None()); }
+        }
+        return refusal(415,"{\"error\":\"unsupported_media_type\"}");
+    }
 }

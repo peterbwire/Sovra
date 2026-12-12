@@ -386,3 +386,8 @@ The later Content-Type gate expands the middleware consumer to ten named tests,
 including exact-value policy, duplicates, error propagation and short-circuiting.
 Its focused CLI/native evidence does not extend the `5ef4cf2` full checkpoint;
 the runner still has 24 stages.
+
+The restricted JSON media follow-up expands the middleware consumer to fifteen
+named tests, adding casing/OWS/quoted UTF-8, full-value refusal, 256/257 boundaries,
+header errors and short-circuit behavior. The same native harness runs all fifteen.
+These are focused results after `5ef4cf2`, not a replacement full qualification.

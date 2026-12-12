@@ -13824,3 +13824,40 @@ Native results:
 
 Both remove app/routing/server-helper/middleware sources and clear PATH before
 startup; external runtime policy and authentication fixtures stay available.
+
+2026-12-12 G14 restricted JSON media gate: reviewed primary RFC 9110 media-type,
+parameter and whitespace rules and RFC 8259 JSON registration. Recorded acceptance
+before editing in `docs/design/G14_JSON_MEDIA_GATE.md`. Added separate opt-in
+`require_json_content_type`, accepting case-insensitive application/json and one
+optional unescaped token/quoted UTF-8 charset parameter, with SP/HTAB only at
+explicit boundaries. The scanner requires the entire value and caps it at 256
+bytes. Missing/unsupported values produce 415; duplicate headers produce 400;
+header metadata/codec errors propagate. Existing exact gate and live `/json`
+route behavior are unchanged.
+
+RFC 8259 defines no JSON charset parameter: the helper is restricted compatibility
+policy, not charset negotiation/transcoding or a complete MIME parser. Other
+parameters, repeated parameters, quoted escapes and suffix types remain outside
+its documented profile. No host call, body parsing or authority is introduced.
+
+Five new named tests extend the independent middleware consumer to fifteen. They
+cover casing, whitespace, token/quoted charset, malformed/trailing/parameter
+confusion, binary values, 256/257 boundaries, duplicate/malformed headers, late
+codec-error propagation, input preservation and explicit short-circuiting.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-middleware`: 15 passed, 0 failed; the harness reran all fifteen after adding duplicate/malformed-header assertions.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 381 Markdown files / 1,918 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/language changes or external dependency. Rust suites, live
+HTTP regressions, full qualification and other OS runs were not repeated for
+this isolated opt-in helper. G14 remains partial; explicit route adoption and
+broader A09 capabilities remain open. Historical `5ef4cf2` full evidence does not
+cover these later edits. Changes remain local, unpushed and unmerged.
+
+`python3 scripts/test-http-middleware.py`: passed all fifteen named source tests,
+CLI execution and native execution after deleting app/dependency source trees
+and clearing PATH. Native compilation used offline workspace Rust tools.

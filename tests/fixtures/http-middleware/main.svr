@@ -183,4 +183,107 @@ fn type_sequencing() -> std::Result<Bool,std::Error> {
     return std::Result::<Bool,std::Error>::Ok(std::json_stringify(valid)? == std::json_stringify(good)?);
 }
 fn test_type_short_circuit() { checked(type_sequencing()); }
-fn main() { test_type_exact_and_missing(); test_type_value_distinctions(); test_type_duplicate_refusal(); test_type_errors(); test_type_short_circuit(); test_byte_boundaries(); test_repeated_refusal_descriptor(); test_invalid_limits_and_fields(); test_codec_errors(); test_explicit_short_circuit(); }
+fn json_media_decision(encoded: String, accepted: Bool) -> std::Result<Bool,std::Error> {
+    let input = type_request("[{\"name\":\"Content-Type\",\"value\":\"" + encoded + "\"}]","ew==")?;
+    let before = std::json_stringify(input)?;
+    let outcome = http::middleware::require_json_content_type(input)?;
+    let again = http::middleware::require_json_content_type(input)?;
+    require(before == std::json_stringify(input)? && std::to_string(outcome) == std::to_string(again));
+    match outcome {
+        std::Option::None() => { return std::Result::<Bool,std::Error>::Ok(accepted); },
+        std::Option::Some(response) => {
+            let expected = server::response::json(415,std::json_parse("{\"error\":\"unsupported_media_type\"}")?)?;
+            return std::Result::<Bool,std::Error>::Ok(accepted == false && std::json_stringify(response)? == std::json_stringify(expected)?);
+        }
+    }
+}
+fn test_json_media_variants() {
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbg==",true));
+    checked(json_media_decision("QXBwbGljYXRpb24vSlNPTg==",true));
+    checked(json_media_decision("CSBBUFBMSUNBVElPTi9KU09OIAk=",true));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtjaGFyc2V0PXV0Zi04",true));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbiA7IENoYXJzZXQ9IlVURi04Igk=",true));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjsJY2hhcnNldD1VVEYtOA==",true));
+}
+fn test_json_media_refusals() {
+    checked(json_media_decision("",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbng=",false));
+    checked(json_media_decision("YXBwbGljYXRpb24gL2pzb24=",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbiwgdGV4dC9wbGFpbg==",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjs=",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjs7Y2hhcnNldD11dGYtOA==",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtjaGFyc2V0ID11dGYtOA==",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtjaGFyc2V0PSB1dGYtOA==",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtjaGFyc2V0PSJ1dGYtOA==",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtjaGFyc2V0PXV0Zi04Ig==",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtjaGFyc2V0PSJ1dFxmLTgi",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtjaGFyc2V0PXV0Zi04O3g9eQ==",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtjaGFyc2V0PXV0Zi04O2NoYXJzZXQ9dXRmLTg=",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtjaGFyc2V0PWxhdGluMQ==",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vcHJvYmxlbStqc29u",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbg0K",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtvdGhlcj11dGYtOA==",false));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbjtjaGFyc2V0PSJ1dGYtOCJ4",false));
+    checked(json_media_decision("/w==",false));
+}
+fn test_json_media_length_bounds() {
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA==",true));
+    checked(json_media_decision("YXBwbGljYXRpb24vanNvbiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA=",false));
+}
+fn json_media_late_codec() -> std::Result<Bool,std::Error> {
+    let input = type_request("[{\"name\":\"Content-Type\",\"value\":\"YXBwbGljYXRpb24vanNvbg==\"},{\"name\":\"Other\",\"value\":\"!!!!\"}]","")?;
+    let outcome = http::middleware::require_json_content_type(input);
+    let expected = std::bytes_from_base64("!!!!");
+    match outcome {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(actual) => {
+            match expected {
+                std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+                std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(std::to_string(actual) == std::to_string(error)); }
+            }
+        }
+    }
+}
+fn json_media_header_failures() -> std::Result<Bool,std::Error> {
+    let field = "{\"name\":\"Content-Type\",\"value\":\"YXBwbGljYXRpb24vanNvbg==\"}";
+    let request = type_request("[" + field + "," + field + "]","")?;
+    let duplicate = http::middleware::require_json_content_type(request)?;
+    match duplicate {
+        std::Option::None() => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Option::Some(response) => {
+            let expected = server::response::json(400,std::json_parse("{\"error\":\"ambiguous_content_type\"}")?)?;
+            require(std::json_stringify(response)? == std::json_stringify(expected)?);
+        }
+    }
+    let malformed = http::middleware::require_json_content_type(std::json_parse("{}")?);
+    match malformed {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(error.code == "http_request_value"); }
+    }
+}
+fn test_json_media_codec_error() { checked(json_media_late_codec()); checked(json_media_header_failures()); }
+fn json_media_pipeline(request: std::JsonValue) -> std::Result<std::JsonValue,std::Error> {
+    let decision = http::middleware::require_json_content_type(request)?;
+    match decision {
+        std::Option::Some(response) => { return std::Result::<std::JsonValue,std::Error>::Ok(response); },
+        std::Option::None() => {}
+    }
+    return server::response::json(200,server::request::body_json(request)?);
+}
+fn json_media_sequencing() -> std::Result<Bool,std::Error> {
+    let missing = type_request("[]","ew==")?;
+    let response = json_media_pipeline(missing)?;
+    let expected = server::response::json(415,std::json_parse("{\"error\":\"unsupported_media_type\"}")?)?;
+    require(std::json_stringify(response)? == std::json_stringify(expected)?);
+    let headers = "[{\"name\":\"Content-Type\",\"value\":\"YXBwbGljYXRpb24vanNvbg==\"}]";
+    let malformed = json_media_pipeline(type_request(headers,"ew==")?);
+    match malformed {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => {}
+    }
+    let valid = json_media_pipeline(type_request(headers,"e30=")?)?;
+    let good = server::response::json(200,std::json_parse("{}")?)?;
+    return std::Result::<Bool,std::Error>::Ok(std::json_stringify(valid)? == std::json_stringify(good)?);
+}
+fn test_json_media_short_circuit() { checked(json_media_sequencing()); }
+fn main() { test_json_media_variants(); test_json_media_refusals(); test_json_media_length_bounds(); test_json_media_codec_error(); test_json_media_short_circuit(); test_type_exact_and_missing(); test_type_value_distinctions(); test_type_duplicate_refusal(); test_type_errors(); test_type_short_circuit(); test_byte_boundaries(); test_repeated_refusal_descriptor(); test_invalid_limits_and_fields(); test_codec_errors(); test_explicit_short_circuit(); }

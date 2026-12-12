@@ -32,7 +32,7 @@ authentication, framing checks or rate admission. Configuring a larger limit
 cannot expand host/VM authority or budgets. No callbacks, implicit pipeline,
 streaming, arbitrary headers or new language semantics are provided.
 
-Run `python3 scripts/test-http-middleware.py` for ten named tests, CLI execution
+Run `python3 scripts/test-http-middleware.py` for fifteen named tests, CLI execution
 and native execution after deleting copied app/library sources and clearing PATH.
 See the [design and acceptance](../../docs/design/G14_MIDDLEWARE.md).
 The HTTP reference server uses this gate with an explicit 1,024-byte application
@@ -60,3 +60,23 @@ The reference server enables this gate only on exact `/json`, after the body-siz
 gate. Existing `/echo` clients without Content-Type remain compatible. The example
 external policy explicitly admits `/json`; no grants are embedded. See the
 [acceptance contract](../../docs/design/G14_CONTENT_TYPE_GATE.md).
+
+## Restricted JSON media profile
+
+`http::middleware::require_json_content_type(request)` offers a separate opt-in
+profile. It accepts a single Content-Type of `application/json` case-insensitively,
+with outer SP/HTAB and optionally one `charset=utf-8` parameter. Parameter names
+and UTF-8 spelling are case-insensitive; an unescaped quoted `"UTF-8"` also works.
+SP/HTAB may surround the semicolon, but not `/`, `=` or tokens. The whole value
+must match, and its decoded length must not exceed 256 bytes.
+
+Missing, malformed or unsupported values return JSON 415; duplicate headers
+return 400. Header metadata/codec errors propagate. Other parameters, duplicate
+parameters, quoted escapes, suffix media types and other charsets are outside
+this profile. RFC 8259 defines no JSON charset parameter: accepting UTF-8 here
+is compatibility policy, not negotiation or transcoding. Body parsing remains
+separate, as do host admission and authentication.
+
+The byte-exact gate and existing `/json` route remain unchanged. Applications
+must opt into this profile explicitly. See the
+[design and standards references](../../docs/design/G14_JSON_MEDIA_GATE.md).
