@@ -5,7 +5,33 @@ subset. This records implemented socket/HTTP behavior; client authentication,
 complete HTTP conformance and production server support remain open under the
 [completion contract](design/G14_COMPLETION_CONTRACT.md).
 
-## Latest result — 2026-12-07
+## Latest result — 2026-12-12
+
+The complete expanded experimental Linux loopback run passed for commit `5ef4cf2`.
+Evidence: `target/checked-evidence/g14-qualification/20261212T081917.401269Z`.
+All 24 stages exited zero, with identical source hashes throughout:
+`7894e2cd7fdef14ecaa4c8c22a503ac0095583e4820649b23cad4c609ae58bc9`.
+The built CLI SHA-256 was
+`2d54a873a1420dd97705d60c7003be092f97dec4376273d6957e86f82f4c727b`.
+
+All 857 Rust tests across 19 required targets passed, with no failures, ignored
+or filtered tests. The Rust stage took 2,045.697 seconds. The run also passed
+all-target checking, strict Clippy, Rust 1.74, formatting, a fresh CLI build,
+26 client-library tests, six response tests, five routing tests, ten server-helper
+tests and five middleware tests. Source-free native consumers and independent
+HTTP peers passed, including native lifecycle, signals and relocation cases.
+Security/language/catalog/link scripts passed; the catalog covered 39 directories.
+Total run: 08:19:17–08:58:35 UTC (about 39 minutes).
+
+This supersedes the earlier focused-only evidence for routing, response helpers,
+request helpers and middleware through `5ef4cf2`. Full logs and verification.json
+remain in the evidence directory. This documentation update is outside the tested
+source hash; executable source is unchanged. The historical reports below remain
+intact. G14 remains partial: broader HTTP/TLS, remote networking, production
+identity/deployment and other-platform runtime gates are not established by this
+experimental Linux result. Windows compile checking was not requested or run.
+
+## Historical result — 2026-12-07
 
 The complete experimental Linux loopback run passed for commit `f1b0d6e`.
 Evidence directory: `target/checked-evidence/g14-qualification/20261207T112046.192305Z`.

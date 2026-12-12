@@ -13678,3 +13678,29 @@ Native integration results:
 
 Both native paths remove the app, routing, server-helper and middleware sources
 and clear PATH before startup; external policy/authentication fixtures remain.
+
+2026-12-12 expanded G14 qualification: `python3 scripts/qualify-g14.py` passed
+all 24 stages against clean source commit `5ef4cf2`, with offline workspace Rust
+tools and sandbox network access for loopback tests. Evidence retained under
+`target/checked-evidence/g14-qualification/20261212T081917.401269Z`.
+Source SHA-256 at start, every stage and finish:
+`7894e2cd7fdef14ecaa4c8c22a503ac0095583e4820649b23cad4c609ae58bc9`.
+CLI SHA-256: `2d54a873a1420dd97705d60c7003be092f97dec4376273d6957e86f82f4c727b`.
+Run time 08:19:17–08:58:35 UTC; Rust stage 2,045.697 seconds.
+
+All 857 Rust tests across 19 mandatory targets passed; none failed, ignored or
+filtered. All-target check, strict Clippy, formatting, exact Rust 1.74 check and
+fresh CLI build passed. Client26/response6/routing5/server-helper10/middleware5
+source tests and their configured CLI/native consumers passed. Native lifecycle,
+signal and relocated-offline paths passed. Node compiler-security, language tests,
+39-directory catalog and 378-Markdown/1,911-local-link checks passed.
+The harness's 26 unit tests also passed before the full run:
+`python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`.
+
+No implementation fix was needed during this run; source remained unchanged.
+Updated qualification/checklist evidence afterward only. This qualifies the
+experimental Linux subset, not all G14 or production/multiplatform readiness.
+Windows compile/runtime, macOS, mobile/browser, remote/DNS/TLS and broader server
+capabilities remain open. External auth verifier/runtime policy requirements
+remain. Next: choose the next unmet G14 capability from the completion contract.
+Local documentation commit only; no push or merge.
