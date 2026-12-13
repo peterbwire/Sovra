@@ -27,3 +27,23 @@ The initial 1,024-byte proposal exceeded the current VM materialization budget
 in its boundary test (including an array-scan variant). Revised the library cap
 to 256 bytes before completion, retaining compiler budgets and a meaningful
 accepted/exceeded boundary test. Larger query support remains future work.
+
+## Query-inspection endpoint acceptance (2026-12-13)
+
+Before editing: add `/query` and the explicit raw `/query?` prefix as application
+route selection (no percent/path normalization). Return decoded ordered fields as
+JSON arrays of [name,value], preserving duplicates. Convert query encoding/UTF-8
+errors to fixed JSON 400 and query-limit errors to 414; propagate all other errors
+through existing handler recovery. External policy remains exact raw-target
+matching: the example grants `/query` and one duplicate-tag demonstration only.
+Test fixtures explicitly grant additional test targets; an ungranted equivalent
+escape spelling must remain 403. Existing routes and host policies are unchanged.
+Verify CLI/native empty/duplicate/escaped/Unicode queries, malformed decoded UTF-8, field-limit
+refusal and raw-authority distinction, plus auth/lifecycle regressions. No host,
+compiler or language changes; no wildcard target grants.
+
+Integration discovery: host policy already refuses malformed percent escapes and
+raw-target grants above 256 bytes. The initial fixture was invalid and prevented
+startup. Keep that policy unchanged; use valid percent escapes producing invalid
+UTF-8 and a 33-field target within 256 bytes for application-level error tests.
+Malformed escape/target-length boundaries remain covered by pure-library tests.

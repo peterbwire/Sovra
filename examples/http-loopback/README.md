@@ -247,3 +247,19 @@ The external target allowlist explicitly includes `/json-media`. `/json` retains
 its byte-exact policy and `/echo` remains compatible with omitted Content-Type.
 Independent CLI/native peer tests retain all previous route cases and add ten
 media-profile cases, including full 256/257-byte values with internal whitespace.
+
+### Query inspection
+
+`/query` and the explicit raw `/query?` prefix select a query-inspection handler.
+It returns ordered `[name,value]` arrays, preserving duplicate keys. The helper
+uses form-style `+`/single percent decoding with strict UTF-8; it does not decode
+or normalize the path. Known decoding errors return JSON 400; query limits return
+414. Other recoverable errors retain the existing handler recovery path.
+
+External authorization still compares the complete raw target first. The example
+policy grants only `/query` and `/query?tag=one&tag=two`; other query strings require
+explicit grants. Equivalent decoded query spellings are not interchangeable grants.
+The independent fixtures grant extra test targets deliberately and prove that
+an ungranted lower-case escape spelling remains 403. Host policy already forbids
+malformed escapes and target grants above 256 bytes; application tests use invalid
+decoded UTF-8 and a 33-field query within the host's limit instead.

@@ -103,3 +103,7 @@ initial 1,024-byte proposal exceeded current VM materialization budgets; the
 implemented 256-byte boundary and maximum-length value have executable tests.
 VM limits remain unchanged and can still refuse under narrower caller budgets.
 See [acceptance and limits](../../docs/design/G14_FORM_QUERY.md).
+
+The HTTP reference server now demonstrates this helper through `/query`, returning
+ordered pairs. Its external policy grants only specified raw targets, before
+query decoding; the example does not introduce wildcard query authorization.

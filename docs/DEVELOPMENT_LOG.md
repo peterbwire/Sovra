@@ -13939,3 +13939,51 @@ not repeated for the pure helper. The historical full `5ef4cf2` checkpoint does
 not cover this addition. G14 remains partial; next is a deliberate query-consuming
 application example while preserving exact routing/authority boundaries. Local,
 unpushed and unmerged work.
+
+2026-12-13 G14 query-inspection endpoint: recorded acceptance before editing in
+`docs/design/G14_FORM_QUERY.md`. Added `/query` and the explicit raw `/query?`
+prefix to application dispatch, without path decoding/normalization. The handler
+returns ordered JSON [name,value] arrays. Known query-encoding/UTF-8 errors map to
+fixed JSON 400, query-limit errors to 414, and other recoverable errors propagate
+to existing handler recovery. External policy still admits the complete raw target
+before decoding; the example grants only `/query` and a duplicate-tag sample.
+
+Independent fixtures explicitly grant test query strings and retain a denied
+equivalent lowercase-percent spelling. Eight new peer cases cover empty fields,
+duplicates, plus/escaped delimiters, Unicode, raw-authority distinction, invalid
+decoded UTF-8 and a 33-field limit. Prior routes/authentication/lifecycle assertions
+remain. The test connection count changes; app demonstration count stays unchanged.
+
+Initial CLI/native attempts correctly refused an invalid fixture policy: malformed
+percent escapes and target grants above 256 bytes are already forbidden by the
+host. Replaced those grants with valid escapes producing invalid UTF-8 and a
+33-field target inside the host bound; no host policy was weakened. Clippy also
+caught nested formatting in the test grant construction; fixed it and reran lint
+and the CLI peer. Initial failed logs remain in /tmp/sovra-query-route-*.
+
+Validation (offline workspace Rust; network permission for socket fixtures):
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: passed after fixture correction and again after the lint-only formatting correction.
+- `cargo test --offline --locked --test http_server_v4 routing_integration_preserves_target_only_handler_selection`: 1 passed.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4 --all-features -- -D warnings`: passed after formatting correction.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/check-doc-links.mjs`: 382 Markdown files / 1,920 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/language changes or new external dependencies. Full
+qualification, native signal/relocation/pool variants and other OS runs were not
+repeated. External runtime policy and Python auth verifier/credentials remain
+required. G14 remains partial; the full `5ef4cf2` evidence covers its original
+snapshot only. Local, unpushed and unmerged work.
+
+Native results:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: corrected fixture passed (1 passed, 28 filtered out, 98.05 seconds); all eight query peer cases and previous route cases ran. The subsequent lint-only string-construction edit produces the same grants and passed the CLI peer again.
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (103.18 seconds).
+
+Native launches delete app/routing/server-helper/middleware source and clear PATH,
+retaining external policy/authentication fixtures.

@@ -20,9 +20,44 @@ fn route_id(method: String, target: String) -> std::Result<Int,std::Error> {
         std::Option::None() => { return std::Result::<Int,std::Error>::Ok(0); }
     }
 }
+fn is_query_target(target: String) -> std::Result<Bool,std::Error> {
+    if target == "/query" { return std::Result::<Bool,std::Error>::Ok(true); }
+    let bytes = std::bytes_from_text(target)?;
+    if std::bytes_len(bytes) < 7 { return std::Result::<Bool,std::Error>::Ok(false); }
+    let prefix = std::bytes_slice(bytes,0,7)?;
+    return std::Result::<Bool,std::Error>::Ok(prefix == std::bytes_from_text("/query?")?);
+}
+fn query_reply(request: std::JsonValue) -> std::Result<Reply<String>,std::Error> {
+    let outcome = server::request::form_query(request);
+    match outcome {
+        std::Result::Ok(fields) => {
+            let mut rows: [std::JsonValue] = [];
+            let mut index = 0;
+            while (index < std::array_len(fields)) {
+                let field = fields[index];
+                let pair = std::JsonValue::Array([std::JsonValue::String(field.name),std::JsonValue::String(field.value)]);
+                rows = std::array_append(rows,pair);
+                index = index + 1;
+            }
+            let body = std::json_stringify(std::JsonValue::Array(rows))?;
+            return std::Result::<Reply<String>,std::Error>::Ok(Reply::<String>{status:200,body:body});
+        },
+        std::Result::Err(error) => {
+            if error.code == "http_query_encoding" || error.code == "utf8" {
+                return std::Result::<Reply<String>,std::Error>::Ok(Reply::<String>{status:400,body:"{\"error\":\"invalid_query\"}"});
+            }
+            if error.code == "http_query_limit" {
+                return std::Result::<Reply<String>,std::Error>::Ok(Reply::<String>{status:414,body:"{\"error\":\"query_limit\"}"});
+            }
+            return std::Result::<Reply<String>,std::Error>::Err(error);
+        }
+    }
+}
 fn handler(request: std::JsonValue) -> std::Result<Reply<String>, std::Error> {
     let target = server::request::target(request)?;
     let method = server::request::method(request)?;
+    let query = is_query_target(target)?;
+    if query == true { return query_reply(request); }
     let route = route_id(method, target)?;
     if route == 1 {
         return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 200, body: "{\"ok\":true}"});

@@ -90,13 +90,14 @@ impl Fixture {
             root.join("app/main.svr"),
             include_str!("../examples/http-loopback/app/main.svr")
                 .replace("47123", &port.to_string())
-                .replace("serve(13)", "serve(36)"),
+                .replace("serve(13)", "serve(44)"),
         )
         .unwrap();
         std::fs::write(
             root.join("policy.json"),
             include_str!("../examples/http-loopback/policy.json")
-                .replace("47123", &port.to_string()),
+                .replace("47123", &port.to_string())
+                .replace("\"/query\",", &format!("\"/query\", \"/query?name=a+b&x=%26%3D\", \"/query?u=%CE%BB\", \"/query?bad=%C0%AF\", \"/query?bad=%FF\", \"/query?{}\",", ("x=&".repeat(32) + "x="))),
         )
         .unwrap();
         Self { root, port }
@@ -159,6 +160,7 @@ for fields,payload,status,expected in [
  ([('Content-Type','application/json'+' '*226+';charset=utf-8')],b'{}',200,{}),
  ([('Content-Type','application/json'+' '*227+';charset=utf-8')],b'{}',415,{'error':'unsupported_media_type'})]:
  cases.append(('POST','/json-media',{'media':fields,'payload':payload},status,expected))
+cases += [('GET','/query',None,200,[]),('GET','/query?tag=one&tag=two',None,200,[['tag','one'],['tag','two']]),('GET','/query?name=a+b&x=%26%3D',None,200,[['name','a b'],['x','&=']]),('GET','/query?u=%CE%BB',None,200,[['u','λ']]),('GET','/query?u=%ce%bb',None,403,None),('GET','/query?bad=%C0%AF',None,400,{'error':'invalid_query'}),('GET','/query?bad=%FF',None,400,{'error':'invalid_query'}),('GET','/query?'+'x=&'*32+'x=',None,414,{'error':'query_limit'})]
 slow=None
 for index,(method,target,body,status,expected) in enumerate(cases):
  if index in (0,1):
