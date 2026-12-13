@@ -13987,3 +13987,32 @@ Native results:
 
 Native launches delete app/routing/server-helper/middleware source and clear PATH,
 retaining external policy/authentication fixtures.
+
+2026-12-13 G14 TLS/remote transport assessment: reviewed Cargo/MSRV/unsafe policy,
+existing 50-ms loopback connect/grant handling, external v4 policy, native offline
+payload/vendor verification and the approved signal dependency precedent.
+Prepared `docs/design/G14_TLS_CLIENT_PLAN.md` with alternatives, authority model,
+implementation sequence, affected files, failure tests and acceptance gates.
+
+Read current crates.io metadata: rustls 0.23.49 declares Rust 1.71, ring 0.17.14
+Rust 1.66, native-tls 0.2.18 Rust 1.80, and webpki-roots 1.0.12 Rust 1.71. Read
+Rustls/ring dependency metadata too. This is metadata evidence only, not a resolved
+closure, build, security audit, license-completeness finding or production claim.
+Recommended candidate is pinned Rustls with default features disabled, std/ring
+selected and TLS 1.3 only; no public roots dependency for the initial local test
+trust boundary. Rust 1.74, vendored offline payload, no own unsafe code and old
+plaintext authority remain required. Provider C/assembly build requirements and
+transitive unsafe/MSRV/advisory review must be measured, not assumed away.
+
+The first proposed scope is explicitly granted loopback TLS clients. Remote/DNS,
+inbound TLS, public trust lifecycle and production revocation/deployment stay
+separate. The repository roadmap explicitly requires founder approval for major
+dependency changes; therefore no Cargo/lock/vendor/runtime/host changes were made.
+Updated the existing G14 checklist and A09 backlog with the pending decision.
+No compiler or runtime tests were rerun for this documentation-only proposal.
+Next action after approval is complete dependency/offline-payload qualification,
+not remote deployment. Changes remain local, unpushed and unmerged.
+
+Documentation validation: `node scripts/check-doc-links.mjs` passed (383 Markdown
+files / 1,922 local links; external URLs and fragments excluded), and
+`git diff --check` passed.

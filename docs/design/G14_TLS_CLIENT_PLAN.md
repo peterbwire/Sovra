@@ -1,0 +1,139 @@
+# G14 TLS client dependency and transport proposal
+
+Status: **proposed — founder approval required before dependency or host changes**.
+Assessment date: 2026-12-13. This document introduces no dependency or network grant.
+
+## Current boundary and next scope
+
+The current network host connects only to 127.0.0.1 under exact port grants.
+`network_v4.rs` uses a connect timeout capped at 50 ms; this is not a suitable
+assumption for general Internet latency. Existing HTTP clients are plaintext.
+Sovra forbids unsafe code in its own source, requires Rust 1.74, and builds native
+runners offline from a checked relocated runtime payload with vendored dependencies.
+The current direct dependency is Linux signal-hook; its approved strategy must
+not be mistaken for approval to add TLS.
+
+Recommend a **TLS client foundation over explicitly granted loopback endpoints**
+first, with independent local TLS peers. This proves certificate verification,
+HTTP integration, cleanup and offline packaging before enabling remote addresses.
+Do not broaden `connect_ports`, reuse listen grants or silently wrap existing
+plaintext requests. Remote/DNS, inbound TLS servers and general HTTPS deployment
+remain distinct G14 work after this foundation.
+
+## Dependency alternatives and evidence
+
+Metadata read from crates.io on the assessment date (not an audit or build result):
+
+| Candidate | Published metadata | Assessment |
+| --- | --- | --- |
+| rustls 0.23.49 | Rust 1.71; Apache-2.0 OR ISC OR MIT | Recommended candidate; explicit provider and verification configuration. |
+| ring 0.17.14 | Rust 1.66; Apache-2.0 AND ISC | Proposed provider; native C/assembly build and transitive unsafe code require review. |
+| native-tls 0.2.18 | Rust 1.80; MIT OR Apache-2.0 | Current release exceeds the repository MSRV and introduces differing OS TLS backends. No MSRV increase proposed. |
+| webpki-roots 1.0.12 | Rust 1.71; CDLA-Permissive-2.0 | Not needed for the initial explicitly supplied test trust anchors. Public trust-store lifecycle remains a later decision. |
+| Rustls default provider (AWS-LC) | Current defaults include AWS-LC, logging, TLS 1.2 and post-quantum preference | Viable alternative, but broader provider/build review than the initial ring proposal. Not selected by default. |
+| Direct OpenSSL or a TLS subprocess | Adds system-library/tool/runtime packaging and platform differences | Do not make native applications depend on an external TLS executable. OpenSSL may serve as an independent test peer. |
+
+Sources: [Rustls metadata](https://crates.io/api/v1/crates/rustls/0.23.49),
+[ring metadata](https://crates.io/api/v1/crates/ring/0.17.14),
+[native-tls metadata](https://crates.io/api/v1/crates/native-tls/0.2.18),
+[roots metadata](https://crates.io/api/v1/crates/webpki-roots/1.0.12).
+
+Proposed root selection: pin Rustls `=0.23.49`, disable default features, enable
+`std` and `ring`; pin ring `=0.17.14` in the resolved closure. Start with TLS 1.3
+and HTTP/1.1 only. Do not enable TLS 1.2, early data, certificate compression,
+key logging or a process-global provider installation. No FIPS/post-quantum claim.
+
+Root MSRV metadata is insufficient: Rustls depends on rustls-pki-types,
+rustls-webpki, subtle, zeroize and once_cell; ring also uses build/runtime crates
+including cc/getrandom/libc/untrusted and target-specific dependencies. Resolve and
+review the complete closure before adding it, including compatible transitive
+pins and advisories. Reject an incompatible or vulnerable candidate rather than
+raising MSRV or selecting an unreviewed older release silently. A different
+provider/version strategy requires updating this decision for review.
+
+No dependency closure, advisory scan, build, licensing completeness or memory
+bound has yet been validated. Approval authorizes that work, not a security claim.
+
+## Proposed authority and execution shape
+
+- Add a separate optional `tls_clients` list in external v4 host policy, bounded
+  to 16 distinct named endpoint grants. Omission denies TLS. A grant binds an
+  endpoint alias, loopback port, exact ASCII certificate server name and explicitly
+  supplied trust-anchor file. Port zero, wildcards and malformed/duplicate grants
+  refuse. Do not inherit plaintext, listener, environment or OS proxy authority.
+- A proposed `https.get` request selects an endpoint alias and raw target only.
+  The source cannot override address, trust, SNI, verification, protocol version
+  or client credentials. Existing `http.*` operations retain their contracts.
+- TCP still connects to 127.0.0.1 in the first profile. SNI/certificate identity
+  are checked against the policy name, not an untrusted Host or forwarded header.
+  Host and ALPN are derived consistently; advertise only http/1.1 and refuse a
+  negotiated incompatible protocol. Never fall back to plaintext.
+- Trust files are explicitly external policy inputs, bounded and captured before
+  socket effects using guarded file handling. No ambient root discovery or public
+  root bundle in this first profile. Validate expiry, chain and server name using
+  the selected verifier; never ship a skip-verification switch.
+- Pending TCP/TLS/HTTP operations share the original monotonic deadline,
+  cancellation, work/I/O and stream-custody limits. Failed handshake, verification,
+  truncated TLS, close, drain or cancellation must release ownership. Keep raw
+  socket operations separate from TLS application I/O so no ciphertext/plaintext
+  confusion is possible. No successful response before authenticated completion.
+- Disable cross-endpoint session sharing and 0-RTT. Redirects, DNS, retries,
+  cookies, client certificates and credential forwarding remain unsupported.
+- Bound handshake records/buffers, peer certificate input and retained output
+  through real library APIs. Document unavoidable provider work; no hard CPU or
+  allocation guarantee merely because socket reads are bounded. If current
+  interfaces cannot meet the selected bounds, stop before exposing source calls.
+
+Exact JSON field grammar, byte caps and error schema must be recorded and tested
+before implementation of the policy step. This proposal fixes the authority
+separation; it does not approve arbitrary additional knobs.
+
+## Milestones and acceptance
+
+1. **Dependency and offline payload gate.** Resolve/pin the complete closure;
+   review source/provenance/advisories/licenses/target/MSRV and provider internals.
+   Vendor sources and notices; update package/payload verification together.
+   Pass exact Rust 1.74, all-target check/Clippy and existing vendor/payload tests.
+   Build a relocated native runner offline with an empty Cargo home. Report any
+   C compiler/assembler requirements at build time, and prove no added tool is
+   needed by the resulting executable at runtime. Do not relax payload limits
+   without measured file/size justification and review.
+2. **Trusted Rust TLS owner.** Test a real independent loopback peer: valid chain,
+   wrong name/root, expired certificate, fragmented handshake, no application
+   bytes before verification, timeout/cancellation, peer truncation and cleanup.
+   Test TLS-1.2-only refusal for the selected TLS-1.3 profile. Test concurrent
+   host scopes and provider configuration without global registration.
+3. **Explicit policy/source/native integration.** Document strict operation and
+   policy schemas, then prove no-grant/listen-only/plaintext-only denial before
+   connection; unchanged old policy behavior; malformed trust inputs before
+   effects; and a Sovra GET using existing response metadata helpers. Repeat after
+   app/library removal with cleared PATH and external trust/policy fixtures.
+4. **Qualification and limits.** Add mandatory positive-evidence stages to G14,
+   preserve HTTP framing regressions, run the full Linux profile and retain exact
+   versions/hashes. Other OS runtime, production identity/revocation and remote
+   networking are not implied by local TLS success.
+
+## Remote transport follow-up (not enabled by the first milestones)
+
+Decide endpoint identity/address grants, DNS resolution budgets and rebinding
+checks, forbidden destinations, redirect reauthorization, proxy policy, trust
+updates/revocation and connection timeout behavior before any remote socket API.
+The present 50-ms loopback connect limit must be reassessed without silent retries
+or blocking cancellation regressions. Server certificate/key custody and inbound
+TLS are separate from client verification. No public-network tests using private
+credentials or deployment changes are authorized by this plan.
+
+## Files affected after approval
+
+- `Cargo.toml`, `Cargo.lock`, `.cargo/config.toml`, `vendor/`, `third-party.json`,
+  `THIRD_PARTY_NOTICES.txt` and package inclusion/provenance checks.
+- `src/native_build.rs`, runtime-source manifests/runner packaging,
+  `scripts/build-native-runtime-payload.ps1`, native/vendor verification tests.
+- New trusted TLS owner beside `src/compiler/v2/network_v4.rs`, plus
+  `network_host_v4.rs`, `data_host_policy.rs` and HTTP client integration.
+- Explicit Sovra client helpers/examples, independent peer tests,
+  `scripts/qualify-g14.py`, qualification/support/checklist documentation.
+
+Approval requested: proceed with this Rustls/ring **loopback TLS client** strategy
+and the dependency/offline-payload gate first, preserving MSRV and old authority.
+Do not add remote access, change language semantics or claim production TLS.

@@ -68,3 +68,14 @@ A01 passed its focused CLI/native acceptance. A02 is the next qualification step
 open its PR before beginning the next G task. Push completed slices without
 waiting for CI, but do not report pending jobs as passed. Major architectural
 work above remains proposed for founder approval.
+
+## A09 transport decision prepared — 2026-12-13
+
+The [TLS client proposal](design/G14_TLS_CLIENT_PLAN.md) compares current dependency
+metadata against Rust 1.74 and relocated/offline native packaging. Recommended
+next scope is Rustls/ring with explicit loopback TLS client grants, independently
+verified trust and no plaintext fallback. Full dependency-closure/MSRV/advisory/
+license/provider review and offline packaging are mandatory before exposure.
+The proposal awaits founder approval; no dependencies, TLS operations or remote
+network permissions have been added. DNS/remote grants, inbound TLS and production
+trust/revocation remain separate A09 decisions.
