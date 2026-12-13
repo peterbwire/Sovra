@@ -26,7 +26,7 @@ Repeated reads leave the input unchanged. Existing compiler/VM resource limits
 apply; no network or filesystem host operation is performed.
 
 Validation: `python3 scripts/test-http-server-library.py` runs a separate local
-package consumer's fifteen named tests, CLI execution and a native executable after
+package consumer's twenty-one named tests, CLI execution and a native executable after
 removing both source trees and clearing PATH. See the
 [acceptance contract](../../docs/design/G14_SERVER_REQUEST_LIBRARY.md).
 The HTTP reference server now uses these readers for method, target and JSON
@@ -78,3 +78,28 @@ Inputs remain unchanged. Authentication, protocol validation and Authorization
 redaction remain with the host; lookup cannot recover redacted credentials or
 merge discarded trailers. Caller-created JSON is not trusted identity metadata.
 See [acceptance](../../docs/design/G14_REQUEST_HEADERS.md).
+
+## Explicit form-query decoding
+
+`server::request::form_query(request)` returns
+`Result<[server::request::QueryField<String>],Error>`. Each record has a String
+`name` and `value`. The helper caps the complete UTF-8 target at 256 bytes and
+returns at most 32 nonempty fields (`http_query_limit` on excess).
+
+It reads after the first `?`, splits raw `&` segments and splits each segment at
+its first `=`. Empty segments are ignored; empty names and values are preserved;
+missing `=` means an empty value. Duplicates keep source order. No query or an
+empty query produces an empty array.
+
+This is explicit form-style decoding: `+` becomes space, `%HH` decodes once,
+and names/values must decode as strict UTF-8. Encoded delimiters remain data.
+Invalid/truncated escapes and raw `#` return `http_query_encoding` with original
+target byte offsets. UTF-8 failures retain decoded-component codec offsets.
+No partial result is returned on a late error; input is unchanged.
+
+The path is not decoded or normalized, and existing exact routing is unchanged.
+This is not a general URL validator, sanitizer or authorization decision. The
+initial 1,024-byte proposal exceeded current VM materialization budgets; the
+implemented 256-byte boundary and maximum-length value have executable tests.
+VM limits remain unchanged and can still refuse under narrower caller budgets.
+See [acceptance and limits](../../docs/design/G14_FORM_QUERY.md).

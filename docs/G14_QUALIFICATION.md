@@ -391,3 +391,8 @@ The restricted JSON media follow-up expands the middleware consumer to fifteen
 named tests, adding casing/OWS/quoted UTF-8, full-value refusal, 256/257 boundaries,
 header errors and short-circuit behavior. The same native harness runs all fifteen.
 These are focused results after `5ef4cf2`, not a replacement full qualification.
+
+The later form-query helper expands the server-library consumer to twenty-one
+named tests, including decoding/errors, duplicate order and 256-byte/32-field
+boundaries. The existing source-free native harness executes all twenty-one.
+The dated full `5ef4cf2` checkpoint does not cover this later addition.

@@ -239,4 +239,78 @@ fn request_header_limits() -> std::Result<Bool,std::Error> {
     return rejects_headers("{\"headers\":[" + fields + ",{\"name\":\"x\",\"value\":\"\"}]}","x","http_request_headers");
 }
 fn test_request_header_limits() { checked(request_header_limits()); }
-fn main() { test_request_header_values(); test_request_header_query_errors(); test_request_header_shapes(); test_request_header_late_codec_error(); test_request_header_limits(); test_response_binary_repeated(); test_response_text_exact(); test_response_json_serialization(); test_response_invalid_statuses(); test_response_bodyless_statuses(); test_exact_and_repeated_reads(); test_binary_and_empty(); test_malformed_fields(); test_decoding_errors(); test_json_values(); }
+fn query_request(target: String) -> std::Result<std::JsonValue,std::Error> {
+    let encoded = std::json_stringify(std::JsonValue::String(target))?;
+    return std::json_parse("{\"target\":" + encoded + "}");
+}
+fn query_empty() -> std::Result<Bool,std::Error> {
+    let absent = server::request::form_query(query_request("/raw%zz")?)?;
+    let empty = server::request::form_query(query_request("/p?")?)?;
+    let separators = server::request::form_query(query_request("/p?&&")?)?;
+    return std::Result::<Bool,std::Error>::Ok(std::array_len(absent) == 0 && std::array_len(empty) == 0 && std::array_len(separators) == 0);
+}
+fn test_query_empty() { checked(query_empty()); }
+fn query_values() -> std::Result<Bool,std::Error> {
+    let request = query_request("/p?a=1&&a=2&flag&=v&x=a=b?c&")?;
+    let before = std::json_stringify(request)?;
+    let fields = server::request::form_query(request)?;
+    let again = server::request::form_query(request)?;
+    require(std::array_len(fields) == 5 && before == std::json_stringify(request)? && std::to_string(fields) == std::to_string(again));
+    require(fields[0].name == "a" && fields[0].value == "1" && fields[1].name == "a" && fields[1].value == "2");
+    require(fields[2].name == "flag" && fields[2].value == "" && fields[3].name == "" && fields[3].value == "v");
+    return std::Result::<Bool,std::Error>::Ok(fields[4].name == "x" && fields[4].value == "a=b?c");
+}
+fn test_query_order_and_empty_fields() { checked(query_values()); }
+fn query_decoding() -> std::Result<Bool,std::Error> {
+    let fields = server::request::form_query(query_request("/p?first+name=a%2Bb+%26%3d&%CE%BB=%ce%bb&once=%2526&hash=%23&raw=λ")?)?;
+    require(std::array_len(fields) == 5);
+    require(fields[0].name == "first name" && fields[0].value == "a+b &=");
+    require(fields[1].name == "λ" && fields[1].value == "λ");
+    return std::Result::<Bool,std::Error>::Ok(fields[2].value == "%26" && fields[3].value == "#" && fields[4].value == "λ");
+}
+fn test_query_decoding_once() { checked(query_decoding()); }
+fn query_error_at(target: String, code: String, index: Int) -> std::Result<Bool,std::Error> {
+    let outcome = server::request::form_query(query_request(target)?);
+    match outcome {
+        std::Result::Ok(fields) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(error.code == code && std::to_string(error.offset) == std::to_string(std::Option::<Int>::Some(index))); }
+    }
+}
+fn test_query_encoding_errors() {
+    checked(query_error_at("/p?x=%","http_query_encoding",5));
+    checked(query_error_at("/p?x=%0","http_query_encoding",5));
+    checked(query_error_at("/p?x=%GG","http_query_encoding",5));
+    checked(query_error_at("/p?x=ok&x=%Q0","http_query_encoding",10));
+    checked(query_error_at("/p?x=%2&y=1","http_query_encoding",5));
+    checked(query_error_at("/p?x=a#b","http_query_encoding",6));
+    checked(query_error_at("/p#x","http_query_encoding",2));
+}
+fn query_utf8() -> std::Result<Bool,std::Error> {
+    let outcome = server::request::form_query(query_request("/p?x=%FF")?);
+    let raw = std::bytes_from_base64("/w==")?;
+    require(same_error::<[server::request::QueryField<String>],String>(outcome,std::bytes_to_utf8(raw)));
+    let malformed = server::request::form_query(std::json_parse("{}")?);
+    return std::Result::<Bool,std::Error>::Ok(refused::<[server::request::QueryField<String>]>(malformed,"http_request_value"));
+}
+fn test_query_utf8_and_field_errors() { checked(query_utf8()); }
+fn query_bounds() -> std::Result<Bool,std::Error> {
+    let mut target = "/p?";
+    let mut index = 0;
+    while index < 32 {
+        if index != 0 { target = target + "&"; }
+        target = target + "x=";
+        index = index + 1;
+    }
+    let fields = server::request::form_query(query_request(target)?)?;
+    require(std::array_len(fields) == 32);
+    require(query_error_at(target + "&x=","http_query_limit",99)?);
+    let empty = server::request::form_query(query_request("/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")?)?; require(std::array_len(empty) == 0);
+    require(query_error_at("/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","http_query_limit",256)?);
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn query_max_value() -> std::Result<Bool,std::Error> {
+    let fields = server::request::form_query(query_request("/p?x=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")?)?;
+    return std::Result::<Bool,std::Error>::Ok(std::array_len(fields) == 1 && fields[0].value == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+}
+fn test_query_limits() { checked(query_bounds()); checked(query_max_value()); }
+fn main() { test_query_empty(); test_query_order_and_empty_fields(); test_query_decoding_once(); test_query_encoding_errors(); test_query_utf8_and_field_errors(); test_query_limits(); test_request_header_values(); test_request_header_query_errors(); test_request_header_shapes(); test_request_header_late_codec_error(); test_request_header_limits(); test_response_binary_repeated(); test_response_text_exact(); test_response_json_serialization(); test_response_invalid_statuses(); test_response_bodyless_statuses(); test_exact_and_repeated_reads(); test_binary_and_empty(); test_malformed_fields(); test_decoding_errors(); test_json_values(); }

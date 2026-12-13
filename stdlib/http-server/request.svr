@@ -122,4 +122,84 @@ mod request {
         }
         return std::Result::<[std::Bytes],std::Error>::Err(invalid());
     }
+    export struct QueryField<T> { name: String, value: T }
+    fn query_error(code: String, message: String, index: Int) -> std::Error {
+        return std::Error{code:code,message:message,offset:std::Option::<Int>::Some(index)};
+    }
+    fn query_hex(code: Int) -> Int {
+        if code >= 48 && code <= 57 { return code - 48; }
+        if code >= 65 && code <= 70 { return code - 55; }
+        if code >= 97 && code <= 102 { return code - 87; }
+        return 0 - 1;
+    }
+    fn query_text(raw: std::Bytes, start: Int, end: Int) -> std::Result<String,std::Error> {
+        let scan = std::bytes_to_array(raw)?;
+        let mut decoded: [std::Byte] = [];
+        let mut index = start;
+        while (index < end) {
+            let mut code = std::byte_to_int(scan[index]);
+            if code == 37 {
+                if (index + 2 >= end) {
+                    return std::Result::<String,std::Error>::Err(query_error("http_query_encoding","incomplete percent escape",index));
+                }
+                let high = query_hex(std::byte_to_int(scan[index + 1]));
+                let low = query_hex(std::byte_to_int(scan[index + 2]));
+                if high < 0 || low < 0 {
+                    return std::Result::<String,std::Error>::Err(query_error("http_query_encoding","invalid percent escape",index));
+                }
+                code = high * 16 + low;
+                index = index + 2;
+            } else {
+                if code == 43 { code = 32; }
+            }
+            decoded = std::array_append(decoded,std::byte_from_int(code)?);
+            index = index + 1;
+        }
+        return std::bytes_to_utf8(std::bytes_from_array(decoded)?);
+    }
+    // Explicit form decoding only; raw target routing remains separate.
+    export fn form_query(request: std::JsonValue) -> std::Result<[QueryField<String>],std::Error> {
+        let raw = std::bytes_from_text(target(request)?)?;
+        let size = std::bytes_len(raw);
+        if size > 256 {
+            return std::Result::<[QueryField<String>],std::Error>::Err(query_error("http_query_limit","at most 256 target bytes required",256));
+        }
+        let scan = std::bytes_to_array(raw)?;
+        let mut start = size;
+        let mut index = 0;
+        while (index < size) {
+            let code = std::byte_to_int(scan[index]);
+            if code == 35 {
+                return std::Result::<[QueryField<String>],std::Error>::Err(query_error("http_query_encoding","raw fragment marker forbidden",index));
+            }
+            if (code == 63 && start == size) { start = index + 1; }
+            index = index + 1;
+        }
+        let mut fields: [QueryField<String>] = [];
+        while (start < size) {
+            let mut end = start;
+            let mut equal = size;
+            let mut done = false;
+            while (end < size && done == false) {
+                let code = std::byte_to_int(scan[end]);
+                if code == 38 { done = true; } else {
+                    if (code == 61 && equal == size) { equal = end; }
+                    end = end + 1;
+                }
+            }
+            if (end > start) {
+                if std::array_len(fields) >= 32 {
+                    return std::Result::<[QueryField<String>],std::Error>::Err(query_error("http_query_limit","at most 32 query fields required",start));
+                }
+                let mut name_end = equal;
+                let mut value_start = equal + 1;
+                if (equal == size) { name_end = end; value_start = end; }
+                let name = query_text(raw,start,name_end)?;
+                let value = query_text(raw,value_start,end)?;
+                fields = std::array_append(fields,QueryField::<String>{name:name,value:value});
+            }
+            start = end + 1;
+        }
+        return std::Result::<[QueryField<String>],std::Error>::Ok(fields);
+    }
 }

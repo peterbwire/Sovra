@@ -13901,3 +13901,41 @@ Native results:
 
 Both native paths delete app/routing/server-helper/middleware sources and clear
 PATH before startup, retaining external runtime policy and authentication fixtures.
+
+2026-12-13 G14 form-query reader completion: collected the successful native
+result from the slice started 2026-12-12. Acceptance was recorded before editing
+in `docs/design/G14_FORM_QUERY.md`. Added `server::request::form_query` with typed
+ordered name/value records. It splits the raw query before decoding, ignores
+empty segments, preserves duplicate/empty fields, decodes percent escapes once,
+explicitly treats plus as space, and requires strict UTF-8. Path routing remains
+raw and unchanged. Invalid escapes/raw fragments report original target byte
+offsets; UTF-8 errors retain decoded-component offsets. Late errors publish no
+partial result. This is not URL validation, sanitization or authorization.
+
+The initial 1,024-byte proposal failed its real boundary test with VM
+Materialization(NodeLimit), including an array-scan variant. Narrowed the new
+helper to 256 complete UTF-8 target bytes and 32 nonempty query fields rather
+than changing compiler budgets. Both accepted/exceeded boundaries and a full
+256-byte target with a long decoded value now pass. Larger-query support remains
+open; narrower caller budgets can still refuse. No existing helper behavior changed.
+
+Six new named consumer tests bring the server-library suite to twenty-one:
+absent/empty queries, ordered duplicates and empty fields, plus/encoded delimiter/
+Unicode/single decoding, malformed escapes/fragments, UTF-8/field errors and
+resource boundaries. The harness requires all twenty-one named passes and invokes
+the same tests through CLI and native entry points.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-server-library`: 21 passed, 0 failed after the cap revision and maximum-value assertion.
+- `python3 scripts/test-http-server-library.py`: all 21 named tests, CLI execution and native execution passed after app/library source removal and PATH clearing; retained log `/tmp/sovra-form-query.log`. Native compilation used offline workspace Rust tools.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed during the slice.
+- `node scripts/check-doc-links.mjs`: 382 Markdown files / 1,920 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No new dependencies, host operations or compiler/runtime/language semantics.
+Rust suites, live server integration, full qualification and other OS runs were
+not repeated for the pure helper. The historical full `5ef4cf2` checkpoint does
+not cover this addition. G14 remains partial; next is a deliberate query-consuming
+application example while preserving exact routing/authority boundaries. Local,
+unpushed and unmerged work.
