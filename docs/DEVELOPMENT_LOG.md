@@ -14262,3 +14262,26 @@ tests, loopback permission enabled), `cargo +1.74.0 check --locked --all-targets
 `cargo clippy --locked --all-targets --all-features -- -D warnings`, formatting,
 documentation links and diff checks. Full G14, standalone native HTTPS and other-OS
 execution were not run. Changes remain local, unpushed and unmerged.
+
+## 2026-12-14 — G14 cooperative caller checkpoints through TLS transport
+
+Added checkpoint-aware reserved authentication and application exchange APIs,
+preserving caller errors as outer results and transport failures as inner results.
+Kept old APIs through infallible wrappers. Checkpoints cover admission, I/O,
+packet processing, waits and result publication with stop/deadline rechecks;
+cryptographic provider calls remain non-preemptible.
+
+Tests prove unchanged caller error allocation identity, no ClientHello on
+preflight failure, cancellation during an observed pending handshake with slot
+release, and discarded output after an independent peer sends a partial TLS
+application response. Existing HTTPS host behavior is included in the rerun.
+This is transport support for VM integration, not a newly enabled source operation.
+Next: thread the VM callback through the host helper, admit the exact HTTPS source
+schema and validate VM result bounds/native execution. G14 remains partial.
+
+Validation passed on Linux: `cargo test --locked --test tls_transport_v4 --test
+tls_host_v4` (13 transport and 6 host tests, loopback permission enabled),
+`cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, documentation links and diff checks. Full G14,
+source/native HTTPS and other-OS runtime execution were not run. No push or merge.

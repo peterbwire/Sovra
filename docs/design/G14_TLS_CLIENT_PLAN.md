@@ -433,3 +433,29 @@ No source operation has been registered. Remaining work includes the exact HTTPS
 source schema, VM checkpoint/cancellation integration, response admission under
 VM limits, standalone native acceptance and full G14 qualification. Trusted Rust
 helper success does not imply these layers are complete.
+
+## Caller checkpoint propagation in TLS transport — 2026-12-14
+
+Added `authenticate_reserved_loopback_tls_with_checkpoint` and
+`AuthenticatedTlsStream::exchange_with_checkpoint`, following the network
+adapter's nested result convention: `Result<Result<T, TlsHandshakeError>, E>`.
+The caller's arbitrary error is returned unchanged as the outer error; it is
+neither cloned nor converted into a transport error. Existing APIs delegate with
+an infallible checkpoint and retain their contracts.
+
+Checkpoints run before admission/I/O, between pump stages, before processing
+received TLS packets, while waiting and before application-result publication.
+Stop/time controls are checked around the callback, so a callback that consumes
+the deadline cannot authorize a later socket effect. Provider work remains
+non-preemptible. Failure closes the consumed owner, releases reservations and
+discards partial application output.
+
+Tests preserve the identity of a caller-owned error allocation, prove preflight
+failure sends no ClientHello, observe real ClientHello bytes before cancelling a
+pending handshake and verify slot cleanup. An independent peer sends partial
+authenticated response bytes before triggering the caller failure; no response
+is returned. Existing TLS/HTTPS behavior remains covered.
+
+This provides the transport hook needed by the VM, but does not yet route the VM
+callback through the host HTTPS helper or register `https.get`. Those host/source
+changes, response materialization checks and native acceptance remain next.

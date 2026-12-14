@@ -443,3 +443,120 @@ fn reserved_tls_honors_narrower_network_deadline_and_configuration_cleanup() {
         }
     }
 }
+
+#[test]
+#[cfg(target_os = "linux")]
+fn caller_checkpoint_error_survives_pending_handshake_and_releases_reservation() {
+    use sovra::compiler::v2::{
+        authenticate_reserved_loopback_tls_with_checkpoint, LoopbackNetwork, NetworkLimits,
+    };
+    use std::io::Read;
+    for preflight in [true, false] {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut network = LoopbackNetwork::new(NetworkLimits {
+            streams: 1,
+            ..NetworkLimits::DEFAULT
+        })
+        .unwrap();
+        network.grant_connect_port(port).unwrap();
+        let stream = network.connect(port, || Ok::<(), ()>(())).unwrap().unwrap();
+        let (mut peer, _) = listener.accept().unwrap();
+        peer.set_nonblocking(true).unwrap();
+        let mut marker = Some(Box::new(1234_u64));
+        let original = &**marker.as_ref().unwrap() as *const u64;
+        let mut observed = false;
+        let result = authenticate_reserved_loopback_tls_with_checkpoint(
+            stream,
+            "fixture.test",
+            &[ROOT],
+            Instant::now() + Duration::from_secs(3),
+            &AtomicBool::new(false),
+            TlsHandshakeLimits::default(),
+            || {
+                if preflight {
+                    return Err(marker.take().unwrap());
+                }
+                let mut bytes = [0; 4096];
+                match peer.read(&mut bytes) {
+                    Ok(n) if n > 0 => {
+                        observed = true;
+                        assert_eq!(network.usage(), (0, 1));
+                        Err(marker.take().unwrap())
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(()),
+                    other => panic!("unexpected peer state {other:?}"),
+                }
+            },
+        );
+        let returned = result.unwrap_err();
+        assert_eq!(
+            &*returned as *const u64, original,
+            "caller error was replaced"
+        );
+        assert_eq!(observed, !preflight);
+        assert_eq!(network.usage(), (0, 0));
+        peer.set_nonblocking(false).unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(1))).unwrap();
+        let mut remaining = Vec::new();
+        peer.read_to_end(&mut remaining).unwrap();
+        if preflight {
+            assert!(remaining.is_empty());
+        }
+    }
+}
+#[test]
+fn caller_checkpoint_error_discards_authenticated_partial_response() {
+    let mut child = Command::new("python3")
+        .arg(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/tls-client/peer.py"
+        ))
+        .arg("app-partial")
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut output = BufReader::new(child.stdout.take().unwrap());
+    let mut port = String::new();
+    output.read_line(&mut port).unwrap();
+    let socket = TcpStream::connect(format!("127.0.0.1:{}", port.trim())).unwrap();
+    let cancel = AtomicBool::new(false);
+    let owner = authenticate_loopback_tls(
+        socket,
+        "fixture.test",
+        &[ROOT],
+        Instant::now() + Duration::from_secs(3),
+        &cancel,
+        TlsHandshakeLimits::default(),
+    )
+    .unwrap();
+    let ready = Arc::new(AtomicBool::new(false));
+    let signal = ready.clone();
+    let observer = std::thread::spawn(move || {
+        let mut line = String::new();
+        output.read_line(&mut line).unwrap();
+        assert_eq!(line.trim(), "application request verified");
+        line.clear();
+        output.read_line(&mut line).unwrap();
+        assert_eq!(line.trim(), "partial response sent");
+        signal.store(true, Ordering::Release);
+        line.clear();
+        output.read_line(&mut line).unwrap();
+        assert_eq!(
+            line.trim(),
+            "peer verified authenticated application exchange"
+        );
+    });
+    let mut marker = Some(Box::new(5678_u64));
+    let original = &**marker.as_ref().unwrap() as *const u64;
+    let result = owner.exchange_with_checkpoint(b"ping", 4, &cancel, || {
+        if ready.load(Ordering::Acquire) {
+            Err(marker.take().unwrap())
+        } else {
+            Ok(())
+        }
+    });
+    assert_eq!(&*result.unwrap_err() as *const u64, original);
+    observer.join().unwrap();
+    assert!(child.wait().unwrap().success());
+}

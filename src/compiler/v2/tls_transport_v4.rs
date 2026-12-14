@@ -64,8 +64,12 @@ impl AuthenticatedTlsStream {
     }
 }
 impl AuthenticatedTlsStream {
-    fn pump(&mut self, cancel: &AtomicBool) -> Result<(), TlsHandshakeError> {
-        control(self.deadline, cancel)?;
+    fn pump(
+        &mut self,
+        cancel: &AtomicBool,
+        checkpoint: &mut dyn FnMut() -> bool,
+    ) -> Result<(), TlsHandshakeError> {
+        checked_control(self.deadline, cancel, checkpoint)?;
         if self.steps_remaining == 0 || self.wire_remaining == 0 {
             return Err(TlsHandshakeError::Limit);
         }
@@ -86,7 +90,7 @@ impl AuthenticatedTlsStream {
                 Err(_) => return Err(TlsHandshakeError::Io),
             }
         }
-        control(self.deadline, cancel)?;
+        checked_control(self.deadline, cancel, checkpoint)?;
         if self.connection.wants_read() && self.wire_remaining > 0 {
             let mut reader = (&mut self.socket).take(self.wire_remaining.min(self.io_limit) as u64);
             match self.connection.read_tls(&mut reader) {
@@ -94,6 +98,7 @@ impl AuthenticatedTlsStream {
                 Ok(n) => {
                     self.wire_remaining -= n;
                     progress = true;
+                    checked_control(self.deadline, cancel, checkpoint)?;
                     self.connection
                         .process_new_packets()
                         .map_err(|_| TlsHandshakeError::Tls)?;
@@ -120,18 +125,41 @@ impl AuthenticatedTlsStream {
     /// authenticated close_notify. This is transport only, not HTTP framing or
     /// retry logic; successful writes do not prove peer application processing.
     pub fn exchange(
-        mut self,
+        self,
         request: &[u8],
         max_response: usize,
         cancel: &AtomicBool,
     ) -> Result<Vec<u8>, TlsHandshakeError> {
-        control(self.deadline, cancel)?;
+        self.exchange_checked(request, max_response, cancel, &mut || true)
+    }
+    /// Exchange with cooperative caller checkpoints between I/O and provider calls.
+    /// Callback errors remain outer errors unchanged; transport errors remain inner.
+    /// The consumed socket/slot and partial response are dropped on either failure.
+    pub fn exchange_with_checkpoint<E>(
+        self,
+        request: &[u8],
+        max_response: usize,
+        cancel: &AtomicBool,
+        checkpoint: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<Vec<u8>, TlsHandshakeError>, E> {
+        run_with_checkpoint(checkpoint, |hook| {
+            self.exchange_checked(request, max_response, cancel, hook)
+        })
+    }
+    fn exchange_checked(
+        mut self,
+        request: &[u8],
+        max_response: usize,
+        cancel: &AtomicBool,
+        checkpoint: &mut dyn FnMut() -> bool,
+    ) -> Result<Vec<u8>, TlsHandshakeError> {
+        checked_control(self.deadline, cancel, checkpoint)?;
         if request.len() > self.application_limit || max_response > self.application_limit {
             return Err(TlsHandshakeError::Limit);
         }
         let mut sent = 0;
         while sent < request.len() || self.connection.wants_write() {
-            control(self.deadline, cancel)?;
+            checked_control(self.deadline, cancel, checkpoint)?;
             if sent < request.len() {
                 match self
                     .connection
@@ -143,12 +171,12 @@ impl AuthenticatedTlsStream {
                     Err(_) => return Err(TlsHandshakeError::Io),
                 }
             }
-            self.pump(cancel)?;
+            self.pump(cancel, checkpoint)?;
         }
         let mut response = Vec::new();
         let mut buffer = [0; 4096];
         loop {
-            control(self.deadline, cancel)?;
+            checked_control(self.deadline, cancel, checkpoint)?;
             let capacity = buffer.len().min(max_response - response.len() + 1);
             match self.connection.reader().read(&mut buffer[..capacity]) {
                 Ok(0) => return Ok(response), // Rustls only yields clean EOF after close_notify.
@@ -158,7 +186,7 @@ impl AuthenticatedTlsStream {
                     }
                     response.extend_from_slice(&buffer[..n]);
                 }
-                Err(e) if pending(&e) => self.pump(cancel)?,
+                Err(e) if pending(&e) => self.pump(cancel, checkpoint)?,
                 Err(_) => return Err(TlsHandshakeError::Io),
             }
         }
@@ -229,6 +257,7 @@ pub fn authenticate_loopback_tls(
         deadline,
         cancel,
         limits,
+        &mut || true,
     )
 }
 
@@ -246,21 +275,50 @@ pub fn authenticate_reserved_loopback_tls(
     cancel: &AtomicBool,
     limits: TlsHandshakeLimits,
 ) -> Result<AuthenticatedTlsStream, TlsHandshakeError> {
-    let (socket, slot, network) = stream.into_tls_parts();
-    let deadline = deadline.min(Instant::now() + Duration::from_millis(network.milliseconds));
-    authenticate_owned_tls(
-        TlsSocket {
-            socket,
-            slot: Some(slot),
-            io_limit: network.bytes.min(16384),
-            application_limit: network.bytes.min(65536),
-        },
+    match authenticate_reserved_loopback_tls_with_checkpoint(
+        stream,
         name,
         anchors,
         deadline,
         cancel,
         limits,
-    )
+        || Ok::<(), std::convert::Infallible>(()),
+    ) {
+        Ok(result) => result,
+        Err(never) => match never {},
+    }
+}
+
+/// Authenticate with a cooperative caller checkpoint while retaining stream custody.
+/// Callback errors propagate unchanged outside transport errors. No caller callback
+/// runs inside the cryptographic provider, so provider work remains non-preemptible.
+pub fn authenticate_reserved_loopback_tls_with_checkpoint<E>(
+    stream: LoopbackStream,
+    name: &str,
+    anchors: &[&[u8]],
+    deadline: Instant,
+    cancel: &AtomicBool,
+    limits: TlsHandshakeLimits,
+    checkpoint: impl FnMut() -> Result<(), E>,
+) -> Result<Result<AuthenticatedTlsStream, TlsHandshakeError>, E> {
+    let (socket, slot, network) = stream.into_tls_parts();
+    let deadline = deadline.min(Instant::now() + Duration::from_millis(network.milliseconds));
+    run_with_checkpoint(checkpoint, |hook| {
+        authenticate_owned_tls(
+            TlsSocket {
+                socket,
+                slot: Some(slot),
+                io_limit: network.bytes.min(16384),
+                application_limit: network.bytes.min(65536),
+            },
+            name,
+            anchors,
+            deadline,
+            cancel,
+            limits,
+            hook,
+        )
+    })
 }
 
 // Preserve field order: socket closes before the reservation is released on
@@ -278,8 +336,9 @@ fn authenticate_owned_tls(
     deadline: Instant,
     cancel: &AtomicBool,
     limits: TlsHandshakeLimits,
+    checkpoint: &mut dyn FnMut() -> bool,
 ) -> Result<AuthenticatedTlsStream, TlsHandshakeError> {
-    control(deadline, cancel)?;
+    checked_control(deadline, cancel, checkpoint)?;
     if transport.io_limit == 0 {
         return Err(TlsHandshakeError::Limit);
     }
@@ -316,7 +375,7 @@ fn authenticate_owned_tls(
         .map_err(|_| TlsHandshakeError::Io)?;
     owner.connection.set_buffer_limit(Some(32 * 1024));
     loop {
-        control(owner.deadline, cancel)?;
+        checked_control(owner.deadline, cancel, checkpoint)?;
         if !owner.connection.is_handshaking() && !owner.connection.wants_write() {
             if owner.connection.protocol_version() != Some(rustls::ProtocolVersion::TLSv1_3)
                 || owner.connection.alpn_protocol() != Some(b"http/1.1")
@@ -325,6 +384,36 @@ fn authenticate_owned_tls(
             }
             return Ok(owner);
         }
-        owner.pump(cancel)?;
+        owner.pump(cancel, checkpoint)?;
     }
+}
+
+// Preserve non-Clone caller failures without coupling the transport to VM types.
+fn run_with_checkpoint<T, E>(
+    mut checkpoint: impl FnMut() -> Result<(), E>,
+    run: impl FnOnce(&mut dyn FnMut() -> bool) -> Result<T, TlsHandshakeError>,
+) -> Result<Result<T, TlsHandshakeError>, E> {
+    let mut failure = None;
+    let result = run(&mut || match checkpoint() {
+        Ok(()) => true,
+        Err(error) => {
+            failure = Some(error);
+            false
+        }
+    });
+    match failure {
+        Some(error) => Err(error),
+        None => Ok(result),
+    }
+}
+fn checked_control(
+    deadline: Instant,
+    cancel: &AtomicBool,
+    checkpoint: &mut dyn FnMut() -> bool,
+) -> Result<(), TlsHandshakeError> {
+    control(deadline, cancel)?;
+    if !checkpoint() {
+        return Err(TlsHandshakeError::Cancelled);
+    }
+    control(deadline, cancel)
 }

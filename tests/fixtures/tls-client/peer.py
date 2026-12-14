@@ -83,13 +83,14 @@ with socket.socket() as listener:
                         else:
                             payload = b'' if mode == 'app-empty' else (b'x' * 16384 if mode == 'app-budget' else b'pong')
                             if payload: tls.write(payload)
-                            if mode != 'app-truncate':
+                            if mode not in ('app-truncate', 'app-partial'):
                                 try: tls.unwrap()
                                 except ssl.SSLWantReadError: pass
                             data = outgoing.read()
                             for offset in range(0, len(data), 7):
                                 raw.sendall(data[offset:offset + 7])
                             if mode == 'app-truncate': raw.shutdown(socket.SHUT_WR)
+                            if mode == 'app-partial': print('partial response sent', flush=True)
                             while raw.recv(4096): pass
                         print('peer verified authenticated application exchange', flush=True)
                         sys.exit(0)
