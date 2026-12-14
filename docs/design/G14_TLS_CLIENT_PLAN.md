@@ -142,7 +142,7 @@ Do not add remote access, change language semantics or claim production TLS.
 
 ## Dependency packaging checkpoint — 2026-12-14
 
-The verifier now accepts explicit root-level `license_files` and optional vendor
+The verifier now accepts explicit relative `license_files` and optional vendor
 `directory` values equal to the crate name or `name-version`. Identities match
 both name and version; duplicate identities/directories and unsafe paths are
 refused. Existing MIT-only inventories retain byte-for-byte notice compatibility.
@@ -165,3 +165,20 @@ review and retain the exact closure, feature graph, licenses and advisory eviden
 add pinned sources and a reproducible provider test; measure payload bounds and
 qualify offline relocated builds. TLS operations and certificate/handshake failure
 tests follow that gate. G14 remains partial.
+
+
+## Reproducible dependency probe — 2026-12-14
+
+[The retained probe](../../toolchain/tls-probe/README.md) now includes the exact
+candidate Cargo lock and integrity/license inventory. Nested license paths are
+validated component by component; absolute, empty, dot, parent and backslash
+components are refused. This preserves ring's nested third-party notices without
+relaxing symlink or file checksum verification.
+
+`python3 scripts/test-tls-dependency-probe.py /tmp/sovra-tls-vendor` passed on
+Linux with Rust 1.74.0: 30 crates / 1,866 hashed source files (1,896 including
+checksum manifests), offline build with an empty Cargo cache, then copied binary
+execution after deleting sources/build output and clearing PATH. The provider's
+post-quantum deprecation warning remains visible. This replaces the earlier
+unretained constructor experiment with reproducible inputs; it does not replace
+full Sovra payload or handshake qualification. Root dependencies remain unchanged.

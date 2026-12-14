@@ -1,0 +1,425 @@
+[
+  {
+    "name": "cc",
+    "version": "1.14.0",
+    "directory": "cc",
+    "checksum": "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/rust-lang/cc-rs",
+    "source": "https://static.crates.io/crates/cc/cc-1.14.0.crate",
+    "files_manifest_sha256": "75b54b0159fa1bc88e393cd15909fd321bccb0431fa15046f72278b6051a204d",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "cfg-if",
+    "version": "1.0.5",
+    "directory": "cfg-if",
+    "checksum": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/rust-lang/cfg-if",
+    "source": "https://static.crates.io/crates/cfg-if/cfg-if-1.0.5.crate",
+    "files_manifest_sha256": "82eff63d9ee5824ef77e3ac2b7771c8f3dbcbe15da135bc366498a72aa825a14",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "errno",
+    "version": "0.3.15",
+    "directory": "errno",
+    "checksum": "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/lambda-fairy/rust-errno",
+    "source": "https://static.crates.io/crates/errno/errno-0.3.15.crate",
+    "files_manifest_sha256": "2b63bd3daab61fa8ec3072d3b035971a25d912ce60374add447efb862831cead",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "find-msvc-tools",
+    "version": "0.1.18",
+    "directory": "find-msvc-tools",
+    "checksum": "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/rust-lang/cc-rs",
+    "source": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.18.crate",
+    "files_manifest_sha256": "b10671eb96a1d423b94ee275f922cbe7ae5118d5cc8fc7f66981faabaf7a385c",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "getrandom",
+    "version": "0.2.17",
+    "directory": "getrandom",
+    "checksum": "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/rust-random/getrandom",
+    "source": "https://static.crates.io/crates/getrandom/getrandom-0.2.17.crate",
+    "files_manifest_sha256": "9ce3beffd59447dc77958e2fcfeec10e968ac789bb1543ea83abe606d8f74fc5",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "libc",
+    "version": "0.2.191",
+    "directory": "libc",
+    "checksum": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/rust-lang/libc",
+    "source": "https://static.crates.io/crates/libc/libc-0.2.191.crate",
+    "files_manifest_sha256": "47b7f7c681e96cfd241925cddfdc04fc0fa519161d56c969b03f646adb3d31b0",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "once_cell",
+    "version": "1.21.4",
+    "directory": "once_cell",
+    "checksum": "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/matklad/once_cell",
+    "source": "https://static.crates.io/crates/once_cell/once_cell-1.21.4.crate",
+    "files_manifest_sha256": "e77a31c5b91c35d60072d2c1171d2fddec8b099e999a24df03d997c1dce57f25",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "ring",
+    "version": "0.17.14",
+    "directory": "ring",
+    "checksum": "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7",
+    "license": "Apache-2.0 AND ISC",
+    "repository": "https://github.com/briansmith/ring",
+    "source": "https://static.crates.io/crates/ring/ring-0.17.14.crate",
+    "files_manifest_sha256": "fce7afa6c1ee3a0c52d66cb4eeb59458d1bc2cf0387f1fb1b7f81be8780199f0",
+    "license_files": [
+      "LICENSE",
+      "LICENSE-BoringSSL",
+      "LICENSE-other-bits",
+      "src/polyfill/once_cell/LICENSE-APACHE",
+      "src/polyfill/once_cell/LICENSE-MIT",
+      "third_party/fiat/LICENSE"
+    ]
+  },
+  {
+    "name": "rustls",
+    "version": "0.23.49",
+    "directory": "rustls",
+    "checksum": "4f50569e424c72a5b49c9f321ca3ecde65f8eb362d4e4c97d651575eb6bec11f",
+    "license": "Apache-2.0 OR ISC OR MIT",
+    "repository": "https://github.com/rustls/rustls",
+    "source": "https://static.crates.io/crates/rustls/rustls-0.23.49.crate",
+    "files_manifest_sha256": "da600401f901d891cd349a6ddee9fefa15cab5087c6a5dffd7c19de37016a572",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-ISC",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "rustls-pki-types",
+    "version": "1.16.0",
+    "directory": "rustls-pki-types",
+    "checksum": "102f35f7de7b06d8c61f1cff6592f5253e0dea431c74867aad5dfd70f44663fb",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/rustls/pki-types",
+    "source": "https://static.crates.io/crates/rustls-pki-types/rustls-pki-types-1.16.0.crate",
+    "files_manifest_sha256": "69a9618753c7d41be7cdf56babd7974144d8e403c03d55e5f329ce7f49b40c03",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "rustls-webpki",
+    "version": "0.103.17",
+    "directory": "rustls-webpki",
+    "checksum": "e3a0760a887c14823fca5a1c970b01d47c328c696c0c64829d1df50e8f853fd5",
+    "license": "ISC",
+    "repository": "https://github.com/rustls/webpki",
+    "source": "https://static.crates.io/crates/rustls-webpki/rustls-webpki-0.103.17.crate",
+    "files_manifest_sha256": "58a4b3419536b350085a1d09d06d283ce904c1be2bb4cc87697e5444eb5c9bed",
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "shlex",
+    "version": "2.0.1",
+    "directory": "shlex",
+    "checksum": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/comex/rust-shlex",
+    "source": "https://static.crates.io/crates/shlex/shlex-2.0.1.crate",
+    "files_manifest_sha256": "611d77d7fff812e8ad3826f769a4d19e4330ded32ee11b94a824a1ffecc0c2ab",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "signal-hook",
+    "version": "0.4.6",
+    "directory": "signal-hook",
+    "checksum": "49f7447afd772ca79ad17ae0a3972a6b0df0cb4b80990fd82707593e9e012a74",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/vorner/signal-hook",
+    "source": "https://static.crates.io/crates/signal-hook/signal-hook-0.4.6.crate",
+    "files_manifest_sha256": "a3b0669c3ebf92176c7a384715f61daa0a54fffd40fe017d2853db850a946c4a",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "signal-hook-registry",
+    "version": "1.4.8",
+    "directory": "signal-hook-registry",
+    "checksum": "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/vorner/signal-hook",
+    "source": "https://static.crates.io/crates/signal-hook-registry/signal-hook-registry-1.4.8.crate",
+    "files_manifest_sha256": "b9cf0f3a66a3ad00ae0c35d26c7fb195a287169fe77c1e676b66a3355e151f06",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "subtle",
+    "version": "2.6.1",
+    "directory": "subtle",
+    "checksum": "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292",
+    "license": "BSD-3-Clause",
+    "repository": "https://github.com/dalek-cryptography/subtle",
+    "source": "https://static.crates.io/crates/subtle/subtle-2.6.1.crate",
+    "files_manifest_sha256": "eedcd8071f06fb5c367e1c231a7c1760639eb3ae2a6fbc3a7d3b56659e099178",
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "untrusted",
+    "version": "0.9.0",
+    "directory": "untrusted",
+    "checksum": "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1",
+    "license": "ISC",
+    "repository": "https://github.com/briansmith/untrusted",
+    "source": "https://static.crates.io/crates/untrusted/untrusted-0.9.0.crate",
+    "files_manifest_sha256": "a6e1eb71fd8c79fc447833b2f126952985508c85b332c8e04c504a520666af8e",
+    "license_files": [
+      "LICENSE.txt"
+    ]
+  },
+  {
+    "name": "wasi",
+    "version": "0.11.1+wasi-snapshot-preview1",
+    "directory": "wasi",
+    "checksum": "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b",
+    "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+    "repository": "https://github.com/bytecodealliance/wasi",
+    "source": "https://static.crates.io/crates/wasi/wasi-0.11.1+wasi-snapshot-preview1.crate",
+    "files_manifest_sha256": "548743f1bc2fba5659376621072fab4a9f7607df03700b2bb7fb20d4ea555feb",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "name": "windows-link",
+    "version": "0.2.1",
+    "directory": "windows-link",
+    "checksum": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows-link/windows-link-0.2.1.crate",
+    "files_manifest_sha256": "78aa0eea90e24a7f9d5bdc851d6912e8c5f7894218a9ff2ba05107d4b84500f2",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows-sys",
+    "version": "0.61.2",
+    "directory": "windows-sys",
+    "checksum": "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows-sys/windows-sys-0.61.2.crate",
+    "files_manifest_sha256": "a46b1ef52231bff5f877c5179b47ec326e621ff3edd3c2456530025fd50f7ef4",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows-sys",
+    "version": "0.52.0",
+    "directory": "windows-sys-0.52.0",
+    "checksum": "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows-sys/windows-sys-0.52.0.crate",
+    "files_manifest_sha256": "ecbb3bccd4bcb91212946a28d11b21d3c9541604efd5b749810e712c8014d5d2",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows-targets",
+    "version": "0.52.6",
+    "directory": "windows-targets",
+    "checksum": "9b724f72796e036ab90c1021d4780d4d3d648aca59e491e6b98e725b84e99973",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows-targets/windows-targets-0.52.6.crate",
+    "files_manifest_sha256": "cb518b80f14d60f9ca0f53766149c70242e7e4d298276977950112af4de8220c",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows_aarch64_gnullvm",
+    "version": "0.52.6",
+    "directory": "windows_aarch64_gnullvm",
+    "checksum": "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows_aarch64_gnullvm/windows_aarch64_gnullvm-0.52.6.crate",
+    "files_manifest_sha256": "d7a4dffeaee1fc0f4aecfc14bc2df17412ed3683abbffa0350198f4b5f8aaa8e",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows_aarch64_msvc",
+    "version": "0.52.6",
+    "directory": "windows_aarch64_msvc",
+    "checksum": "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows_aarch64_msvc/windows_aarch64_msvc-0.52.6.crate",
+    "files_manifest_sha256": "0123c5c6a3da7ba32b2bea9067315d8fff2923c34dbd00c9e63170416b34e43a",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows_i686_gnu",
+    "version": "0.52.6",
+    "directory": "windows_i686_gnu",
+    "checksum": "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows_i686_gnu/windows_i686_gnu-0.52.6.crate",
+    "files_manifest_sha256": "3641bc254eb7c30371d10b053c3926ea26b1df314d1de071a979f6b0d62c87be",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows_i686_gnullvm",
+    "version": "0.52.6",
+    "directory": "windows_i686_gnullvm",
+    "checksum": "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows_i686_gnullvm/windows_i686_gnullvm-0.52.6.crate",
+    "files_manifest_sha256": "e2fb748bcd388f004c5859442ecad605edd5f3bba27153fd13d87736a039984a",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows_i686_msvc",
+    "version": "0.52.6",
+    "directory": "windows_i686_msvc",
+    "checksum": "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows_i686_msvc/windows_i686_msvc-0.52.6.crate",
+    "files_manifest_sha256": "4fee758867eadc061d514e779229041b877905fcab942c5ea01ac67138741866",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows_x86_64_gnu",
+    "version": "0.52.6",
+    "directory": "windows_x86_64_gnu",
+    "checksum": "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows_x86_64_gnu/windows_x86_64_gnu-0.52.6.crate",
+    "files_manifest_sha256": "156f9239fe7cac2cad6303c76f9556dd8565e29b3bd40140cf05679ad7f2c647",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows_x86_64_gnullvm",
+    "version": "0.52.6",
+    "directory": "windows_x86_64_gnullvm",
+    "checksum": "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows_x86_64_gnullvm/windows_x86_64_gnullvm-0.52.6.crate",
+    "files_manifest_sha256": "c0f36ae5380b9730608f5fdceb412bb54d14476cbce3a2f112007bcf0c80c6af",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "windows_x86_64_msvc",
+    "version": "0.52.6",
+    "directory": "windows_x86_64_msvc",
+    "checksum": "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/microsoft/windows-rs",
+    "source": "https://static.crates.io/crates/windows_x86_64_msvc/windows_x86_64_msvc-0.52.6.crate",
+    "files_manifest_sha256": "960f90965e0d17f8d305f82488a94d02b96284170b0bcf313aed68ddddbf7e19",
+    "license_files": [
+      "license-apache-2.0",
+      "license-mit"
+    ]
+  },
+  {
+    "name": "zeroize",
+    "version": "1.8.2",
+    "directory": "zeroize",
+    "checksum": "b97154e67e32c85465826e8bcc1c59429aaaf107c1e4a9e53c8d8ccd5eff88d0",
+    "license": "Apache-2.0 OR MIT",
+    "repository": "https://github.com/RustCrypto/utils",
+    "source": "https://static.crates.io/crates/zeroize/zeroize-1.8.2.crate",
+    "files_manifest_sha256": "f3a5be8440da4e5fd1e2c1c1e18b0af4b016eeb14499d55c95408901a0b4a1f7",
+    "license_files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  }
+]

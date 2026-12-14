@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, copyFileSync, mkdtempSync, rmSync, writeFileSync, readFileSync, renameSync, readdirSync } from 'node:fs';
+import { cpSync, copyFileSync, mkdtempSync, rmSync, writeFileSync, readFileSync, renameSync, readdirSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -55,6 +55,30 @@ try {
         save(); assert.notEqual(check().status, 0);
     }
     entries[0].license_files = licenses;
+    save(); assert.equal(check().status, 0);
+    // Model a crate whose third-party license lives below its root.
+    const nestedEntry = entries[0];
+    const nestedRoot = join(scratch, 'vendor', nestedEntry.directory);
+    mkdirSync(join(nestedRoot, 'third-party'));
+    const oldLicense = nestedEntry.license_files[0];
+    const nestedLicense = `third-party/${oldLicense}`;
+    renameSync(join(nestedRoot, oldLicense), join(nestedRoot, nestedLicense));
+    const nestedManifestPath = join(nestedRoot, '.cargo-checksum.json');
+    const nestedManifest = JSON.parse(readFileSync(nestedManifestPath));
+    nestedManifest.files[nestedLicense] = nestedManifest.files[oldLicense];
+    delete nestedManifest.files[oldLicense];
+    const nestedBytes = JSON.stringify(nestedManifest);
+    writeFileSync(nestedManifestPath, nestedBytes);
+    nestedEntry.files_manifest_sha256 = createHash('sha256').update(nestedBytes).digest('hex');
+    nestedEntry.license_files = [nestedLicense];
+    explicitNotices = explicitNotices.replace(`--- ${oldLicense} ---`, `--- ${nestedLicense} ---`);
+    writeFileSync(notices, explicitNotices);
+    save(); assert.equal(check().status, 0);
+    for (const invalid of ['../LICENSE', 'third-party/../LICENSE', '/LICENSE', 'third-party//LICENSE', 'third-party/./LICENSE', 'third-party\\LICENSE']) {
+        nestedEntry.license_files = [invalid];
+        save(); assert.notEqual(check().status, 0);
+    }
+    nestedEntry.license_files = [nestedLicense];
     save(); assert.equal(check().status, 0);
     // Synthetic second version: exercise lock identity matching, not Cargo resolution.
     const second = structuredClone(entries[0]);

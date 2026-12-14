@@ -1,0 +1,10 @@
+[package]
+name = "sovra"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.74"
+[dependencies]
+rustls = { version = "=0.23.49", default-features = false, features = ["std", "ring"] }
+ring = { version = "=0.17.14", default-features = false, features = ["std"] }
+[target.'cfg(target_os = "linux")'.dependencies]
+signal-hook = { version = "=0.4.6", default-features = false }

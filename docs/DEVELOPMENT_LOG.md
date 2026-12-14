@@ -14035,3 +14035,23 @@ see the TLS plan for limitations. No compiler/runtime source or dependencies
 changed, so full Rust/G14 and Windows payload runs were not repeated. Next is
 retained closure/license evidence and reproducible offline payload qualification,
 then the bounded TLS host. G14 is partial; nothing pushed or merged.
+
+
+## 2026-12-14 — G14 reproducible TLS closure probe
+
+Retained candidate lock, source-manifest hashes and license paths under
+`toolchain/tls-probe`. Ring's license index references nested once_cell notices,
+so vendor verification now supports safe relative license paths. Added nested
+license acceptance and absolute/traversal/empty/dot/backslash rejection tests.
+The isolated probe script checks the pinned closure, builds offline with an empty
+Cargo cache and executes a copied binary after deleting source/build directories
+and clearing PATH. No root dependency, host authority or language change.
+
+Passed on Linux: `python3 scripts/test-tls-dependency-probe.py /tmp/sovra-tls-vendor`
+with Rust 1.74.0 (ring post-quantum warning retained),
+`node scripts/test-vendored-dependencies.mjs`,
+`python3 scripts/test-source-vendor-package.py`, documentation links and diff checks.
+Full Rust/G14 and other OS checks were not run for this isolated packaging work.
+Next: review provider feature/advisory evidence and import the reviewed closure,
+then qualify the complete Sovra runtime payload before implementing TLS handshakes.
+G14 remains partial. No push or merge.

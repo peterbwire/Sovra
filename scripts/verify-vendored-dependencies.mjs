@@ -60,7 +60,7 @@ for (const p of inventory) {
     const names = p.license_files ?? readdirSync(directory).filter(name => name.toLowerCase() === 'license-mit');
     if ((!explicitLicenses && names.length !== 1) || new Set(names).size !== names.length) throw new Error('vendor license notice missing or duplicated');
     for (const name of names) {
-        if (typeof name !== 'string' || !/^[A-Za-z0-9_.-]+$/.test(name) || name === '.' || name === '..') throw new Error('unsafe vendor license path');
+        if (typeof name !== 'string' || name.split('/').some(part => !/^[A-Za-z0-9_.-]+$/.test(part) || part === '.' || part === '..')) throw new Error('unsafe vendor license path');
         if (!lstatSync(join(directory, name)).isFile()) throw new Error('vendor license file missing');
     }
     notices += `===== ${p.name} ${p.version} =====\n${p.source}\n\n` + names.map(name => (explicitLicenses ? `--- ${name} ---\n` : '') + readFileSync(join(directory, name), 'utf8').replaceAll('\r\n','\n').trimEnd()).join('\n\n') + '\n\n';
