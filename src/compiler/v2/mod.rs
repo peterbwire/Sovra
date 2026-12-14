@@ -719,3 +719,6 @@ pub use tls_transport_v4::{
     authenticate_loopback_tls, authenticate_reserved_loopback_tls, AuthenticatedTlsStream,
     TlsHandshakeError, TlsHandshakeLimits,
 };
+
+mod tls_policy_v4;
+pub use tls_policy_v4::TlsClientGrant;

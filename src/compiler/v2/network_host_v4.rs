@@ -87,6 +87,7 @@ impl NetworkStopHandleV4 {
 #[derive(Debug)]
 pub struct NetworkHostV4 {
     network: LoopbackNetwork,
+    tls_clients: Vec<super::TlsClientGrant>,
     stop: NetworkStopHandleV4,
     draining: bool,
     drain_deadline: Option<std::time::Instant>,
@@ -102,6 +103,7 @@ impl NetworkHostV4 {
     pub fn new(limits: NetworkLimits) -> Result<Self, HostError> {
         Ok(Self {
             network: LoopbackNetwork::new(limits)?,
+            tls_clients: Vec::new(),
             stop: NetworkStopHandleV4(Arc::new(AtomicBool::new(false))),
             draining: false,
             drain_deadline: None,
@@ -112,6 +114,13 @@ impl NetworkHostV4 {
             http_verifier: None,
             http_admission: None,
         })
+    }
+    pub(super) fn set_tls_clients(&mut self, grants: Vec<super::TlsClientGrant>) {
+        self.tls_clients = grants;
+    }
+    /// Inspect an explicitly captured TLS endpoint; no plaintext grant fallback.
+    pub fn tls_client(&self, alias: &str) -> Option<&super::TlsClientGrant> {
+        self.tls_clients.iter().find(|grant| grant.alias() == alias)
     }
     /// Obtain a supervisor capability bound only to this execution scope.
     pub fn stop_handle(&self) -> NetworkStopHandleV4 {

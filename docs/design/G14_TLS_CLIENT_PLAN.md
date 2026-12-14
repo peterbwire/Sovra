@@ -324,3 +324,50 @@ programs. The future host must separately validate TLS endpoint policy before
 connecting/upgrading. External trust-file snapshots, denied-by-default TLS grants,
 HTTP integration and source/native operations remain open; no HTTPS operation is
 yet available to Sovra programs.
+
+## TLS policy schema for the next implementation slice
+
+Optional version-four `tls_clients` is an array of at most 16 objects, each with
+exactly `alias`, `port`, `server_name` and `trust_file`. Alias is 1–64 ASCII bytes:
+letters/digits, underscore or hyphen. Port is an integer 1–65535; server_name
+uses the existing bounded ASCII DNS grammar. Duplicate aliases or duplicate
+(port, server_name) identities refuse. Trust_file is a nonempty absolute native
+path up to 4096 UTF-8 bytes, without NUL. It names exactly one DER trust anchor
+in a regular file, 1–65536 bytes. No PEM bundle, ambient roots or relative-path
+resolution is implied. All entries are structurally validated before opening
+trust files; files are captured before a host is returned. Linux uses nonblocking,
+no-follow final-component opens; Windows rejects final reparse points. Other
+platforms refuse this new trust-loading path until guarded loading is qualified.
+Parent directories are trusted administrator inputs, not a sandbox containment
+boundary. Existing generic JSON duplicate-key rejection continues to apply.
+
+Omission/empty array grants nothing. This table is independent of listen_ports
+and connect_ports; loading it must not populate either plaintext grant set.
+This slice only captures endpoint authority for future host integration; unknown
+HTTPS source operations remain refused. A later request must select the alias,
+never override the port, certificate name or captured trust.
+
+## TLS endpoint policy snapshot implementation — 2026-12-14
+
+The schema above is now loaded by the version-four policy dispatcher into an
+immutable `TlsClientGrant` table on `NetworkHostV4`. All endpoint structures are
+validated before trust-file opens. Case-insensitive DNS comparison rejects
+same-port duplicate identities; alias lookup itself remains exact. Captured DER
+is validated by the selected Rustls configuration before the host is returned.
+TLS records never call plaintext listen/connect grant methods. Existing policy
+omission and empty-table behavior remain denied, and source `https.get` is still
+unsupported. Trusted Rust metadata inspection does not create socket authority.
+
+Linux tests cover snapshots surviving trust-file deletion, no inherited/granted
+plaintext authority, unknown HTTPS refusal, malformed/unknown/duplicate fields,
+invalid aliases/names/ports/paths, duplicate endpoints, 16-entry/64-byte alias
+positive boundaries, oversize count, and missing/empty/oversized/malformed/symlink/
+directory/FIFO trust refusal. A missing first trust file plus invalid later entry
+proves structural validation precedes trust I/O. Windows guarded-open code follows
+the existing loader convention but is not runtime-qualified here; other platforms
+refuse nonempty trust loading. No native HTTPS execution is claimed.
+
+Next: connect under a separate TLS endpoint grant using shared stream custody,
+derive Host/SNI from that grant, build/validate bounded HTTP GET request/response
+framing, then expose the exact source operation and prove denial before socket
+effects when the TLS grant is absent. Full G14 qualification remains outstanding.

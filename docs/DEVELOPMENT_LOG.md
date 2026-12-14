@@ -14187,3 +14187,27 @@ loopback network permission; `cargo +1.74.0 check --locked --all-targets`;
 so it was replaced by the integration target and is not counted as coverage.
 Full G14, native payload and Windows/macOS execution were not rerun.
 Changes remain local, unpushed and unmerged.
+
+## 2026-12-14 — G14 explicit TLS endpoint/trust policy snapshots
+
+Documented the exact bounded optional `tls_clients` schema before implementation.
+Added immutable endpoint records and a version-four policy loader with complete
+structural validation before trust-file opens, guarded regular-file capture and
+Rustls DER validation before host publication. Trust snapshots survive file
+replacement/removal. Endpoint records do not populate listen/connect port grants;
+HTTPS source operations remain unsupported pending explicit host integration.
+
+Tests exercise schema and duplicate rejection, bounded positive cases, denial
+separation, snapshot lifetime, regular/no-follow/nonblocking trust handling and
+all-entry validation before I/O. No dependencies or language semantics changed.
+Next is separately granted endpoint connection and HTTP/source integration.
+G14 remains partial; Windows runtime validation and other-platform trust loading
+remain open.
+
+Validation passed on Linux: `cargo test --locked --test tls_policy_v4 --test
+network_policy_v4` (5 TLS policy tests and 3 existing policy regressions), then
+`cargo test --locked --test tls_policy_v4` after strengthening the symlink fixture
+to reference a valid DER target; `cargo +1.74.0 check --locked --all-targets`;
+`cargo clippy --locked --all-targets --all-features -- -D warnings`;
+formatting, documentation links and diff checks. Full G14, native payload and
+Windows/macOS execution were not rerun. No push or merge.

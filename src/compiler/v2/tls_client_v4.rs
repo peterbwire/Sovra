@@ -17,7 +17,7 @@ pub enum TlsClientConfigError {
     Provider,
 }
 
-fn server_name(name: &str) -> Result<ServerName<'static>, TlsClientConfigError> {
+pub(super) fn server_name(name: &str) -> Result<ServerName<'static>, TlsClientConfigError> {
     if name.is_empty()
         || name.len() > 253
         || !name.is_ascii()
