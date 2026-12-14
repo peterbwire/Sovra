@@ -710,3 +710,6 @@ pub use http_client_v4::{
     parse_http_client_head, parse_http_client_response, HttpClientBuffer, HttpClientHead,
     HttpClientReader, HttpClientResponse,
 };
+
+mod tls_client_v4;
+pub use tls_client_v4::{configure_tls_client, TlsClientConfigError};

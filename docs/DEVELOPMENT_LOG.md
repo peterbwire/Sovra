@@ -14083,3 +14083,26 @@ executed existing server/signal cases and checked embedded notices after deletin
 project/installed files with PATH cleared. This verifies Linux payload admission
 without raising limits; it does not exercise a TLS handshake. Next is the bounded
 TLS owner and independent certificate/handshake tests. G14 remains partial.
+
+## 2026-12-14 — G14 explicit TLS configuration and certificate checks
+
+Added a trusted Rust configuration helper with bounded explicit DER roots and
+ASCII DNS identity, TLS 1.3/HTTP/1.1 selection and disabled resumption/early data/
+key logging/secret extraction. No socket, external policy or source operation was
+added. Provider selection is per configuration, with a narrow documented allowance
+for the approved classical ring provider's post-quantum deprecation warning.
+
+Independent Python cryptography-generated public certificate fixtures test the
+standard verifier at fixed times; private keys are discarded. Boundary tests
+cover name lengths and per-anchor/aggregate input caps before parsing. No Python
+or cryptography installation is needed to run the committed Rust tests. This is
+certificate verification, not an independent peer handshake or a claim of HTTPS
+readiness. Next is the bounded transport owner and independent handshake/failure
+fixtures; G14 remains partial.
+
+Validation passed: `cargo test --locked --lib tls_client_v4` (4 passed, 606
+filtered out), `cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, documentation links and diff checks.
+The full G14 suite, native payload rebuild and other OS execution were not rerun
+for this configuration-only change. Changes remain local, unpushed and unmerged.

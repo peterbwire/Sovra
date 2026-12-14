@@ -205,3 +205,31 @@ notices and existing shutdown behavior passed after project/installed removal
 with PATH cleared. The first attempt was blocked by sandbox loopback permissions;
 the permitted rerun passed. This completes the Linux dependency/payload gate,
 not TLS transport implementation or cross-platform qualification.
+
+## Explicit configuration and certificate verification — 2026-12-14
+
+`configure_tls_client` in `src/compiler/v2/tls_client_v4.rs` is a trusted Rust
+configuration helper, not a socket owner or source-visible operation. It admits
+an ASCII DNS name up to 253 bytes, nonempty labels up to 63 bytes, alphanumeric
+or interior hyphens only, with no IP literal, wildcard or trailing dot. It admits
+1–16 distinct DER anchors, each nonempty and at most 64 KiB, total at most 256 KiB;
+size/duplicate checks precede DER parsing. Invalid name, trust limit, malformed
+anchor and provider configuration have distinct error variants. No file access,
+ambient roots, global provider registration or network effect occurs.
+
+The helper selects TLS 1.3, advertises only HTTP/1.1, disables session resumption,
+early data and secret extraction, and installs no key logger or client identity.
+The ring provider's deprecation allowance is confined to the approved provider
+selection function, with its lack of post-quantum protection documented. This is
+not a general warning suppression. The returned configuration is intended for
+trusted Rust code; policy admission and transport ownership still must constrain
+source programs before any HTTPS operation is exposed.
+
+Committed independently generated public DER fixtures exercise the standard
+WebPKI verifier at fixed times: accepted chain/name, unknown issuer, wrong name,
+expired and not-yet-valid leaf. Input tests cover DNS boundaries, empty/duplicate/
+malformed/oversized trust, aggregate limits and repeated construction without a
+global provider. These verify configuration and chain validation only; they do
+not test handshake signatures, negotiated protocol, resumption on the wire,
+independent peer interoperability, I/O bounds, cancellation or cleanup. Those
+remain milestone 2 work before policy/source integration.
