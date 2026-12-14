@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, copyFileSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { cpSync, copyFileSync, mkdtempSync, rmSync, writeFileSync, readFileSync, renameSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -23,5 +23,54 @@ try {
     writeFileSync(notices,'missing');assert.notEqual(check().status,0);writeFileSync(notices,noticeText);
     const inventory=join(scratch,'third-party.json'), text=readFileSync(inventory,'utf8');
     writeFileSync(inventory,text.replace('"checksum": "','"checksum": "0'));assert.notEqual(check().status,0);
-    console.log('PASS vendor regressions: pristine, changed source, extra file and altered package identity');
+    writeFileSync(inventory,text);
+    const entries = JSON.parse(text);
+    const refuseInventory = mutate => {
+        const changed = structuredClone(entries);
+        mutate(changed);
+        writeFileSync(inventory, JSON.stringify(changed));
+        assert.notEqual(check().status, 0);
+        writeFileSync(inventory, text);
+    };
+    refuseInventory(items => { items[0].directory = '../escape'; });
+    refuseInventory(items => { items[1] = items[0]; });
+    refuseInventory(items => { items[0].version = '1.0.0\\escape'; });
+    refuseInventory(items => { items[0].license_files = ['../LICENSE']; });
+    // Explicit license lists and versioned directories must preserve the same sources.
+    let explicitNotices = 'Sovra third-party notices\nPinned dependency license texts are reproduced below.\nConditional platform dependencies may not be linked in every executable.\n\n';
+    for (const entry of entries) {
+        const licenseName = readdirSync(join(scratch, 'vendor', entry.name)).find(name => name.toLowerCase() === 'license-mit');
+        entry.license_files = [licenseName];
+        entry.directory = `${entry.name}-${entry.version}`;
+        renameSync(join(scratch, 'vendor', entry.name), join(scratch, 'vendor', entry.directory));
+        const license = readFileSync(join(scratch, 'vendor', entry.directory, licenseName), 'utf8').replaceAll('\r\n', '\n').trimEnd();
+        explicitNotices += `===== ${entry.name} ${entry.version} =====\n${entry.source}\n\n--- ${licenseName} ---\n${license}\n\n`;
+    }
+    writeFileSync(notices, explicitNotices);
+    const save = () => writeFileSync(inventory, JSON.stringify(entries));
+    save(); assert.equal(check().status, 0);
+    const licenses = entries[0].license_files;
+    for (const invalid of [['../LICENSE'], ['LICENSE-MIT', 'LICENSE-MIT'], [], ['absent'], ['.']]) {
+        entries[0].license_files = invalid;
+        save(); assert.notEqual(check().status, 0);
+    }
+    entries[0].license_files = licenses;
+    save(); assert.equal(check().status, 0);
+    // Synthetic second version: exercise lock identity matching, not Cargo resolution.
+    const second = structuredClone(entries[0]);
+    second.version = '999.0.0';
+    second.directory = `${second.name}-${second.version}`;
+    second.source = `https://static.crates.io/crates/${second.name}/${second.name}-${second.version}.crate`;
+    cpSync(join(scratch, 'vendor', entries[0].directory), join(scratch, 'vendor', second.directory), {recursive:true});
+    const lockPath = join(scratch, 'Cargo.lock');
+    const lockText = readFileSync(lockPath, 'utf8');
+    const block = lockText.split('[[package]]').find(part => part.includes(`name = "${second.name}"`));
+    writeFileSync(lockPath, lockText + '\n[[package]]' + block.replace(`version = "${entries[0].version}"`, `version = "${second.version}"`));
+    entries.push(second);
+    const secondLicense = readFileSync(join(scratch, 'vendor', second.directory, second.license_files[0]), 'utf8').replaceAll('\r\n', '\n').trimEnd();
+    writeFileSync(notices, explicitNotices + `===== ${second.name} ${second.version} =====\n${second.source}\n\n--- ${second.license_files[0]} ---\n${secondLicense}\n\n`);
+    save(); assert.equal(check().status, 0);
+    second.checksum = '0'.repeat(64);
+    save(); assert.notEqual(check().status, 0);
+    console.log('PASS vendor regressions: integrity, identity, simultaneous versions and explicit license validation');
 } finally { rmSync(scratch,{recursive:true,force:true}); }

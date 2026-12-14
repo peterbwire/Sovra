@@ -14016,3 +14016,22 @@ not remote deployment. Changes remain local, unpushed and unmerged.
 Documentation validation: `node scripts/check-doc-links.mjs` passed (383 Markdown
 files / 1,922 local links; external URLs and fragments excluded), and
 `git diff --check` passed.
+
+
+## 2026-12-14 — G14 TLS dependency packaging preparation
+
+Extended vendor verification for simultaneous crate versions, underscore crate
+names and explicit license files, preserving existing checksum, source identity,
+file inventory, symlink and notice checks. Existing MIT inventory output remains
+unchanged. Regression fixtures cover versioned directories, two versions of one
+crate, malformed identities, duplicate entries, unsafe/missing/duplicate license
+paths and changed checksums. The second-version fixture is synthetic verifier
+data, not a claimed released crate or Cargo resolution test.
+
+Validation: `node scripts/test-vendored-dependencies.mjs` and
+`python3 scripts/test-source-vendor-package.py` passed. The isolated vendored Rust
+1.74 TLS constructor probe passed with the ring post-quantum deprecation warning;
+see the TLS plan for limitations. No compiler/runtime source or dependencies
+changed, so full Rust/G14 and Windows payload runs were not repeated. Next is
+retained closure/license evidence and reproducible offline payload qualification,
+then the bounded TLS host. G14 is partial; nothing pushed or merged.

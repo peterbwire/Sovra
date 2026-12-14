@@ -1,6 +1,7 @@
 # G14 TLS client dependency and transport proposal
 
-Status: **proposed — founder approval required before dependency or host changes**.
+Status: **strategy approved; dependency/offline-packaging gate in progress**.
+Founder continuation after the proposal authorizes this bounded strategy.
 Assessment date: 2026-12-13. This document introduces no dependency or network grant.
 
 ## Current boundary and next scope
@@ -134,6 +135,33 @@ credentials or deployment changes are authorized by this plan.
 - Explicit Sovra client helpers/examples, independent peer tests,
   `scripts/qualify-g14.py`, qualification/support/checklist documentation.
 
-Approval requested: proceed with this Rustls/ring **loopback TLS client** strategy
+Approved scope: proceed with this Rustls/ring **loopback TLS client** strategy
 and the dependency/offline-payload gate first, preserving MSRV and old authority.
 Do not add remote access, change language semantics or claim production TLS.
+
+
+## Dependency packaging checkpoint — 2026-12-14
+
+The verifier now accepts explicit root-level `license_files` and optional vendor
+`directory` values equal to the crate name or `name-version`. Identities match
+both name and version; duplicate identities/directories and unsafe paths are
+refused. Existing MIT-only inventories retain byte-for-byte notice compatibility.
+Explicit inventories must list licenses for every package; license selection
+still requires human dependency review, not inference by the verifier.
+
+The isolated Rustls 0.23.49/ring 0.17.14 probe constructed a TLS 1.3 client with
+Rust 1.74.0 using `cargo +1.74.0 run --offline --locked` against staged vendor
+sources. The first cache-only attempt failed to resolve rustls; vendored source
+replacement resolved that environmental failure. This was a Linux construction
+probe, not a handshake, cross-platform check or relocated Sovra payload test.
+Rustls emitted a deprecation warning for the ring provider's lack of post-quantum
+algorithms. Provider integration must account explicitly for that limitation.
+A preliminary OSV batch query for the 30 resolved registry packages returned no
+matching advisories on 2026-12-13; this is not a security audit or a release gate.
+The temporary probe is exploratory evidence, not a committed reproducible fixture.
+
+Repository Cargo dependencies and vendor contents are unchanged. Remaining gate:
+review and retain the exact closure, feature graph, licenses and advisory evidence;
+add pinned sources and a reproducible provider test; measure payload bounds and
+qualify offline relocated builds. TLS operations and certificate/handshake failure
+tests follow that gate. G14 remains partial.

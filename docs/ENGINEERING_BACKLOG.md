@@ -76,6 +76,8 @@ metadata against Rust 1.74 and relocated/offline native packaging. Recommended
 next scope is Rustls/ring with explicit loopback TLS client grants, independently
 verified trust and no plaintext fallback. Full dependency-closure/MSRV/advisory/
 license/provider review and offline packaging are mandatory before exposure.
-The proposal awaits founder approval; no dependencies, TLS operations or remote
+The founder approved proceeding with the bounded strategy. Packaging verifier
+support is tested; full dependency/payload qualification remains open. No
+dependencies, TLS operations or remote
 network permissions have been added. DNS/remote grants, inbound TLS and production
 trust/revocation remain separate A09 decisions.
