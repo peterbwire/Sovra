@@ -1,5 +1,6 @@
 //! Owned TLS transport for an already admitted loopback TCP stream.
-use super::{configure_tls_client, TlsClientConfigError};
+use super::network_v4::Slot;
+use super::{configure_tls_client, LoopbackStream, TlsClientConfigError};
 use std::{
     io::{self, Read, Write},
     net::{Shutdown, TcpStream},
@@ -52,6 +53,9 @@ pub struct AuthenticatedTlsStream {
     deadline: Instant,
     wire_remaining: usize,
     steps_remaining: usize,
+    _slot: Option<Slot>,
+    io_limit: usize,
+    application_limit: usize,
 }
 impl AuthenticatedTlsStream {
     /// Negotiated protocol, checked before this owner is issued.
@@ -70,7 +74,7 @@ impl AuthenticatedTlsStream {
         if self.connection.wants_write() {
             let mut writer = CappedWriter {
                 socket: &mut self.socket,
-                remaining: self.wire_remaining,
+                remaining: self.wire_remaining.min(self.io_limit),
             };
             match self.connection.write_tls(&mut writer) {
                 Ok(0) => return Err(TlsHandshakeError::Io),
@@ -84,7 +88,7 @@ impl AuthenticatedTlsStream {
         }
         control(self.deadline, cancel)?;
         if self.connection.wants_read() && self.wire_remaining > 0 {
-            let mut reader = (&mut self.socket).take(self.wire_remaining.min(16 * 1024) as u64);
+            let mut reader = (&mut self.socket).take(self.wire_remaining.min(self.io_limit) as u64);
             match self.connection.read_tls(&mut reader) {
                 Ok(0) => return Err(TlsHandshakeError::Io),
                 Ok(n) => {
@@ -122,7 +126,7 @@ impl AuthenticatedTlsStream {
         cancel: &AtomicBool,
     ) -> Result<Vec<u8>, TlsHandshakeError> {
         control(self.deadline, cancel)?;
-        if request.len() > 65536 || max_response > 65536 {
+        if request.len() > self.application_limit || max_response > self.application_limit {
             return Err(TlsHandshakeError::Limit);
         }
         let mut sent = 0;
@@ -213,12 +217,81 @@ pub fn authenticate_loopback_tls(
     cancel: &AtomicBool,
     limits: TlsHandshakeLimits,
 ) -> Result<AuthenticatedTlsStream, TlsHandshakeError> {
+    authenticate_owned_tls(
+        TlsSocket {
+            socket,
+            slot: None,
+            io_limit: 16384,
+            application_limit: 65536,
+        },
+        name,
+        anchors,
+        deadline,
+        cancel,
+        limits,
+    )
+}
+
+/// Authenticate a reserved network stream without releasing or duplicating its slot.
+///
+/// This is a trusted embedding adapter, not a source authority grant. A future
+/// host must separately admit its TLS endpoint; plaintext grants do not grant TLS.
+/// Existing network byte/time limits can only narrow TLS limits. The reservation
+/// survives authentication and application I/O and is released on any failure/drop.
+pub fn authenticate_reserved_loopback_tls(
+    stream: LoopbackStream,
+    name: &str,
+    anchors: &[&[u8]],
+    deadline: Instant,
+    cancel: &AtomicBool,
+    limits: TlsHandshakeLimits,
+) -> Result<AuthenticatedTlsStream, TlsHandshakeError> {
+    let (socket, slot, network) = stream.into_tls_parts();
+    let deadline = deadline.min(Instant::now() + Duration::from_millis(network.milliseconds));
+    authenticate_owned_tls(
+        TlsSocket {
+            socket,
+            slot: Some(slot),
+            io_limit: network.bytes.min(16384),
+            application_limit: network.bytes.min(65536),
+        },
+        name,
+        anchors,
+        deadline,
+        cancel,
+        limits,
+    )
+}
+
+// Preserve field order: socket closes before the reservation is released on
+// admission/configuration errors, just as it does in AuthenticatedTlsStream.
+struct TlsSocket {
+    socket: TcpStream,
+    slot: Option<Slot>,
+    io_limit: usize,
+    application_limit: usize,
+}
+fn authenticate_owned_tls(
+    transport: TlsSocket,
+    name: &str,
+    anchors: &[&[u8]],
+    deadline: Instant,
+    cancel: &AtomicBool,
+    limits: TlsHandshakeLimits,
+) -> Result<AuthenticatedTlsStream, TlsHandshakeError> {
     control(deadline, cancel)?;
+    if transport.io_limit == 0 {
+        return Err(TlsHandshakeError::Limit);
+    }
     let maximum = TlsHandshakeLimits::default();
     if limits.wire_bytes > maximum.wire_bytes
         || limits.steps > maximum.steps
         || deadline.saturating_duration_since(Instant::now()) > Duration::from_secs(30)
-        || socket.peer_addr().map_err(|_| TlsHandshakeError::Io)?.ip()
+        || transport
+            .socket
+            .peer_addr()
+            .map_err(|_| TlsHandshakeError::Io)?
+            .ip()
             != std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
     {
         return Err(TlsHandshakeError::Policy);
@@ -228,11 +301,14 @@ pub fn authenticate_loopback_tls(
     let connection =
         rustls::ClientConnection::new(config, name).map_err(|_| TlsHandshakeError::Tls)?;
     let mut owner = AuthenticatedTlsStream {
-        socket,
+        socket: transport.socket,
         connection,
         deadline,
         wire_remaining: limits.wire_bytes,
         steps_remaining: limits.steps,
+        _slot: transport.slot,
+        io_limit: transport.io_limit,
+        application_limit: transport.application_limit,
     };
     owner
         .socket

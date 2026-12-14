@@ -254,3 +254,192 @@ fn application_limits_refuse_before_plaintext_writes() {
         Err(TlsHandshakeError::Limit)
     );
 }
+
+#[test]
+#[cfg(target_os = "linux")]
+fn reserved_tls_retains_slots_and_releases_every_completed_path() {
+    use sovra::compiler::v2::{authenticate_reserved_loopback_tls, LoopbackNetwork, NetworkLimits};
+    for (mode, bytes, expected) in [
+        ("valid", 65536, Ok(())),
+        ("app-clean", 65536, Ok(())),
+        ("app-truncate", 65536, Err(TlsHandshakeError::Io)),
+        ("reject", 65536, Err(TlsHandshakeError::Tls)),
+        ("valid", 3, Err(TlsHandshakeError::Limit)),
+        ("app-clean", 4, Ok(())),
+        ("stall", 0, Err(TlsHandshakeError::Limit)),
+    ] {
+        let mut child = Command::new("python3")
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/tls-client/peer.py"
+            ))
+            .arg(mode)
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut output = BufReader::new(child.stdout.take().unwrap());
+        let mut port = String::new();
+        output.read_line(&mut port).unwrap();
+        let port = port.trim().parse().unwrap();
+        let mut network = LoopbackNetwork::new(NetworkLimits {
+            streams: 1,
+            bytes,
+            ..NetworkLimits::DEFAULT
+        })
+        .unwrap();
+        network.grant_connect_port(port).unwrap();
+        let stream = network.connect(port, || Ok::<(), ()>(())).unwrap().unwrap();
+        assert_eq!(network.usage(), (0, 1));
+        assert_eq!(
+            network
+                .connect(port, || Ok::<(), ()>(()))
+                .unwrap()
+                .unwrap_err()
+                .code,
+            "limit"
+        );
+        let cancel = AtomicBool::new(false);
+        let result = authenticate_reserved_loopback_tls(
+            stream,
+            if mode == "reject" {
+                "wrong.test"
+            } else {
+                "fixture.test"
+            },
+            &[ROOT],
+            Instant::now() + Duration::from_secs(3),
+            &cancel,
+            TlsHandshakeLimits::default(),
+        );
+        let result = match result {
+            Ok(owner) => {
+                assert_eq!(network.usage(), (0, 1), "slot lost during authentication");
+                assert_eq!(
+                    network
+                        .connect(port, || Ok::<(), ()>(()))
+                        .unwrap()
+                        .unwrap_err()
+                        .code,
+                    "limit"
+                );
+                if mode.starts_with("app-") || bytes == 3 {
+                    owner
+                        .exchange(b"ping", 4, &cancel)
+                        .map(|data| assert_eq!(data, b"pong"))
+                } else {
+                    drop(owner);
+                    Ok(())
+                }
+            }
+            Err(error) => Err(error),
+        };
+        assert_eq!(result, expected, "mode {mode}, bytes {bytes}");
+        assert_eq!(network.usage(), (0, 0), "reservation leaked");
+        assert!(child.wait().unwrap().success());
+        // Reuse the same authority domain's capacity, not merely a fresh counter.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let next = listener.local_addr().unwrap().port();
+        network.grant_connect_port(next).unwrap();
+        let stream = network.connect(next, || Ok::<(), ()>(())).unwrap().unwrap();
+        assert_eq!(network.usage(), (0, 1));
+        drop(stream);
+        assert_eq!(network.usage(), (0, 0));
+    }
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn reserved_tls_cancellation_keeps_pending_slot_then_releases_it() {
+    use sovra::compiler::v2::{authenticate_reserved_loopback_tls, LoopbackNetwork, NetworkLimits};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let mut network = LoopbackNetwork::new(NetworkLimits {
+        streams: 1,
+        ..NetworkLimits::DEFAULT
+    })
+    .unwrap();
+    network.grant_connect_port(port).unwrap();
+    let stream = network.connect(port, || Ok::<(), ()>(())).unwrap().unwrap();
+    let (mut peer, _) = listener.accept().unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let cancel = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        let worker = scope.spawn(|| {
+            authenticate_reserved_loopback_tls(
+                stream,
+                "fixture.test",
+                &[ROOT],
+                Instant::now() + Duration::from_secs(3),
+                &cancel,
+                TlsHandshakeLimits::default(),
+            )
+        });
+        // Actual ClientHello bytes prove the worker is inside the handshake.
+        let mut buffer = [0; 4096];
+        use std::io::Read;
+        assert!(peer.read(&mut buffer).unwrap() > 0);
+        assert_eq!(network.usage(), (0, 1));
+        assert_eq!(
+            network
+                .connect(port, || Ok::<(), ()>(()))
+                .unwrap()
+                .unwrap_err()
+                .code,
+            "limit"
+        );
+        cancel.store(true, Ordering::Release);
+        assert_eq!(
+            worker.join().unwrap().unwrap_err(),
+            TlsHandshakeError::Cancelled
+        );
+    });
+    assert_eq!(network.usage(), (0, 0));
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn reserved_tls_honors_narrower_network_deadline_and_configuration_cleanup() {
+    use sovra::compiler::v2::{
+        authenticate_reserved_loopback_tls, LoopbackNetwork, NetworkLimits, TlsClientConfigError,
+    };
+    for name in ["fixture.test", "*.test"] {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut network = LoopbackNetwork::new(NetworkLimits {
+            streams: 1,
+            milliseconds: 100,
+            ..NetworkLimits::DEFAULT
+        })
+        .unwrap();
+        network.grant_connect_port(port).unwrap();
+        let stream = network.connect(port, || Ok::<(), ()>(())).unwrap().unwrap();
+        let (mut peer, _) = listener.accept().unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(1))).unwrap();
+        let start = Instant::now();
+        let result = authenticate_reserved_loopback_tls(
+            stream,
+            name,
+            &[ROOT],
+            start + Duration::from_secs(3),
+            &AtomicBool::new(false),
+            TlsHandshakeLimits::default(),
+        );
+        let expected = if name == "fixture.test" {
+            TlsHandshakeError::Timeout
+        } else {
+            TlsHandshakeError::Configuration(TlsClientConfigError::InvalidName)
+        };
+        assert_eq!(result.unwrap_err(), expected);
+        assert!(
+            start.elapsed() < Duration::from_secs(2),
+            "network deadline was widened"
+        );
+        assert_eq!(network.usage(), (0, 0));
+        use std::io::Read;
+        let mut received = Vec::new();
+        peer.read_to_end(&mut received).unwrap();
+        if name == "*.test" {
+            assert!(received.is_empty(), "configuration failure sent bytes");
+        }
+    }
+}

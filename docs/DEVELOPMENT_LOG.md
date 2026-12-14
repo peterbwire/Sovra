@@ -14160,3 +14160,30 @@ Validation passed on Linux: `cargo test --locked --test tls_transport_v4`
 `cargo fmt --all -- --check`, documentation links and diff checks. Full G14,
 native payload and Windows/macOS execution were not rerun for this slice.
 Changes remain local, unpushed and unmerged.
+
+## 2026-12-14 — G14 shared network/TLS stream reservation
+
+Transferred the existing network slot into TLS ownership without cloning the
+socket or releasing/reacquiring the reservation. Added the trusted reserved-stream
+adapter and inherited narrower network byte/time limits. Kept socket-before-slot
+drop order on pre-authentication failures and authenticated-owner destruction.
+No VM/source operation or TLS policy grant was added; plaintext source grants
+still do not expose a TLS operation.
+
+Extended independent-peer tests for one-slot exhaustion before and after TLS,
+release/reuse on success, explicit drop, certificate/truncation failures and
+small/zero network byte ceilings. A stalled handshake exposes ClientHello bytes
+before asserting pending slot custody and cancellation cleanup. Additional cases
+exercise narrowed network deadlines and invalid-name rejection before bytes.
+Next: strict external TLS endpoint/trust-file policy, HTTP integration and source/
+native acceptance. G14 remains partial.
+
+Validation passed on Linux: `cargo test --locked --test tls_transport_v4`
+(11 passed), `cargo test --locked --test network_v4` (10 passed), both with
+loopback network permission; `cargo +1.74.0 check --locked --all-targets`;
+`cargo clippy --locked --all-targets --all-features -- -D warnings`;
+`cargo fmt --all -- --check`; documentation links and diff checks. The initial
+`cargo test --locked --lib network_v4` matched zero tests (610 filtered out),
+so it was replaced by the integration target and is not counted as coverage.
+Full G14, native payload and Windows/macOS execution were not rerun.
+Changes remain local, unpushed and unmerged.

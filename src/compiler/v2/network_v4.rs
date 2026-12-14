@@ -55,7 +55,7 @@ impl NetworkLimits {
     }
 }
 #[derive(Debug)]
-struct Slot(Arc<AtomicUsize>);
+pub(super) struct Slot(Arc<AtomicUsize>);
 impl Slot {
     fn reserve(count: &Arc<AtomicUsize>, maximum: usize) -> Result<Self, HostError> {
         let mut current = count.load(Ordering::Acquire);
@@ -308,6 +308,10 @@ pub struct LoopbackStream {
     limits: NetworkLimits,
 }
 impl LoopbackStream {
+    pub(super) fn into_tls_parts(self) -> (TcpStream, Slot, NetworkLimits) {
+        (self.socket, self._slot, self.limits)
+    }
+
     pub(super) fn read_limit(&self) -> usize {
         self.limits.bytes
     }

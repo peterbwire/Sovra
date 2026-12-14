@@ -293,3 +293,34 @@ close-delimited one-shot transport, not HTTP keep-alive, pooling, retry or strea
 Shared host stream-slot custody, strict external trust-file/policy admission,
 HTTP framing integration, source/native operations and full qualification remain
 open. The existing host continues to expose no HTTPS operation.
+
+## Shared stream reservation custody — 2026-12-14
+
+The trusted `authenticate_reserved_loopback_tls` adapter consumes a
+`LoopbackStream` without cloning its socket or releasing/reacquiring its slot.
+The same network authority domain counts the reservation during handshake,
+authenticated ownership and one-shot application I/O. Admission/configuration
+failure, handshake failure/cancellation/timeout, application failure/success and
+explicit drop all release it. Socket fields close before reservation fields drop.
+The raw trusted socket API remains available with its original behavior.
+
+The adapter inherits narrower network byte ceilings: each underlying TLS read
+or write is at most the network allowance (and at most 16 KiB), while each
+application request/response allowance is at most that network allowance and
+64 KiB. Zero network byte allowance refuses before TLS bytes. The deadline is
+the earlier of the caller's original deadline and the current network operation's
+millisecond limit; handshake/application exchange never refresh that deadline.
+Ciphertext and pump budgets still span the entire TLS lifetime.
+
+Independent-peer cases exercise one-slot exhaustion before/after authentication,
+normal drop, successful exchange, truncated exchange, certificate failure,
+zero/small byte allowances and reuse of the same authority domain. A stalled
+handshake test observes real ClientHello bytes before checking pending reservation
+custody and cancelling. Separate tests exercise the narrower network timeout and
+configuration rejection before bytes, then verify peer EOF and a zero slot count.
+
+This adapter is a Rust embedding boundary, not an implicit TLS grant for source
+programs. The future host must separately validate TLS endpoint policy before
+connecting/upgrading. External trust-file snapshots, denied-by-default TLS grants,
+HTTP integration and source/native operations remain open; no HTTPS operation is
+yet available to Sovra programs.
