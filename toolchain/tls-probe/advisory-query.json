@@ -1,0 +1,252 @@
+{
+  "queried_at": "2026-12-14T09:17:03.159036+00:00",
+  "endpoint": "https://api.osv.dev/v1/querybatch",
+  "query": {
+    "queries": [
+      {
+        "package": {
+          "name": "cc",
+          "ecosystem": "crates.io"
+        },
+        "version": "1.14.0"
+      },
+      {
+        "package": {
+          "name": "cfg-if",
+          "ecosystem": "crates.io"
+        },
+        "version": "1.0.5"
+      },
+      {
+        "package": {
+          "name": "errno",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.3.15"
+      },
+      {
+        "package": {
+          "name": "find-msvc-tools",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.1.18"
+      },
+      {
+        "package": {
+          "name": "getrandom",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.2.17"
+      },
+      {
+        "package": {
+          "name": "libc",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.2.191"
+      },
+      {
+        "package": {
+          "name": "once_cell",
+          "ecosystem": "crates.io"
+        },
+        "version": "1.21.4"
+      },
+      {
+        "package": {
+          "name": "ring",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.17.14"
+      },
+      {
+        "package": {
+          "name": "rustls",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.23.49"
+      },
+      {
+        "package": {
+          "name": "rustls-pki-types",
+          "ecosystem": "crates.io"
+        },
+        "version": "1.16.0"
+      },
+      {
+        "package": {
+          "name": "rustls-webpki",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.103.17"
+      },
+      {
+        "package": {
+          "name": "shlex",
+          "ecosystem": "crates.io"
+        },
+        "version": "2.0.1"
+      },
+      {
+        "package": {
+          "name": "signal-hook",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.4.6"
+      },
+      {
+        "package": {
+          "name": "signal-hook-registry",
+          "ecosystem": "crates.io"
+        },
+        "version": "1.4.8"
+      },
+      {
+        "package": {
+          "name": "subtle",
+          "ecosystem": "crates.io"
+        },
+        "version": "2.6.1"
+      },
+      {
+        "package": {
+          "name": "untrusted",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.9.0"
+      },
+      {
+        "package": {
+          "name": "wasi",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.11.1+wasi-snapshot-preview1"
+      },
+      {
+        "package": {
+          "name": "windows-link",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.2.1"
+      },
+      {
+        "package": {
+          "name": "windows-sys",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.61.2"
+      },
+      {
+        "package": {
+          "name": "windows-sys",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.52.0"
+      },
+      {
+        "package": {
+          "name": "windows-targets",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.52.6"
+      },
+      {
+        "package": {
+          "name": "windows_aarch64_gnullvm",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.52.6"
+      },
+      {
+        "package": {
+          "name": "windows_aarch64_msvc",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.52.6"
+      },
+      {
+        "package": {
+          "name": "windows_i686_gnu",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.52.6"
+      },
+      {
+        "package": {
+          "name": "windows_i686_gnullvm",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.52.6"
+      },
+      {
+        "package": {
+          "name": "windows_i686_msvc",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.52.6"
+      },
+      {
+        "package": {
+          "name": "windows_x86_64_gnu",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.52.6"
+      },
+      {
+        "package": {
+          "name": "windows_x86_64_gnullvm",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.52.6"
+      },
+      {
+        "package": {
+          "name": "windows_x86_64_msvc",
+          "ecosystem": "crates.io"
+        },
+        "version": "0.52.6"
+      },
+      {
+        "package": {
+          "name": "zeroize",
+          "ecosystem": "crates.io"
+        },
+        "version": "1.8.2"
+      }
+    ]
+  },
+  "response": {
+    "results": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ]
+  }
+}

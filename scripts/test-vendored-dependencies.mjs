@@ -39,12 +39,11 @@ try {
     // Explicit license lists and versioned directories must preserve the same sources.
     let explicitNotices = 'Sovra third-party notices\nPinned dependency license texts are reproduced below.\nConditional platform dependencies may not be linked in every executable.\n\n';
     for (const entry of entries) {
-        const licenseName = readdirSync(join(scratch, 'vendor', entry.name)).find(name => name.toLowerCase() === 'license-mit');
-        entry.license_files = [licenseName];
+        const oldDirectory = entry.directory ?? entry.name;
+        entry.license_files ??= [readdirSync(join(scratch, 'vendor', oldDirectory)).find(name => name.toLowerCase() === 'license-mit')];
         entry.directory = `${entry.name}-${entry.version}`;
-        renameSync(join(scratch, 'vendor', entry.name), join(scratch, 'vendor', entry.directory));
-        const license = readFileSync(join(scratch, 'vendor', entry.directory, licenseName), 'utf8').replaceAll('\r\n', '\n').trimEnd();
-        explicitNotices += `===== ${entry.name} ${entry.version} =====\n${entry.source}\n\n--- ${licenseName} ---\n${license}\n\n`;
+        if (oldDirectory !== entry.directory) renameSync(join(scratch, 'vendor', oldDirectory), join(scratch, 'vendor', entry.directory));
+        explicitNotices += `===== ${entry.name} ${entry.version} =====\n${entry.source}\n\n` + entry.license_files.map(name => `--- ${name} ---\n` + readFileSync(join(scratch, 'vendor', entry.directory, name), 'utf8').replaceAll('\r\n', '\n').trimEnd()).join('\n\n') + '\n\n';
     }
     writeFileSync(notices, explicitNotices);
     const save = () => writeFileSync(inventory, JSON.stringify(entries));
@@ -70,7 +69,7 @@ try {
     const nestedBytes = JSON.stringify(nestedManifest);
     writeFileSync(nestedManifestPath, nestedBytes);
     nestedEntry.files_manifest_sha256 = createHash('sha256').update(nestedBytes).digest('hex');
-    nestedEntry.license_files = [nestedLicense];
+    nestedEntry.license_files = [nestedLicense, ...licenses.slice(1)];
     explicitNotices = explicitNotices.replace(`--- ${oldLicense} ---`, `--- ${nestedLicense} ---`);
     writeFileSync(notices, explicitNotices);
     save(); assert.equal(check().status, 0);
@@ -78,7 +77,7 @@ try {
         nestedEntry.license_files = [invalid];
         save(); assert.notEqual(check().status, 0);
     }
-    nestedEntry.license_files = [nestedLicense];
+    nestedEntry.license_files = [nestedLicense, ...licenses.slice(1)];
     save(); assert.equal(check().status, 0);
     // Synthetic second version: exercise lock identity matching, not Cargo resolution.
     const second = structuredClone(entries[0]);
@@ -91,8 +90,8 @@ try {
     const block = lockText.split('[[package]]').find(part => part.includes(`name = "${second.name}"`));
     writeFileSync(lockPath, lockText + '\n[[package]]' + block.replace(`version = "${entries[0].version}"`, `version = "${second.version}"`));
     entries.push(second);
-    const secondLicense = readFileSync(join(scratch, 'vendor', second.directory, second.license_files[0]), 'utf8').replaceAll('\r\n', '\n').trimEnd();
-    writeFileSync(notices, explicitNotices + `===== ${second.name} ${second.version} =====\n${second.source}\n\n--- ${second.license_files[0]} ---\n${secondLicense}\n\n`);
+    const secondLicense = second.license_files.map(name => `--- ${name} ---\n` + readFileSync(join(scratch, 'vendor', second.directory, name), 'utf8').replaceAll('\r\n', '\n').trimEnd()).join('\n\n');
+    writeFileSync(notices, explicitNotices + `===== ${second.name} ${second.version} =====\n${second.source}\n\n${secondLicense}\n\n`);
     save(); assert.equal(check().status, 0);
     second.checksum = '0'.repeat(64);
     save(); assert.notEqual(check().status, 0);

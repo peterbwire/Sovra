@@ -1,7 +1,7 @@
 # Proposed G14 TLS dependency probe
 
 This isolated, pinned package is validation infrastructure, not a Sovra runtime
-TLS implementation. The root toolchain dependencies remain unchanged. Its lock
+TLS implementation. The root toolchain now pins the same reviewed dependency closure; TLS host operations remain unimplemented. Its lock
 and inventory retain the exact 30-crate candidate closure, including checksums,
 manifest hashes and all files named as licenses in each published crate. Ring's
 nested once_cell license files are included. License texts remain in upstream

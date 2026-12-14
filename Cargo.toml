@@ -34,3 +34,7 @@ strip = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 signal-hook = { version = "=0.4.6", default-features = false }
+
+[dependencies]
+rustls = { version = "=0.23.49", default-features = false, features = ["std", "ring"] }
+ring = { version = "=0.17.14", default-features = false, features = ["std"] }

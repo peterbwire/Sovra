@@ -182,3 +182,26 @@ execution after deleting sources/build output and clearing PATH. The provider's
 post-quantum deprecation warning remains visible. This replaces the earlier
 unretained constructor experiment with reproducible inputs; it does not replace
 full Sovra payload or handshake qualification. Root dependencies remain unchanged.
+
+## Root dependency integration — 2026-12-14
+
+The root toolchain now pins Rustls 0.23.49 and ring 0.17.14 with the retained
+30-package closure, source checksums and complete collected license notices.
+See [dependency review](../../toolchain/tls-probe/DEPENDENCY_REVIEW.md) for the
+resolved feature tree, dated OSV response, native build tools and trust limits.
+All 1,896 vendor files are tracked, including conditional Windows libraries;
+no runtime payload size limit was raised. The root Rust 1.74 all-target check,
+strict all-target/all-feature Clippy, formatting, vendor regression and source
+archive tests passed. The native payload test now also requires Rustls/ring and
+nested once_cell notices in the distributed executable.
+
+This integrates build dependencies, not TLS host operations. TLS certificate and
+handshake failure cases, bounded I/O, policy grants and cleanup remain the next
+transport work. Windows/macOS and full G14 qualification remain outstanding.
+
+The Linux relocated offline native signal-server test passed with the expanded
+closure, empty Cargo cache and unchanged payload bounds. Native startup, embedded
+notices and existing shutdown behavior passed after project/installed removal
+with PATH cleared. The first attempt was blocked by sandbox loopback permissions;
+the permitted rerun passed. This completes the Linux dependency/payload gate,
+not TLS transport implementation or cross-platform qualification.

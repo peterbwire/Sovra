@@ -915,6 +915,9 @@ for file in sorted(out.rglob('*')):
         .unwrap();
     assert!(notices.status.success());
     assert!(String::from_utf8_lossy(&notices.stdout).contains("signal-hook 0.4.6"));
+    assert!(String::from_utf8_lossy(&notices.stdout).contains("rustls 0.23.49"));
+    assert!(String::from_utf8_lossy(&notices.stdout).contains("ring 0.17.14"));
+    assert!(String::from_utf8_lossy(&notices.stdout).contains("src/polyfill/once_cell/LICENSE-MIT"));
     for (signal, mode) in [
         (15, "default"),
         (2, "idle"),

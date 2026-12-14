@@ -14055,3 +14055,31 @@ Full Rust/G14 and other OS checks were not run for this isolated packaging work.
 Next: review provider feature/advisory evidence and import the reviewed closure,
 then qualify the complete Sovra runtime payload before implementing TLS handshakes.
 G14 remains partial. No push or merge.
+
+## 2026-12-14 — G14 pinned TLS dependencies in the root toolchain
+
+Integrated the approved Rustls/ring closure without TLS host operations or new
+network grants. Retained all published license-named files, including nested
+ring notices, and source integrity metadata. Updated vendor regressions for
+explicit multi-license inventories and simultaneous versions. Added native
+executable notice assertions. Recorded feature resolution (including transitive
+ring defaults), build-tool requirements and a fresh timestamped OSV query with
+no matching advisories; this is not an exhaustive security audit.
+
+Passed: `cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, `node scripts/test-vendored-dependencies.mjs`,
+`node scripts/verify-vendored-dependencies.mjs`,
+`python3 scripts/test-source-vendor-package.py` and documentation link checks.
+All 1,896 vendor files are tracked, including files excluded by generic ignore
+patterns. No full G14 suite or Windows/macOS execution was performed.
+
+The initial relocated server test was blocked at loopback bind by sandbox
+permissions before testing the payload; it was rerun with network access.
+The permitted rerun passed:
+`cargo test --locked --test http_server_v4 relocated_offline_native_signal_server_runs_without_project_or_node -- --exact`.
+It built offline with an empty Cargo cache from the relocated payload, then
+executed existing server/signal cases and checked embedded notices after deleting
+project/installed files with PATH cleared. This verifies Linux payload admission
+without raising limits; it does not exercise a TLS handshake. Next is the bounded
+TLS owner and independent certificate/handshake tests. G14 remains partial.

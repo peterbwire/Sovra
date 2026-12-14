@@ -77,7 +77,7 @@ next scope is Rustls/ring with explicit loopback TLS client grants, independentl
 verified trust and no plaintext fallback. Full dependency-closure/MSRV/advisory/
 license/provider review and offline packaging are mandatory before exposure.
 The founder approved proceeding with the bounded strategy. Packaging verifier
-support is tested; full dependency/payload qualification remains open. No
-dependencies, TLS operations or remote
-network permissions have been added. DNS/remote grants, inbound TLS and production
+support is tested and the reviewed closure is pinned and vendored. Linux payload
+qualification is recorded in the TLS plan; other-platform qualification remains
+open. No TLS operations or remote network permissions have been added. DNS/remote grants, inbound TLS and production
 trust/revocation remain separate A09 decisions.
