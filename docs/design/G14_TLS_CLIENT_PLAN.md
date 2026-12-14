@@ -371,3 +371,30 @@ Next: connect under a separate TLS endpoint grant using shared stream custody,
 derive Host/SNI from that grant, build/validate bounded HTTP GET request/response
 framing, then expose the exact source operation and prove denial before socket
 effects when the TLS grant is absent. Full G14 qualification remains outstanding.
+
+## Trusted host exchange through explicit TLS grants — 2026-12-14
+
+`NetworkHostV4::tls_exchange` now selects a captured endpoint by exact alias and
+performs one authenticated bounded exchange. No source operation is registered.
+Alias absence is refused before connection; listen/connect port grants are never
+consulted or changed. The network's internal TLS connection path accepts only a
+validated grant and shares the existing stream counter. It connects solely to
+127.0.0.1 at the grant port, using the captured certificate name and DER snapshot.
+The method has no address, SNI, certificate or trust override parameter.
+
+Preflight rejects stopped/draining hosts and invalid byte/work limits before
+connecting. A single deadline, narrowed by host network and HTTP time ceilings,
+covers connect, handshake and application exchange. The TCP syscall retains the
+existing 50 ms maximum and also honors the remaining total time. The execution
+scope's sticky stop flag is used at every stage; all outcomes release the slot.
+Transport failures use stable policy/limit/timeout/cancelled/io/tls error classes
+and a generic message without reflecting certificate or trust-path details.
+
+Independent-peer tests prove grant separation with a nonblocking listener that
+receives no denied connection, valid captured trust after file deletion, successful
+exchange without plaintext authority, certificate/truncation failure cleanup, and
+host-stop cancellation after the peer confirms receipt of authenticated request
+bytes. The request is still raw trusted-Rust transport data: HTTP request building,
+Host derivation, response framing and exact source/native operation integration
+remain mandatory before exposing HTTPS to Sovra programs. Full G14 qualification
+and additional-OS execution remain open.

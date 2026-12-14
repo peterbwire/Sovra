@@ -14211,3 +14211,29 @@ to reference a valid DER target; `cargo +1.74.0 check --locked --all-targets`;
 `cargo clippy --locked --all-targets --all-features -- -D warnings`;
 formatting, documentation links and diff checks. Full G14, native payload and
 Windows/macOS execution were not rerun. No push or merge.
+
+## 2026-12-14 — G14 trusted host TLS exchange via explicit endpoint grants
+
+Added an alias-only trusted host exchange path using captured endpoint identity
+and trust, the shared network stream counter and the execution scope's sticky
+stop flag. Plaintext authority remains separate. Reused bounded TCP connection
+logic behind separate admission paths; preserved the existing plaintext API.
+One deadline spans connection, handshake and exchange. Preflight rejects absent
+TLS grants, stopped/draining hosts and invalid limits before socket effects.
+No HTTPS source operation or HTTP framing behavior was added.
+
+New host tests cover no-grant/plaintext-only/listen-only denial before connection,
+invalid inputs/stop before connection, snapshot-only trust, valid TLS with no
+plaintext grant, verification/truncation cleanup and stop after an independently
+observed authenticated request. The initial stop test closed its stdout reader
+too early, causing the peer's final acknowledgement to fail with BrokenPipe;
+the fixture controller now reads that acknowledgement before exiting.
+Next: bounded HTTP GET construction/parsing and exact source/native integration.
+G14 remains partial.
+
+Validation passed on Linux: `cargo test --locked --test tls_host_v4 --test
+tls_transport_v4 --test network_v4` (4 host, 11 TLS transport, 10 network tests;
+loopback permission enabled), `cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, documentation links and diff checks. Full G14,
+native payload and Windows/macOS execution were not rerun. No push or merge.

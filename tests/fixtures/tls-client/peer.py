@@ -46,6 +46,7 @@ with socket.socket() as listener:
                                 incoming.write(data)
                         assert request == b'ping', request
                         application_ready = True
+                        print("application request verified", flush=True)
                         if mode == 'app-stall':
                             while raw.recv(4096): pass
                         else:

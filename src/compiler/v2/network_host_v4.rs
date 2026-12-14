@@ -122,6 +122,70 @@ impl NetworkHostV4 {
     pub fn tls_client(&self, alias: &str) -> Option<&super::TlsClientGrant> {
         self.tls_clients.iter().find(|grant| grant.alias() == alias)
     }
+    /// One trusted TLS exchange selected solely by a captured endpoint alias.
+    ///
+    /// No source operation is registered here. Plaintext/listen grants are not
+    /// consulted or changed. The original aggregate deadline covers connect,
+    /// handshake and exchange; the host's sticky stop flag controls every stage.
+    /// HTTP framing remains the caller's responsibility until HTTP integration.
+    pub fn tls_exchange(
+        &self,
+        alias: &str,
+        request: &[u8],
+        max_response: usize,
+        limits: super::TlsHandshakeLimits,
+    ) -> Result<Vec<u8>, HostError> {
+        let grant = self
+            .tls_client(alias)
+            .ok_or_else(|| error("authority", "TLS endpoint was not granted"))?;
+        if self.stop_requested() {
+            return Err(error("cancelled", "host stop requested"));
+        }
+        if self.draining {
+            return Err(error("draining", "host is draining"));
+        }
+        let maximum = super::TlsHandshakeLimits::default();
+        if request.len() > self.limits.bytes.min(65536)
+            || max_response > self.limits.bytes.min(65536)
+            || self.limits.bytes == 0
+            || limits.wire_bytes == 0
+            || limits.steps == 0
+            || limits.wire_bytes > maximum.wire_bytes
+            || limits.steps > maximum.steps
+        {
+            return Err(error("limit", "TLS exchange limits refused"));
+        }
+        let milliseconds = self
+            .limits
+            .milliseconds
+            .min(self.http.milliseconds)
+            .min(30000);
+        if milliseconds == 0 {
+            return Err(error("timeout", "TLS exchange deadline exceeded"));
+        }
+        let deadline = std::time::Instant::now() + std::time::Duration::from_millis(milliseconds);
+        let stream = self.network.connect_tls(grant, deadline, || {
+            if self.stop_requested() {
+                Err(error("cancelled", "host stop requested"))
+            } else if std::time::Instant::now() >= deadline {
+                Err(error("timeout", "TLS exchange deadline exceeded"))
+            } else {
+                Ok(())
+            }
+        })??;
+        let owner = super::authenticate_reserved_loopback_tls(
+            stream,
+            grant.server_name(),
+            &[grant.trust_anchor()],
+            deadline,
+            &self.stop.0,
+            limits,
+        )
+        .map_err(tls_error)?;
+        owner
+            .exchange(request, max_response, &self.stop.0)
+            .map_err(tls_error)
+    }
     /// Obtain a supervisor capability bound only to this execution scope.
     pub fn stop_handle(&self) -> NetworkStopHandleV4 {
         self.stop.clone()
@@ -1126,4 +1190,17 @@ fn client_response_value(reader: &super::HttpClientReader) -> Result<J, HostErro
             J::String(super::http_exchange_v4::encode(response.body())?),
         ),
     ]))
+}
+
+fn tls_error(value: super::TlsHandshakeError) -> HostError {
+    use super::TlsHandshakeError as E;
+    let code = match value {
+        E::Configuration(_) | E::Policy => "policy",
+        E::Timeout => "timeout",
+        E::Cancelled => "cancelled",
+        E::Limit => "limit",
+        E::Io => "io",
+        E::Tls => "tls",
+    };
+    error(code, "TLS exchange failed")
 }

@@ -140,11 +140,37 @@ impl LoopbackNetwork {
         if !self.connect_ports.contains(&port) {
             return Ok(Err(error("authority", "destination port was not granted")));
         }
+        self.connect_admitted(
+            port,
+            Duration::from_millis(self.limits.milliseconds.min(50)),
+            &mut checkpoint,
+        )
+    }
+    // Only validated TLS grants may reach this path; it never changes plaintext grants.
+    pub(super) fn connect_tls<E>(
+        &self,
+        grant: &super::TlsClientGrant,
+        deadline: Instant,
+        checkpoint: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<LoopbackStream, HostError>, E> {
+        self.connect_admitted(
+            grant.port(),
+            deadline
+                .saturating_duration_since(Instant::now())
+                .min(Duration::from_millis(self.limits.milliseconds.min(50))),
+            checkpoint,
+        )
+    }
+    fn connect_admitted<E>(
+        &self,
+        port: u16,
+        timeout: Duration,
+        mut checkpoint: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<LoopbackStream, HostError>, E> {
         if !cfg!(target_os = "linux") {
             return Ok(Err(error("unsupported", "loopback connect requires Linux")));
         }
         checkpoint()?;
-        let timeout = Duration::from_millis(self.limits.milliseconds.min(50));
         let result = (|| {
             if timeout.is_zero() {
                 return Err(error("timeout", "connect deadline exceeded"));
