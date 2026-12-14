@@ -22,6 +22,7 @@ with socket.socket() as listener:
             incoming, outgoing = ssl.MemoryBIO(), ssl.MemoryBIO()
             tls = ctx.wrap_bio(incoming, outgoing, server_side=True)
             complete = False
+            application_ready = False
             try:
                 while not complete:
                     try: tls.do_handshake(); complete = True
@@ -35,6 +36,31 @@ with socket.socket() as listener:
                         incoming.write(data)
                 if complete:
                     assert tls.version() == 'TLSv1.3'
+                    if mode.startswith('app-'):
+                        request = b''
+                        while len(request) < 4:
+                            try: request += tls.read(4 - len(request))
+                            except ssl.SSLWantReadError:
+                                data = raw.recv(4096)
+                                assert data, 'client closed before request'
+                                incoming.write(data)
+                        assert request == b'ping', request
+                        application_ready = True
+                        if mode == 'app-stall':
+                            while raw.recv(4096): pass
+                        else:
+                            payload = b'' if mode == 'app-empty' else (b'x' * 16384 if mode == 'app-budget' else b'pong')
+                            if payload: tls.write(payload)
+                            if mode != 'app-truncate':
+                                try: tls.unwrap()
+                                except ssl.SSLWantReadError: pass
+                            data = outgoing.read()
+                            for offset in range(0, len(data), 7):
+                                raw.sendall(data[offset:offset + 7])
+                            if mode == 'app-truncate': raw.shutdown(socket.SHUT_WR)
+                            while raw.recv(4096): pass
+                        print('peer verified authenticated application exchange', flush=True)
+                        sys.exit(0)
                     # No application bytes may be sent by the handshake-only owner.
                     while True:
                         try:
@@ -44,9 +70,9 @@ with socket.socket() as listener:
                             data = raw.recv(4096)
                             if not data: break
                             incoming.write(data)
-            except (ssl.SSLError, ConnectionResetError, BrokenPipeError):
+            except (ssl.SSLError, ConnectionResetError, BrokenPipeError) as error:
                 try: raw.sendall(outgoing.read())
                 except (ConnectionResetError, BrokenPipeError): pass
-                assert mode not in ('valid', 'fragment'), 'valid peer failed'
+                assert (mode == 'app-budget' and application_ready and isinstance(error, (ConnectionResetError, BrokenPipeError))) or (mode not in ('valid', 'fragment') and not mode.startswith('app-')), 'valid peer failed'
             if mode in ('valid', 'fragment'): assert complete, 'handshake did not complete'
 print('peer closed without application plaintext', flush=True)

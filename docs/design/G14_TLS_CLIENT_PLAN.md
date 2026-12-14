@@ -265,3 +265,31 @@ This is milestone 2 progress, not a complete HTTPS transport: authenticated
 application reads/writes, post-handshake truncation, shared lifetime budget and
 stream-slot custody, further hostile-peer bounds, policy/source/native integration
 and full qualification remain open. No TLS source operation is exposed.
+
+## Authenticated one-shot application exchange — 2026-12-14
+
+`AuthenticatedTlsStream::exchange` consumes the authenticated owner, accepts at
+most 64 KiB request plaintext and at most 64 KiB response allowance (including
+zero), and uses the remaining original ciphertext, pump-step and monotonic deadline
+budgets. It cannot reset them. The caller passes its cancellation flag; no source
+operation or authority is installed. Request admission occurs before any plaintext
+write. Output is collected privately and published only after Rustls reports
+peer close_notify; truncated TCP EOF, cancellation, time/work/wire limits and
+response overflow discard the partial result and close the socket. Empty clean
+responses succeed. Write success does not prove peer application processing.
+
+The common pump is shared by handshake and application I/O. Application writes
+are queued in at most 16 KiB chunks. Response reads are at most 4 KiB and probe
+one byte beyond the remaining application allowance to distinguish exact-size
+clean responses from overflow. Provider work remains cooperatively bounded;
+output-buffer settings are not a whole-process memory guarantee.
+
+The independent peer verifies authenticated `ping`/`pong`, fragmented response
+records and close_notify, empty clean response, response overflow, omitted
+close_notify, a stalled application peer, original deadline expiration after
+handshake, cancellation, retained ciphertext exhaustion and oversized application
+admission before plaintext. No HTTP parser is bypassed or added here: this is a
+close-delimited one-shot transport, not HTTP keep-alive, pooling, retry or streaming.
+Shared host stream-slot custody, strict external trust-file/policy admission,
+HTTP framing integration, source/native operations and full qualification remain
+open. The existing host continues to expose no HTTPS operation.

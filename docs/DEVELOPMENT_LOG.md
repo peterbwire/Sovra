@@ -14135,3 +14135,28 @@ Validation passed on Linux: `cargo test --locked --test tls_transport_v4`
 `cargo fmt --all -- --check`, Python fixture syntax, documentation links and diff
 checks. Full G14, native payload rebuild and Windows/macOS runtime tests were not
 run for this slice. No push or merge.
+
+## 2026-12-14 — G14 authenticated one-shot TLS application exchange
+
+Retained the handshake's deadline, remaining ciphertext and pump-step budgets in
+the owned TLS stream. Added a consuming one-shot exchange with 64 KiB request/
+response ceilings, cancellation checks and clean close_notify requirement before
+publishing the response. Every error discards partial output and drops the owner.
+Refactored the existing handshake pump for shared accounting rather than adding
+independent application budgets. No source authority or HTTP interpretation added.
+
+Extended the independent Python/OpenSSL peer for fragmented authenticated
+application exchange, clean empty output, response overflow, missing close_notify,
+application stall and ciphertext exhaustion. Additional tests cover expired
+original deadline after handshake, cancellation and oversized admission before
+any application write. Earlier handshake cases remain in the same suite.
+Next: shared host stream-slot custody and explicit policy/HTTP integration.
+G14 remains partial; close-delimited transport is not general HTTPS readiness.
+
+Validation passed on Linux: `cargo test --locked --test tls_transport_v4`
+(8 passed with loopback network permission),
+`cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, documentation links and diff checks. Full G14,
+native payload and Windows/macOS execution were not rerun for this slice.
+Changes remain local, unpushed and unmerged.

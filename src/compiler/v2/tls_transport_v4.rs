@@ -1,4 +1,4 @@
-//! Owned handshake foundation for an already admitted loopback TCP stream.
+//! Owned TLS transport for an already admitted loopback TCP stream.
 use super::{configure_tls_client, TlsClientConfigError};
 use std::{
     io::{self, Read, Write},
@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Finite handshake input/output and work ceilings; values may only narrow defaults.
+/// Finite lifetime input/output and work ceilings; values may only narrow defaults.
 #[derive(Clone, Copy, Debug)]
 pub struct TlsHandshakeLimits {
     /// Combined ciphertext bytes read and written.
@@ -24,7 +24,7 @@ impl Default for TlsHandshakeLimits {
     }
 }
 
-/// Handshake failure; no socket or authenticated application stream is returned.
+/// Transport failure; no socket or partial application result is returned.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TlsHandshakeError {
     /// Invalid explicit trust or DNS identity.
@@ -44,11 +44,14 @@ pub enum TlsHandshakeError {
 }
 
 /// Owns a TLS 1.3 / HTTP/1.1 authenticated connection, with no raw socket access.
-/// Application I/O and source policy integration are intentionally not exposed yet.
+/// One bounded application exchange is available to trusted Rust callers only.
 #[derive(Debug)]
 pub struct AuthenticatedTlsStream {
     socket: TcpStream,
     connection: rustls::ClientConnection,
+    deadline: Instant,
+    wire_remaining: usize,
+    steps_remaining: usize,
 }
 impl AuthenticatedTlsStream {
     /// Negotiated protocol, checked before this owner is issued.
@@ -56,6 +59,108 @@ impl AuthenticatedTlsStream {
         self.connection.protocol_version()
     }
 }
+impl AuthenticatedTlsStream {
+    fn pump(&mut self, cancel: &AtomicBool) -> Result<(), TlsHandshakeError> {
+        control(self.deadline, cancel)?;
+        if self.steps_remaining == 0 || self.wire_remaining == 0 {
+            return Err(TlsHandshakeError::Limit);
+        }
+        self.steps_remaining -= 1;
+        let mut progress = false;
+        if self.connection.wants_write() {
+            let mut writer = CappedWriter {
+                socket: &mut self.socket,
+                remaining: self.wire_remaining,
+            };
+            match self.connection.write_tls(&mut writer) {
+                Ok(0) => return Err(TlsHandshakeError::Io),
+                Ok(n) => {
+                    self.wire_remaining -= n;
+                    progress = true;
+                }
+                Err(e) if pending(&e) => {}
+                Err(_) => return Err(TlsHandshakeError::Io),
+            }
+        }
+        control(self.deadline, cancel)?;
+        if self.connection.wants_read() && self.wire_remaining > 0 {
+            let mut reader = (&mut self.socket).take(self.wire_remaining.min(16 * 1024) as u64);
+            match self.connection.read_tls(&mut reader) {
+                Ok(0) => return Err(TlsHandshakeError::Io),
+                Ok(n) => {
+                    self.wire_remaining -= n;
+                    progress = true;
+                    self.connection
+                        .process_new_packets()
+                        .map_err(|_| TlsHandshakeError::Tls)?;
+                }
+                Err(e) if pending(&e) => {}
+                Err(_) => return Err(TlsHandshakeError::Io),
+            }
+        }
+        if !progress {
+            std::thread::sleep(
+                Duration::from_millis(1)
+                    .min(self.deadline.saturating_duration_since(Instant::now())),
+            );
+        }
+        Ok(())
+    }
+
+    /// Send one bounded request and collect a bounded response through TLS close_notify.
+    ///
+    /// Consumes the owner on every outcome. Request and response limits are at most
+    /// 64 KiB each. The original handshake deadline, ciphertext and pump budgets
+    /// are retained, never replenished. Pass the caller's cancellation flag.
+    /// No partial response is returned on failure, including TCP EOF without an
+    /// authenticated close_notify. This is transport only, not HTTP framing or
+    /// retry logic; successful writes do not prove peer application processing.
+    pub fn exchange(
+        mut self,
+        request: &[u8],
+        max_response: usize,
+        cancel: &AtomicBool,
+    ) -> Result<Vec<u8>, TlsHandshakeError> {
+        control(self.deadline, cancel)?;
+        if request.len() > 65536 || max_response > 65536 {
+            return Err(TlsHandshakeError::Limit);
+        }
+        let mut sent = 0;
+        while sent < request.len() || self.connection.wants_write() {
+            control(self.deadline, cancel)?;
+            if sent < request.len() {
+                match self
+                    .connection
+                    .writer()
+                    .write(&request[sent..request.len().min(sent + 16384)])
+                {
+                    Ok(n) => sent += n,
+                    Err(e) if pending(&e) => {}
+                    Err(_) => return Err(TlsHandshakeError::Io),
+                }
+            }
+            self.pump(cancel)?;
+        }
+        let mut response = Vec::new();
+        let mut buffer = [0; 4096];
+        loop {
+            control(self.deadline, cancel)?;
+            let capacity = buffer.len().min(max_response - response.len() + 1);
+            match self.connection.reader().read(&mut buffer[..capacity]) {
+                Ok(0) => return Ok(response), // Rustls only yields clean EOF after close_notify.
+                Ok(n) => {
+                    if n > max_response - response.len() {
+                        return Err(TlsHandshakeError::Limit);
+                    }
+                    response.extend_from_slice(&buffer[..n]);
+                }
+                Err(e) if pending(&e) => self.pump(cancel)?,
+                Err(_) => return Err(TlsHandshakeError::Io),
+            }
+        }
+    }
+}
+
 impl Drop for AuthenticatedTlsStream {
     fn drop(&mut self) {
         let _ = self.socket.shutdown(Shutdown::Both);
@@ -122,15 +227,20 @@ pub fn authenticate_loopback_tls(
         configure_tls_client(name, anchors).map_err(TlsHandshakeError::Configuration)?;
     let connection =
         rustls::ClientConnection::new(config, name).map_err(|_| TlsHandshakeError::Tls)?;
-    let mut owner = AuthenticatedTlsStream { socket, connection };
+    let mut owner = AuthenticatedTlsStream {
+        socket,
+        connection,
+        deadline,
+        wire_remaining: limits.wire_bytes,
+        steps_remaining: limits.steps,
+    };
     owner
         .socket
         .set_nonblocking(true)
         .map_err(|_| TlsHandshakeError::Io)?;
     owner.connection.set_buffer_limit(Some(32 * 1024));
-    let mut remaining = limits.wire_bytes;
-    for _ in 0..limits.steps {
-        control(deadline, cancel)?;
+    loop {
+        control(owner.deadline, cancel)?;
         if !owner.connection.is_handshaking() && !owner.connection.wants_write() {
             if owner.connection.protocol_version() != Some(rustls::ProtocolVersion::TLSv1_3)
                 || owner.connection.alpn_protocol() != Some(b"http/1.1")
@@ -139,47 +249,6 @@ pub fn authenticate_loopback_tls(
             }
             return Ok(owner);
         }
-        if remaining == 0 {
-            return Err(TlsHandshakeError::Limit);
-        }
-        let mut progress = false;
-        if owner.connection.wants_write() {
-            let mut writer = CappedWriter {
-                socket: &mut owner.socket,
-                remaining,
-            };
-            match owner.connection.write_tls(&mut writer) {
-                Ok(0) => return Err(TlsHandshakeError::Io),
-                Ok(n) => {
-                    remaining -= n;
-                    progress = true;
-                }
-                Err(e) if pending(&e) => {}
-                Err(_) => return Err(TlsHandshakeError::Io),
-            }
-        }
-        control(deadline, cancel)?;
-        if owner.connection.wants_read() && remaining > 0 {
-            let mut reader = (&mut owner.socket).take(remaining.min(16 * 1024) as u64);
-            match owner.connection.read_tls(&mut reader) {
-                Ok(0) => return Err(TlsHandshakeError::Io),
-                Ok(n) => {
-                    remaining -= n;
-                    progress = true;
-                    owner
-                        .connection
-                        .process_new_packets()
-                        .map_err(|_| TlsHandshakeError::Tls)?;
-                }
-                Err(e) if pending(&e) => {}
-                Err(_) => return Err(TlsHandshakeError::Io),
-            }
-        }
-        if !progress {
-            std::thread::sleep(
-                Duration::from_millis(1).min(deadline.saturating_duration_since(Instant::now())),
-            );
-        }
+        owner.pump(cancel)?;
     }
-    Err(TlsHandshakeError::Limit)
 }
