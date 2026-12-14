@@ -1,6 +1,6 @@
 """Generate public test certificates only; requires optional Python cryptography.
 
-Keys are random and discarded. Dates and serials are fixed for offline tests.
+Keys are random. Only the leaf key is retained as public test material. Dates and serials are fixed for offline tests.
 Never use these fixtures as production trust anchors.
 """
 from datetime import datetime, timezone
@@ -38,3 +38,6 @@ leaf = (x509.CertificateBuilder()
         .sign(key, hashes.SHA256()))
 for name, cert in [('root', ca), ('wrong-root', wrong), ('server', leaf)]:
     (out / (name + '.der')).write_bytes(cert.public_bytes(serialization.Encoding.DER))
+
+(out / 'server.pem').write_bytes(leaf.public_bytes(serialization.Encoding.PEM))
+(out / 'server-key.pem').write_bytes(leaf_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))

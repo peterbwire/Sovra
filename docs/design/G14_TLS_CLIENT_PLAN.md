@@ -233,3 +233,35 @@ global provider. These verify configuration and chain validation only; they do
 not test handshake signatures, negotiated protocol, resumption on the wire,
 independent peer interoperability, I/O bounds, cancellation or cleanup. Those
 remain milestone 2 work before policy/source integration.
+
+## Bounded handshake owner — 2026-12-14
+
+`authenticate_loopback_tls` consumes an already-authorized TCP stream whose peer
+must be exactly IPv4 127.0.0.1. It does not connect or grant authority. It returns
+an opaque authenticated owner only after TLS 1.3 and HTTP/1.1 ALPN completion;
+missing/incompatible ALPN is refused. There is no raw socket accessor or
+application-write API, and no plaintext fallback. Drop shuts down the socket.
+All errors consume and close the supplied owner.
+
+The caller supplies its original monotonic deadline, at most 30 seconds ahead,
+and an atomic cancellation flag. The nonblocking pump checks both between I/O
+and provider calls and before returning success. Combined ciphertext reads and
+writes are capped at 256 KiB, pump iterations at 30,000; both may be lowered to
+zero. Each read is at most 16 KiB. Rustls output buffering is limited to 32 KiB;
+this setting is **not** a bound on all internal allocations or certificate work.
+Idle waits are at most 1 ms or the remaining deadline. Provider calls are not
+preemptible, so CPU/deadline enforcement is cooperative, not a hard real-time
+or total-memory guarantee. Errors distinguish policy/configuration, cancellation,
+timeout, work/byte limits, TCP/EOF and TLS/protocol failures.
+
+The independent Python ssl/OpenSSL MemoryBIO peer covers valid and fragmented
+handshakes, wrong name/root, TLS-1.2-only and incompatible ALPN refusal, truncated
+handshake, stalled peer, cancellation and exhausted byte/work budgets. It waits
+for closure and refuses application plaintext. Fixtures include an intentionally
+public test-only leaf key; root keys remain discarded. Fixed-time unit tests
+cover expiry; the live peer tests currently use a leaf valid through 2030.
+
+This is milestone 2 progress, not a complete HTTPS transport: authenticated
+application reads/writes, post-handshake truncation, shared lifetime budget and
+stream-slot custody, further hostile-peer bounds, policy/source/native integration
+and full qualification remain open. No TLS source operation is exposed.

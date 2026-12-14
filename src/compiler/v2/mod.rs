@@ -713,3 +713,8 @@ pub use http_client_v4::{
 
 mod tls_client_v4;
 pub use tls_client_v4::{configure_tls_client, TlsClientConfigError};
+
+mod tls_transport_v4;
+pub use tls_transport_v4::{
+    authenticate_loopback_tls, AuthenticatedTlsStream, TlsHandshakeError, TlsHandshakeLimits,
+};

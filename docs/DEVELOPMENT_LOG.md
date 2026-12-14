@@ -14106,3 +14106,32 @@ filtered out), `cargo +1.74.0 check --locked --all-targets`,
 `cargo fmt --all -- --check`, documentation links and diff checks.
 The full G14 suite, native payload rebuild and other OS execution were not rerun
 for this configuration-only change. Changes remain local, unpushed and unmerged.
+
+## 2026-12-14 — G14 bounded owned TLS handshake
+
+Added a trusted handshake owner consuming an already-admitted 127.0.0.1 TCP
+stream with original deadline, cancellation, combined ciphertext/work ceilings,
+nonblocking I/O and drop cleanup. Success requires TLS 1.3 and HTTP/1.1 ALPN.
+No source authority, connection operation, plaintext fallback or application I/O
+API was added. Limits are cooperative around non-preemptible provider calls.
+
+Added an independent Python/OpenSSL peer with public test-only leaf key and
+fragmented MemoryBIO output. Four integration tests cover success/fragmentation,
+wrong name/root, protocol/ALPN refusal, truncation, timeout, cancellation and
+byte/work limits; peer cleanup and absence of application plaintext are checked.
+Initial tests exposed peer fixture errors: session tickets sent after client drop
+and unflushed TLS failure alerts. Disabling peer tickets and flushing failure
+alerts fixed the fixtures; the rerun passed all four tests.
+
+Next: authenticated application I/O, shared lifetime budgets/stream custody,
+further hostile-peer bounds and explicit policy integration. G14 remains partial;
+this is not production HTTPS or cross-platform qualification.
+
+Validation passed on Linux: `cargo test --locked --test tls_transport_v4`
+(4 passed, loopback network permission enabled),
+`cargo test --locked --lib tls_client_v4` (4 passed, 606 filtered),
+`cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, Python fixture syntax, documentation links and diff
+checks. Full G14, native payload rebuild and Windows/macOS runtime tests were not
+run for this slice. No push or merge.
