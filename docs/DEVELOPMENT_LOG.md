@@ -14237,3 +14237,28 @@ loopback permission enabled), `cargo +1.74.0 check --locked --all-targets`,
 `cargo clippy --locked --all-targets --all-features -- -D warnings`,
 `cargo fmt --all -- --check`, documentation links and diff checks. Full G14,
 native payload and Windows/macOS execution were not rerun. No push or merge.
+
+## 2026-12-14 — G14 trusted HTTPS GET using shared HTTP framing
+
+Added a trusted alias/target GET helper with grant-derived Host/SNI/trust, shared
+request validation, the existing bounded HTTP response accumulator and shared
+Base64 response encoding. Kept plaintext request behavior and descriptors intact.
+A single deadline spans construction through result publication; HTTP I/O budget
+narrows TLS pumping and stop/deadline are rechecked before returning metadata.
+No source operation or VM execution integration was added.
+
+Independent peer cases check exact request identity, fixed/chunked/informational
+responses, binary headers, redirects without following, framing failures, body
+limits and missing TLS closure. The initial fixture's exactly-one-SNI-callback
+assertion was too strict for the observed handshake; it now checks that every
+observed SNI value matches the grant. Target and zero-I/O rejection are checked
+before connection. Existing HTTP client and TLS transport suites were retained.
+Next: source operation, VM checkpoint/materialization integration and native
+acceptance. G14 remains partial.
+
+Validation passed on Linux: `cargo test --locked --test tls_host_v4 --test
+http_client_v4 --test tls_transport_v4` (6 host, 26 HTTP client, 11 TLS transport
+tests, loopback permission enabled), `cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`, formatting,
+documentation links and diff checks. Full G14, standalone native HTTPS and other-OS
+execution were not run. Changes remain local, unpushed and unmerged.

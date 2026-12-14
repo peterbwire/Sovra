@@ -710,6 +710,51 @@ pub(super) fn client_request(
     content_type: &str,
     headers: ClientRequestHeaders<'_>,
 ) -> Result<Vec<u8>, super::HostError> {
+    if port == 0 {
+        return Err(super::HostError {
+            code: "input",
+            message: "bounded origin-form client target required".into(),
+        });
+    }
+    client_request_to(
+        &format!("127.0.0.1:{port}"),
+        target,
+        maximum,
+        method,
+        body,
+        content_type,
+        headers,
+    )
+}
+
+pub(super) fn tls_get_request(
+    grant: &super::TlsClientGrant,
+    target: &str,
+    maximum: usize,
+) -> Result<Vec<u8>, super::HostError> {
+    client_request_to(
+        &format!("{}:{}", grant.server_name(), grant.port()),
+        target,
+        maximum,
+        "GET",
+        None,
+        "application/octet-stream",
+        ClientRequestHeaders {
+            accept: None,
+            origin: None,
+        },
+    )
+}
+
+fn client_request_to(
+    authority: &str,
+    target: &str,
+    maximum: usize,
+    method: &str,
+    body: Option<&[u8]>,
+    content_type: &str,
+    headers: ClientRequestHeaders<'_>,
+) -> Result<Vec<u8>, super::HostError> {
     if !matches!(
         (method, body.is_some()),
         ("GET" | "HEAD" | "DELETE" | "OPTIONS", false) | ("POST" | "PUT" | "PATCH", true)
@@ -754,8 +799,7 @@ pub(super) fn client_request(
             message: "supported Accept value required".into(),
         });
     }
-    if port == 0
-        || !target.starts_with('/')
+    if !target.starts_with('/')
         || target.starts_with("//")
         || target.len() > 8192
         || target
@@ -782,7 +826,7 @@ pub(super) fn client_request(
         .map(|value| format!("Origin: {value}\r\n"))
         .unwrap_or_default();
     let suffix = format!(
-        " HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n{accept_line}{origin_line}{framing}\r\n"
+        " HTTP/1.1\r\nHost: {authority}\r\nConnection: close\r\n{accept_line}{origin_line}{framing}\r\n"
     );
     let length = method.len() + 1 + target.len() + suffix.len();
     if length > maximum {

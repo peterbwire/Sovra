@@ -127,13 +127,30 @@ impl NetworkHostV4 {
     /// No source operation is registered here. Plaintext/listen grants are not
     /// consulted or changed. The original aggregate deadline covers connect,
     /// handshake and exchange; the host's sticky stop flag controls every stage.
-    /// HTTP framing remains the caller's responsibility until HTTP integration.
+    /// Raw transport leaves HTTP framing to the caller; use `https_get` for GET.
     pub fn tls_exchange(
         &self,
         alias: &str,
         request: &[u8],
         max_response: usize,
         limits: super::TlsHandshakeLimits,
+    ) -> Result<Vec<u8>, HostError> {
+        let deadline = std::time::Instant::now()
+            + std::time::Duration::from_millis(
+                self.limits
+                    .milliseconds
+                    .min(self.http.milliseconds)
+                    .min(30000),
+            );
+        self.tls_exchange_until(alias, request, max_response, limits, deadline)
+    }
+    fn tls_exchange_until(
+        &self,
+        alias: &str,
+        request: &[u8],
+        max_response: usize,
+        limits: super::TlsHandshakeLimits,
+        deadline: std::time::Instant,
     ) -> Result<Vec<u8>, HostError> {
         let grant = self
             .tls_client(alias)
@@ -163,7 +180,6 @@ impl NetworkHostV4 {
         if milliseconds == 0 {
             return Err(error("timeout", "TLS exchange deadline exceeded"));
         }
-        let deadline = std::time::Instant::now() + std::time::Duration::from_millis(milliseconds);
         let stream = self.network.connect_tls(grant, deadline, || {
             if self.stop_requested() {
                 Err(error("cancelled", "host stop requested"))
@@ -185,6 +201,50 @@ impl NetworkHostV4 {
         owner
             .exchange(request, max_response, &self.stop.0)
             .map_err(tls_error)
+    }
+    /// Trusted HTTPS GET with grant-derived Host/SNI/trust and existing HTTP framing.
+    /// No source operation, redirect following, caller headers or proxy is enabled.
+    /// A clean TLS close is required before publishing parsed response metadata.
+    pub fn https_get(&self, alias: &str, target: &str) -> Result<J, HostError> {
+        let deadline = std::time::Instant::now()
+            + std::time::Duration::from_millis(
+                self.limits
+                    .milliseconds
+                    .min(self.http.milliseconds)
+                    .min(30000),
+            );
+        let grant = self
+            .tls_client(alias)
+            .ok_or_else(|| error("authority", "TLS endpoint was not granted"))?;
+        let request =
+            super::http_client_v4::tls_get_request(grant, target, self.http.request.head_bytes)?;
+        let mut parser = super::HttpClientBuffer::new(self.http.request)
+            .map_err(|e| error(e.code, e.message))?;
+        let wire = self.tls_exchange_until(
+            alias,
+            &request,
+            self.limits.bytes.min(65536),
+            super::TlsHandshakeLimits {
+                steps: self.http.io_operations,
+                ..super::TlsHandshakeLimits::default()
+            },
+            deadline,
+        )?;
+        parser
+            .feed(&wire, true)
+            .map_err(|e| error(e.code, e.message))?;
+        let response = parser
+            .response()
+            .map_err(|e| error(e.code, e.message))?
+            .ok_or_else(|| error("truncated", "HTTPS response incomplete"))?;
+        let result = encode_client_response(response)?;
+        if self.stop_requested() {
+            return Err(error("cancelled", "host stop requested"));
+        }
+        if std::time::Instant::now() >= deadline {
+            return Err(error("timeout", "HTTPS exchange deadline exceeded"));
+        }
+        Ok(result)
     }
     /// Obtain a supervisor capability bound only to this execution scope.
     pub fn stop_handle(&self) -> NetworkStopHandleV4 {
@@ -1175,6 +1235,9 @@ fn client_response_value(reader: &super::HttpClientReader) -> Result<J, HostErro
         .response()
         .map_err(|e| error(e.code, e.message))?
         .ok_or_else(|| error("input", "client response incomplete"))?;
+    encode_client_response(response)
+}
+fn encode_client_response(response: super::HttpClientResponse<'_>) -> Result<J, HostError> {
     let mut headers = Vec::new();
     for (name, value) in &response.head().headers {
         headers.push(J::Array(vec![

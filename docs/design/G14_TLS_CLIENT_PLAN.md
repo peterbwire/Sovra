@@ -398,3 +398,38 @@ bytes. The request is still raw trusted-Rust transport data: HTTP request buildi
 Host derivation, response framing and exact source/native operation integration
 remain mandatory before exposing HTTPS to Sovra programs. Full G14 qualification
 and additional-OS execution remain open.
+
+## Trusted HTTPS GET request/response integration — 2026-12-14
+
+`NetworkHostV4::https_get(alias, target)` now builds a GET using the shared client
+request validator and a grant-derived `Host: server_name:port`. The target stays
+raw origin-form; absolute/network-path URLs, fragments, control/space bytes and
+oversized heads refuse before connection. Callers cannot override Host, SNI,
+trust, credentials or headers. It sends `Connection: close`; no redirect, proxy,
+retry, cookie or credential-forwarding behavior is installed.
+
+After authenticated TLS close_notify, the shared `HttpClientBuffer` parses the
+response using existing HTTP head/body/work limits. Existing informational,
+fixed-length and chunked framing rules apply. The shared response encoder returns
+the same status/header-pair/Base64-body descriptor as plaintext clients, preserving
+non-UTF-8 header bytes. Duplicate/conflicting lengths, extra bytes, incomplete
+bodies and body-limit violations refuse. A complete HTTP body without TLS
+close_notify still fails at the transport layer. Redirects are returned as data.
+
+One deadline spans request construction, connection, TLS exchange, parsing and
+final result admission. HTTP io_operations narrows the TLS pump-step allowance;
+the response's total collected wire plaintext remains capped at the network byte
+limit or 64 KiB, whichever is lower. This is a bounded close-delimited one-shot
+profile, not streaming or persistent HTTPS. Stop/time are rechecked before the
+parsed descriptor is published. Parser work is bounded, not preemptible mid-call.
+
+Independent peers verify the exact request bytes and all observed SNI callbacks,
+fixed/chunked/informational responses, binary headers, redirect return, framing
+errors, lower body bounds and missing TLS closure. The first fixture incorrectly
+required exactly one SNI callback; it now requires every observed name to match
+the grant while permitting repeated callbacks during handshake.
+
+No source operation has been registered. Remaining work includes the exact HTTPS
+source schema, VM checkpoint/cancellation integration, response admission under
+VM limits, standalone native acceptance and full G14 qualification. Trusted Rust
+helper success does not imply these layers are complete.

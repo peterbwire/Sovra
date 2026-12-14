@@ -5,6 +5,8 @@ root = pathlib.Path(__file__).parent
 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 ctx.load_cert_chain(root / 'server.pem', root / 'server-key.pem')
 ctx.num_tickets = 0
+server_names = []
+ctx.set_servername_callback(lambda socket, name, context: server_names.append(name))
 ctx.minimum_version = ctx.maximum_version = (ssl.TLSVersion.TLSv1_2 if mode == 'tls12' else ssl.TLSVersion.TLSv1_3)
 ctx.set_alpn_protocols(['h2'] if mode == 'alpn' else ['http/1.1'])
 with socket.socket() as listener:
@@ -36,6 +38,35 @@ with socket.socket() as listener:
                         incoming.write(data)
                 if complete:
                     assert tls.version() == 'TLSv1.3'
+                    if mode.startswith('http-'):
+                        request = b''
+                        while b'\r\n\r\n' not in request:
+                            try: request += tls.read(4096)
+                            except ssl.SSLWantReadError:
+                                data = raw.recv(4096)
+                                assert data, 'client closed before HTTP request'
+                                incoming.write(data)
+                            assert len(request) <= 8192
+                        expected = f'GET /status?x=1 HTTP/1.1\r\nHost: fixture.test:{listener.getsockname()[1]}\r\nConnection: close\r\n\r\n'.encode()
+                        assert request == expected, request
+                        assert server_names and all(name == 'fixture.test' for name in server_names), server_names
+                        payload = b'HTTP/1.1 200 OK\r\nContent-Length: 4\r\nX-Binary: \xff\r\n\r\npong'
+                        if mode == 'http-chunked': payload = b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4\r\npong\r\n0\r\n\r\n'
+                        if mode == 'http-info': payload = b'HTTP/1.1 100 Continue\r\n\r\n' + payload
+                        if mode == 'http-conflict': payload = payload.replace(b'Content-Length: 4', b'Content-Length: 4\r\nContent-Length: 5')
+                        if mode == 'http-extra': payload += b'x'
+                        if mode == 'http-short': payload = payload.replace(b'Content-Length: 4', b'Content-Length: 5')
+                        if mode == 'http-redirect': payload = b'HTTP/1.1 302 Found\r\nLocation: https://elsewhere.test/\r\nContent-Length: 0\r\n\r\n'
+                        tls.write(payload)
+                        if mode != 'http-truncate':
+                            try: tls.unwrap()
+                            except ssl.SSLWantReadError: pass
+                        data = outgoing.read()
+                        for offset in range(0, len(data), 7): raw.sendall(data[offset:offset+7])
+                        if mode == 'http-truncate': raw.shutdown(socket.SHUT_WR)
+                        while raw.recv(4096): pass
+                        print('peer verified HTTPS request', flush=True)
+                        sys.exit(0)
                     if mode.startswith('app-'):
                         request = b''
                         while len(request) < 4:
@@ -74,6 +105,6 @@ with socket.socket() as listener:
             except (ssl.SSLError, ConnectionResetError, BrokenPipeError) as error:
                 try: raw.sendall(outgoing.read())
                 except (ConnectionResetError, BrokenPipeError): pass
-                assert (mode == 'app-budget' and application_ready and isinstance(error, (ConnectionResetError, BrokenPipeError))) or (mode not in ('valid', 'fragment') and not mode.startswith('app-')), 'valid peer failed'
+                assert (mode == 'app-budget' and application_ready and isinstance(error, (ConnectionResetError, BrokenPipeError))) or (mode not in ('valid', 'fragment') and not mode.startswith(('app-', 'http-'))), 'valid peer failed'
             if mode in ('valid', 'fragment'): assert complete, 'handshake did not complete'
 print('peer closed without application plaintext', flush=True)

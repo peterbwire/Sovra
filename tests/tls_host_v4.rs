@@ -195,3 +195,106 @@ fn host_stop_cancels_pending_authenticated_exchange_and_releases_slot() {
     assert_eq!(host.usage(), (0, 0));
     assert!(child.wait().unwrap().success());
 }
+
+#[test]
+fn trusted_https_get_reuses_http_framing_and_grant_identity() {
+    use sovra::compiler::v2::JsonValue as J;
+    for mode in [
+        "http-fixed",
+        "http-chunked",
+        "http-info",
+        "http-conflict",
+        "http-extra",
+        "http-short",
+        "http-redirect",
+        "http-truncate",
+        "http-bodylimit",
+    ] {
+        let trust = Trust::new();
+        let mut child = Command::new("python3")
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/tls-client/peer.py"
+            ))
+            .arg(mode)
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut output = BufReader::new(child.stdout.take().unwrap());
+        let mut port = String::new();
+        output.read_line(&mut port).unwrap();
+        let mut host = trust.host(port.trim().parse().unwrap(), "fixture.test");
+        if mode == "http-bodylimit" {
+            let mut limits = sovra::compiler::v2::HttpExchangeLimits::DEFAULT;
+            limits.request.body_bytes = 3;
+            host.set_http_limits(limits).unwrap();
+        }
+        let result = host.https_get("api", "/status?x=1");
+        match mode {
+            "http-fixed" | "http-chunked" | "http-info" | "http-redirect" => {
+                let J::Object(fields) = result.unwrap() else {
+                    panic!("expected response descriptor")
+                };
+                assert_eq!(
+                    fields.iter().find(|(key, _)| key == "status").unwrap().1,
+                    J::Int(if mode == "http-redirect" { 302 } else { 200 })
+                );
+                assert_eq!(
+                    fields.iter().find(|(key, _)| key == "body").unwrap().1,
+                    J::String(
+                        if mode == "http-redirect" {
+                            ""
+                        } else {
+                            "cG9uZw=="
+                        }
+                        .into()
+                    )
+                );
+                if mode == "http-fixed" {
+                    let J::Array(headers) =
+                        &fields.iter().find(|(key, _)| key == "headers").unwrap().1
+                    else {
+                        panic!("headers")
+                    };
+                    assert!(headers.contains(&J::Array(vec![
+                        J::String("X-Binary".into()),
+                        J::String("/w==".into())
+                    ])));
+                }
+            }
+            "http-truncate" => assert_eq!(result.unwrap_err().code, "io"),
+            "http-bodylimit" => assert_eq!(result.unwrap_err().code, "limit"),
+            "http-short" => assert_eq!(result.unwrap_err().code, "truncated"),
+            _ => assert_eq!(result.unwrap_err().code, "framing"),
+        }
+        assert_eq!(host.usage(), (0, 0));
+        assert!(child.wait().unwrap().success(), "peer failed: {mode}");
+    }
+}
+#[test]
+fn https_invalid_targets_and_http_limits_refuse_before_connection() {
+    let trust = Trust::new();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut host = trust.host(listener.local_addr().unwrap().port(), "fixture.test");
+    for target in [
+        "",
+        "https://elsewhere/",
+        "//elsewhere/",
+        "/#fragment",
+        "/\r\nHost: attacker",
+    ] {
+        assert_eq!(host.https_get("api", target).unwrap_err().code, "input");
+    }
+    host.set_http_limits(sovra::compiler::v2::HttpExchangeLimits {
+        io_operations: 0,
+        ..sovra::compiler::v2::HttpExchangeLimits::DEFAULT
+    })
+    .unwrap();
+    assert_eq!(host.https_get("api", "/").unwrap_err().code, "limit");
+    assert_eq!(host.usage(), (0, 0));
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
