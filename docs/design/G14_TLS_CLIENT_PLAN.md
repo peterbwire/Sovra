@@ -459,3 +459,40 @@ is returned. Existing TLS/HTTPS behavior remains covered.
 This provides the transport hook needed by the VM, but does not yet route the VM
 callback through the host HTTPS helper or register `https.get`. Those host/source
 changes, response materialization checks and native acceptance remain next.
+
+## Source schema for host/VM integration
+
+The new synchronous version-four request is exactly
+`{"version":4,"op":"https.get","endpoint":"alias","target":"/path?query"}`.
+Endpoint is a nonempty ASCII alias of at most 64 bytes with letters/digits/underscore/
+hyphen; target uses the existing raw origin-form validator. Unknown/duplicate
+fields, port/name/trust/header overrides and optional plaintext-client knobs are
+rejected. The result is the existing final response descriptor, not a handle.
+The caller's VM checkpoint must run throughout the operation and before result
+publication. The existing host-call JSON cost and materialization preflight must
+admit the result before building a Sovra value. Requests remain sequential,
+cooperatively interruptible and bounded; this does not introduce async syntax.
+
+## Source/VM and standalone acceptance — 2026-12-14
+
+The exact source schema above is now registered. `https_get_with_checkpoint`
+threads the VM callback through preflight, shared connect, TLS authentication,
+application pumping, parsing and final response publication. The original caller
+error remains the outer result; internal cancellation placeholders never replace
+it. Existing no-callback Rust APIs keep their contracts. `std::host_call` continues
+to use its existing JSON cost/materialization preflight before building VM values.
+
+Actual Sovra package tests pass for explicit-authority success, absent-authority
+refusal, cancellation after the independent peer observes the authenticated
+request, and a materialization diagnostic after a valid 4096-byte HTTP body
+exceeds a 4096-byte VM text allowance once encoded. Strict request overrides are
+rejected before connection. CLI and standalone native acceptance also pass: the
+native run uses external policy/trust after project deletion with cleared PATH,
+and a run without policy fails. No Node/Python/Rust tool is used by that executable
+at runtime; Python/OpenSSL is the independent peer only.
+
+The new TLS policy/host/transport/source targets are mandatory in the G14 runner,
+now 23 Rust targets including the library. This extends the next qualification
+run; it does not relabel old retained evidence. Native positive acceptance and
+focused regressions do not complete the full G14/other-OS/production gates.
+See [the source reference](../reference/https-client-v4.md) for usage and limits.

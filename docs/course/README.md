@@ -190,3 +190,18 @@ original handler behavior, its health/echo/failure entries use the current
 admitted method; the external access policy still restricts allowed methods.
 Applications that need method-specific handlers can provide separate explicit
 Route entries. Raw-target mismatches remain route misses, with no normalization.
+
+### Experimental local HTTPS GET
+
+For a local TLS service, use the [explicit HTTPS request](../reference/https-client-v4.md)
+in the generic/data profile. The operator supplies an external `tls_clients`
+endpoint and DER trust file. Source selects its alias and a raw path/query; it
+cannot override the destination or verification. Plaintext connect/listen grants
+do not grant HTTPS. The call returns the final HTTP response descriptor, so the
+existing HTTP client status/body/header helpers apply directly without polling.
+
+Exercise: run a trusted local endpoint, fetch through its alias, then remove the
+TLS grant and verify refusal before connection. Restore the grant and test a wrong
+certificate name, then a malformed HTTP response. Treat verification and framing
+errors as failures; do not add a skip-verification fallback. This is the bounded
+Linux loopback profile, not public Internet or cross-platform HTTPS qualification.

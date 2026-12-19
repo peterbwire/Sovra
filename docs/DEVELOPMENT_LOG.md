@@ -14285,3 +14285,38 @@ tls_host_v4` (13 transport and 6 host tests, loopback permission enabled),
 `cargo clippy --locked --all-targets --all-features -- -D warnings`,
 `cargo fmt --all -- --check`, documentation links and diff checks. Full G14,
 source/native HTTPS and other-OS runtime execution were not run. No push or merge.
+
+## 2026-12-14 — G14 HTTPS source/VM operation and standalone acceptance
+
+Registered exact `https.get` endpoint/target requests and threaded caller
+checkpoints through host preflight, connection, TLS, parsing and publication.
+Preserved outer VM/caller failures and the existing host-call JSON/materialization
+admission. No destination/trust/header overrides or plaintext authority fallback
+are accepted. Added the source reference and course exercise; updated capability
+status and the G14 checklist without closing full qualification.
+
+Actual Sovra execution proves explicit-grant success and default denial. VM
+cancellation is triggered only after the independent peer verifies the HTTPS
+request, and peer EOF proves cleanup. A 4096-byte authenticated body triggers an
+actual materialization diagnostic under a 4096-byte VM text allowance. Request
+schema override tests prove refusal before socket effects. CLI and native tests
+passed; native execution uses external policy/trust after project deletion with
+PATH cleared, and refuses without policy. The source/native test target completed
+five cases in 101.02 seconds.
+
+Added four TLS/source targets to the G14 qualification runner (23 Rust targets
+including lib). Its 26 regression tests and unchanged source-capture bounds pass.
+This is not a new full G14 qualification result. General Internet HTTPS, other OS
+runtime qualification, production trust lifecycle and remaining G14 work stay open.
+
+Validation commands: `cargo test --locked --test https_source_v4` (5 passed,
+including CLI/native); the focused materialization test passed again after its
+assertion was strengthened to require a materialization diagnostic;
+`cargo test --locked --test network_host_v4 --test tls_host_v4 --test
+tls_transport_v4 --test tls_policy_v4` (43/6/13/5 passed);
+`cargo +1.74.0 check --locked --all-targets`;
+`cargo clippy --locked --all-targets --all-features -- -D warnings`;
+`cargo fmt --all -- --check`; `python3 -m unittest discover -s scripts/tests -p
+test_qualify_g14.py` (26 passed); documentation links and diff checks. Socket tests
+ran with loopback permission. Full frozen G14 and Windows/macOS runtime runs were
+not performed. Changes remain local, unpushed and unmerged.

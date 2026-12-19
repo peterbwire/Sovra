@@ -142,7 +142,7 @@ impl NetworkHostV4 {
                     .min(self.http.milliseconds)
                     .min(30000),
             );
-        self.tls_exchange_until(alias, request, max_response, limits, deadline)
+        self.tls_exchange_until(alias, request, max_response, limits, deadline, &mut || true)
     }
     fn tls_exchange_until(
         &self,
@@ -151,7 +151,9 @@ impl NetworkHostV4 {
         max_response: usize,
         limits: super::TlsHandshakeLimits,
         deadline: std::time::Instant,
+        checkpoint: &mut dyn FnMut() -> bool,
     ) -> Result<Vec<u8>, HostError> {
+        host_tls_checkpoint(checkpoint)?;
         let grant = self
             .tls_client(alias)
             .ok_or_else(|| error("authority", "TLS endpoint was not granted"))?;
@@ -181,6 +183,7 @@ impl NetworkHostV4 {
             return Err(error("timeout", "TLS exchange deadline exceeded"));
         }
         let stream = self.network.connect_tls(grant, deadline, || {
+            host_tls_checkpoint(checkpoint)?;
             if self.stop_requested() {
                 Err(error("cancelled", "host stop requested"))
             } else if std::time::Instant::now() >= deadline {
@@ -189,23 +192,55 @@ impl NetworkHostV4 {
                 Ok(())
             }
         })??;
-        let owner = super::authenticate_reserved_loopback_tls(
+        let owner = super::authenticate_reserved_loopback_tls_with_checkpoint(
             stream,
             grant.server_name(),
             &[grant.trust_anchor()],
             deadline,
             &self.stop.0,
             limits,
-        )
+            || host_tls_checkpoint(checkpoint),
+        )?
         .map_err(tls_error)?;
         owner
-            .exchange(request, max_response, &self.stop.0)
+            .exchange_with_checkpoint(request, max_response, &self.stop.0, || {
+                host_tls_checkpoint(checkpoint)
+            })?
             .map_err(tls_error)
     }
     /// Trusted HTTPS GET with grant-derived Host/SNI/trust and existing HTTP framing.
-    /// No source operation, redirect following, caller headers or proxy is enabled.
+    /// No redirect following, caller headers or proxy support is enabled.
     /// A clean TLS close is required before publishing parsed response metadata.
     pub fn https_get(&self, alias: &str, target: &str) -> Result<J, HostError> {
+        self.https_get_checked(alias, target, &mut || true)
+    }
+    /// HTTPS GET with unchanged caller checkpoint errors outside host errors.
+    pub fn https_get_with_checkpoint<E>(
+        &self,
+        alias: &str,
+        target: &str,
+        mut checkpoint: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<J, HostError>, E> {
+        let mut failure = None;
+        let result = self.https_get_checked(alias, target, &mut || match checkpoint() {
+            Ok(()) => true,
+            Err(error) => {
+                failure = Some(error);
+                false
+            }
+        });
+        match failure {
+            Some(error) => Err(error),
+            None => Ok(result),
+        }
+    }
+    fn https_get_checked(
+        &self,
+        alias: &str,
+        target: &str,
+        checkpoint: &mut dyn FnMut() -> bool,
+    ) -> Result<J, HostError> {
+        host_tls_checkpoint(checkpoint)?;
         let deadline = std::time::Instant::now()
             + std::time::Duration::from_millis(
                 self.limits
@@ -229,7 +264,9 @@ impl NetworkHostV4 {
                 ..super::TlsHandshakeLimits::default()
             },
             deadline,
+            checkpoint,
         )?;
+        host_tls_checkpoint(checkpoint)?;
         parser
             .feed(&wire, true)
             .map_err(|e| error(e.code, e.message))?;
@@ -237,7 +274,9 @@ impl NetworkHostV4 {
             .response()
             .map_err(|e| error(e.code, e.message))?
             .ok_or_else(|| error("truncated", "HTTPS response incomplete"))?;
+        host_tls_checkpoint(checkpoint)?;
         let result = encode_client_response(response)?;
+        host_tls_checkpoint(checkpoint)?;
         if self.stop_requested() {
             return Err(error("cancelled", "host stop requested"));
         }
@@ -419,6 +458,7 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" | "net.connect" => &["version", "op", "port"],
+                "https.get" => &["version", "op", "endpoint", "target"],
                 "http.get" if fields.iter().any(|(key, _)| key == "discard_trailers") => {
                     &["version", "op", "port", "target", "discard_trailers"]
                 }
@@ -487,6 +527,25 @@ impl NetworkHostV4 {
             Ok(op) => op,
             Err(e) => return Ok(Err(e)),
         };
+        if op == "https.get" {
+            let endpoint = match get("endpoint") {
+                Ok(J::String(value))
+                    if !value.is_empty()
+                        && value.len() <= 64
+                        && value
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') =>
+                {
+                    value
+                }
+                _ => return Ok(Err(error("input", "bounded TLS endpoint alias required"))),
+            };
+            let target = match get("target") {
+                Ok(J::String(value)) => value,
+                _ => return Ok(Err(error("input", "HTTPS target String required"))),
+            };
+            return self.https_get_with_checkpoint(endpoint, target, checkpoint);
+        }
         if op == "net.stop_requested" {
             return Ok(Ok(J::Bool(self.stop_requested())));
         }
@@ -1266,4 +1325,12 @@ fn tls_error(value: super::TlsHandshakeError) -> HostError {
         E::Tls => "tls",
     };
     error(code, "TLS exchange failed")
+}
+
+fn host_tls_checkpoint(checkpoint: &mut dyn FnMut() -> bool) -> Result<(), HostError> {
+    if checkpoint() {
+        Ok(())
+    } else {
+        Err(error("cancelled", "caller checkpoint interrupted TLS"))
+    }
 }

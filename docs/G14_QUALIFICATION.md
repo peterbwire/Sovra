@@ -396,3 +396,17 @@ The later form-query helper expands the server-library consumer to twenty-one
 named tests, including decoding/errors, duplicate order and 256-byte/32-field
 boundaries. The existing source-free native harness executes all twenty-one.
 The dated full `5ef4cf2` checkpoint does not cover this later addition.
+
+## Pending HTTPS expansion — 2026-12-14
+
+The runner now requires `tls_policy_v4`, `tls_transport_v4`, `tls_host_v4` and
+`https_source_v4` in addition to its prior Rust targets (23 including the library).
+The source target includes independent-peer VM/CLI execution, VM cancellation and
+materialization refusal, and standalone native HTTPS after project deletion with
+cleared PATH and external policy/trust. Existing source capture bounds remain
+unchanged and admit the expanded checkout. Qualification-runner regressions pass.
+
+This is a runner expansion plus targeted acceptance, not a fresh full G14 run.
+The retained 2026-12-12 evidence above predates TLS/source integration. A new frozen
+full run and platform-specific gates remain open. See the
+[experimental HTTPS contract](reference/https-client-v4.md).

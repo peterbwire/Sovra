@@ -1,0 +1,295 @@
+//! Actual Sovra host-call HTTPS execution and VM response admission.
+#![cfg(target_os = "linux")]
+use sovra::compiler::{project::packages::*, v2::*};
+use std::{
+    io::{BufRead, BufReader},
+    path::PathBuf,
+    process::{Child, Command, Stdio},
+    sync::atomic::{AtomicUsize, Ordering},
+};
+const SOURCE: &str = r#"
+fn main()->std::Result<String,std::Error>{
+ let request=std::json_parse("{\"version\":4,\"op\":\"https.get\",\"endpoint\":\"api\",\"target\":\"/status?x=1\"}")?;
+ let response=std::host_call(request)?;
+ return std::json_stringify(response);
+}
+"#;
+struct Fixture(PathBuf);
+impl Fixture {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "svr-https-source-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir(&root).unwrap();
+        std::fs::write(
+            root.join("sovra.toml"),
+            "[project]\nname=\"https\"\nentry=\"main.svr\"\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("main.svr"), SOURCE).unwrap();
+        std::fs::write(
+            root.join("root.der"),
+            include_bytes!("fixtures/tls-client/root.der"),
+        )
+        .unwrap();
+        Self(root)
+    }
+    fn program(&self) -> CompiledGenericPackage {
+        compile_generic_data_package(
+            capture_package_sources(&self.0, PackageCaptureLimits::DEFAULT).unwrap(),
+            "main",
+            GenericPackageCompilationLimits::DEFAULT,
+        )
+        .unwrap()
+    }
+    fn host(&self, port: u16) -> NetworkHostV4 {
+        let text = format!(
+            r#"{{"version":4,"tls_clients":[{{"alias":"api","port":{port},"server_name":"fixture.test","trust_file":"{}"}}]}}"#,
+            self.0.join("root.der").display()
+        );
+        match DataHostPolicy::from_policy(text.as_bytes()).unwrap() {
+            DataHostPolicy::Network(host) => host,
+            _ => panic!("host"),
+        }
+    }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+fn peer(mode: &str) -> (Child, BufReader<std::process::ChildStdout>, u16) {
+    let mut child = Command::new("python3")
+        .arg(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/tls-client/peer.py"
+        ))
+        .arg(mode)
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut output = BufReader::new(child.stdout.take().unwrap());
+    let mut port = String::new();
+    output.read_line(&mut port).unwrap();
+    (child, output, port.trim().parse().unwrap())
+}
+#[test]
+fn sovra_https_source_uses_explicit_policy_and_existing_result_shape() {
+    let f = Fixture::new();
+    let program = f.program();
+    let denied = execute_generic_data_package_with_network_host(
+        &program,
+        GenericVmPolicy::DEFAULT,
+        NetworkHostV4::new(NetworkLimits::DEFAULT).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(denied.value().enum_tag(), Some(1));
+    let (mut peer, _output, port) = peer("http-fixed");
+    let result = execute_generic_data_package_with_network_host(
+        &program,
+        GenericVmPolicy::DEFAULT,
+        f.host(port),
+    )
+    .unwrap();
+    assert_eq!(result.value().enum_tag(), Some(0));
+    assert_eq!(
+        result.value().payload().unwrap().as_str(),
+        Some(
+            r#"{"status":200,"headers":[["Content-Length","NA=="],["X-Binary","/w=="]],"body":"cG9uZw=="}"#
+        )
+    );
+    assert!(peer.wait().unwrap().success());
+}
+#[test]
+fn vm_refuses_oversized_response_materialization_after_authenticated_exchange() {
+    let f = Fixture::new();
+    let program = f.program();
+    let (mut peer, mut output, port) = peer("http-materialization");
+    let mut policy = GenericVmPolicy::DEFAULT;
+    policy.runtime.materialization.max_text_bytes = Some(4096);
+    let result = execute_generic_data_package_with_network_host(&program, policy, f.host(port));
+    let diagnostics = result.unwrap_err();
+    assert!(
+        diagnostics
+            .items
+            .iter()
+            .any(|item| item.message.to_lowercase().contains("materialization")),
+        "{diagnostics:?}"
+    );
+    let mut line = String::new();
+    output.read_line(&mut line).unwrap();
+    assert_eq!(line.trim(), "peer verified HTTPS request");
+    assert!(peer.wait().unwrap().success());
+}
+
+#[test]
+fn vm_cancellation_interrupts_pending_https_and_closes_the_peer() {
+    use sovra::compiler::execution::CancellationToken;
+    let f = Fixture::new();
+    let program = f.program();
+    let (mut peer, mut output, port) = peer("http-stall");
+    let token = CancellationToken::new();
+    let signal = token.clone();
+    let supervisor = std::thread::spawn(move || {
+        let mut line = String::new();
+        output.read_line(&mut line).unwrap();
+        assert_eq!(line.trim(), "HTTPS request verified; waiting");
+        signal.cancel();
+        line.clear();
+        output.read_line(&mut line).unwrap();
+        assert_eq!(line.trim(), "peer verified HTTPS cleanup");
+    });
+    let mut policy = GenericVmPolicy::DEFAULT;
+    policy.control.cancellation = Some(token);
+    let diagnostics =
+        execute_generic_data_package_with_network_host(&program, policy, f.host(port)).unwrap_err();
+    assert!(
+        diagnostics
+            .items
+            .iter()
+            .any(|item| item.message.to_lowercase().contains("cancel")),
+        "{diagnostics:?}"
+    );
+    supervisor.join().unwrap();
+    assert!(peer.wait().unwrap().success());
+}
+#[test]
+fn source_request_schema_denies_overrides_before_socket_effects() {
+    let f = Fixture::new();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut host = f.host(listener.local_addr().unwrap().port());
+    let valid = r#"{"version":4,"op":"https.get","endpoint":"api","target":"/"}"#;
+    for field in [
+        r#""port":1234"#,
+        r#""trust_file":"/tmp/root.der""#,
+        r#""server_name":"elsewhere.test""#,
+        r#""headers":[]"#,
+        r#""accept":"application/json""#,
+    ] {
+        let text = format!("{},{}{}", &valid[..valid.len() - 1], field, "}");
+        let request = parse_json(text.as_bytes(), JsonLimits::DEFAULT).unwrap();
+        assert_eq!(
+            host.call(&request, || Ok::<(), ()>(()))
+                .unwrap()
+                .unwrap_err()
+                .code,
+            "input"
+        );
+    }
+    let request = parse_json(
+        valid.replace("api", "unknown").as_bytes(),
+        JsonLimits::DEFAULT,
+    )
+    .unwrap();
+    assert_eq!(
+        host.call(&request, || Ok::<(), ()>(()))
+            .unwrap()
+            .unwrap_err()
+            .code,
+        "authority"
+    );
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    assert_eq!(host.usage(), (0, 0));
+}
+#[test]
+fn cli_and_standalone_native_https_execute_with_external_policy_only() {
+    let f = Fixture::new();
+    let distribution = Fixture::new();
+    std::fs::remove_file(distribution.0.join("main.svr")).unwrap();
+    std::fs::remove_file(distribution.0.join("sovra.toml")).unwrap();
+    let source = SOURCE.replace("fn main()", "fn fetch()")
+        + r#"
+fn main(){let result=fetch();match result{
+ std::Result::Ok(text)=>{if text!="{\"status\":200,\"headers\":[[\"Content-Length\",\"NA==\"],[\"X-Binary\",\"/w==\"]],\"body\":\"cG9uZw==\"}"{let fail=1/0;}},
+ std::Result::Err(error)=>{let fail=1/0;}
+}}
+"#;
+    std::fs::write(f.0.join("main.svr"), source).unwrap();
+    let cli = env!("CARGO_BIN_EXE_svr");
+    let locked = Command::new(cli)
+        .args(["lock", "--experimental-generics"])
+        .arg(&f.0)
+        .output()
+        .unwrap();
+    assert!(
+        locked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&locked.stderr)
+    );
+    let policy_file = distribution.0.join("policy.json");
+    let write_policy = |port: u16| {
+        std::fs::write(&policy_file, format!(r#"{{"version":4,"tls_clients":[{{"alias":"api","port":{port},"server_name":"fixture.test","trust_file":"{}"}}]}}"#, distribution.0.join("root.der").display())).unwrap();
+    };
+    let (mut source_peer, _output, port) = peer("http-fixed");
+    write_policy(port);
+    let ran = Command::new(cli)
+        .args([
+            "run",
+            "--experimental-generics",
+            "--experimental-data",
+            "--locked",
+            "--host-policy",
+        ])
+        .arg(&policy_file)
+        .arg(&f.0)
+        .output()
+        .unwrap();
+    assert!(
+        ran.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    assert!(source_peer.wait().unwrap().success());
+    let exe = distribution.0.join("https-client");
+    let built = Command::new(cli)
+        .args([
+            "build",
+            "--experimental-generics",
+            "--experimental-data",
+            "--locked",
+            "--emit",
+            "exe",
+            "--output",
+        ])
+        .arg(&exe)
+        .arg(&f.0)
+        .env("CARGO_NET_OFFLINE", "true")
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    std::fs::remove_dir_all(&f.0).unwrap();
+    let denied = Command::new(&exe)
+        .env_clear()
+        .env("PATH", "/nonexistent")
+        .current_dir(&distribution.0)
+        .output()
+        .unwrap();
+    assert!(!denied.status.success());
+    let (mut native_peer, _output, port) = peer("http-fixed");
+    write_policy(port);
+    let ran = Command::new(&exe)
+        .arg("--host-policy")
+        .arg(&policy_file)
+        .env_clear()
+        .env("PATH", "/nonexistent")
+        .current_dir(&distribution.0)
+        .output()
+        .unwrap();
+    assert!(
+        ran.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    assert!(native_peer.wait().unwrap().success());
+}

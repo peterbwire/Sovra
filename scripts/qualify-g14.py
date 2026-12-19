@@ -17,6 +17,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = [
     'network_v4', 'network_host_v4', 'network_policy_v4', 'network_cli_v4',
+    'https_source_v4', 'tls_host_v4', 'tls_policy_v4', 'tls_transport_v4',
     'http_client_v4', 'http_request_v4', 'http_response_v4', 'http_chunked_v4', 'http_trailers_v4',
     'http_access_v4', 'http_admission_v4', 'http_authentication_v4', 'http_command_authentication_v4', 'http_authenticated_server_v4', 'http_exchange_v4', 'http_server_v4', 'host_v3', 'generic_data_cli_v2',
 ]

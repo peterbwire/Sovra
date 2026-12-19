@@ -95,7 +95,7 @@ fn captures_trust_and_does_not_inherit_or_grant_plaintext_authority() {
         "authority"
     );
     let request = parse_json(
-        br#"{"version":4,"op":"https.get","endpoint":"api","target":"/"}"#,
+        br#"{"version":4,"op":"https.unsupported","endpoint":"api","target":"/"}"#,
         JsonLimits::DEFAULT,
     )
     .unwrap();

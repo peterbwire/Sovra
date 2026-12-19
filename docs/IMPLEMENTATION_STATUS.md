@@ -72,7 +72,7 @@ Direct optimized machine-code lowering; a qualified Wasm/browser backend;
 general cross-compilation/mobile runtime; closures/function values and a reviewed
 general async/task/actor model; user-facing C/C++ FFI; comprehensive regex/logging/
 crypto/database/environment/system/numerical libraries; HTTP clients, general
-outbound TCP/UDP, WebSockets, HTTPS/TLS and distributed services; remote package
+remote TCP/UDP, WebSockets, production/remote HTTPS/TLS and distributed services; remote package
 resolution/registry/publication; complete developer command surface; debugger;
 stable provider-neutral AST/semantic/refactoring APIs; measured AI-agent benefit;
 GPU/tensors/inference framework; commercial Nova; self-hosting/bootstrap.
@@ -90,3 +90,10 @@ prerequisite confusion, incomplete platform evidence, one-shot signal semantics,
 and growth of the trusted dependency boundary. Correct the baseline first, then
 continue the bounded G14 authenticated signal-cleanup acceptance slice.
 See [backlog and affected files](ENGINEERING_BACKLOG.md).
+
+
+G14 HTTPS source checkpoint: the experimental Linux generic/data profile now
+accepts exact `https.get` requests through explicit endpoint aliases and captured
+trust. VM checkpoints propagate through TLS and response materialization remains
+subject to existing VM limits. See [scope and acceptance](reference/https-client-v4.md).
+This does not complete G14, production TLS or other-platform qualification.
