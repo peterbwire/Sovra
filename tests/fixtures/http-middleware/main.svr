@@ -286,4 +286,44 @@ fn json_media_sequencing() -> std::Result<Bool,std::Error> {
     return std::Result::<Bool,std::Error>::Ok(std::json_stringify(valid)? == std::json_stringify(good)?);
 }
 fn test_json_media_short_circuit() { checked(json_media_sequencing()); }
-fn main() { test_json_media_variants(); test_json_media_refusals(); test_json_media_length_bounds(); test_json_media_codec_error(); test_json_media_short_circuit(); test_type_exact_and_missing(); test_type_value_distinctions(); test_type_duplicate_refusal(); test_type_errors(); test_type_short_circuit(); test_byte_boundaries(); test_repeated_refusal_descriptor(); test_invalid_limits_and_fields(); test_codec_errors(); test_explicit_short_circuit(); }
+fn composed_guard_checks() -> std::Result<Bool,std::Error> {
+    // Missing headers must not mask the earlier body-size refusal.
+    let oversized = std::json_parse("{\"body\":\"AP8=\"}")?;
+    let expected = http::middleware::limit_body(oversized,1)?;
+    let actual = http::middleware::guard_json(oversized,1)?;
+    require(std::to_string(actual) == std::to_string(expected));
+    let headers = "[{\"name\":\"Content-Type\",\"value\":\"YXBwbGljYXRpb24vanNvbg==\"}]";
+    // The guard accepts invalid JSON bytes; body parsing is a later stage.
+    let request = type_request(headers,"ew==")?;
+    let before = std::json_stringify(request)?;
+    let admitted = http::middleware::guard_json(request,1)?;
+    match admitted {
+        std::Option::Some(response) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Option::None() => {}
+    }
+    let again = http::middleware::guard_json(request,1)?;
+    require(std::to_string(admitted) == std::to_string(again));
+    require(before == std::json_stringify(request)?);
+    let missing = type_request("[]","")?;
+    let media = http::middleware::require_json_content_type(missing)?;
+    let composed = http::middleware::guard_json(missing,0)?;
+    require(std::to_string(media) == std::to_string(composed));
+    let duplicate = type_request("[" + "{\"name\":\"Content-Type\",\"value\":\"YXBwbGljYXRpb24vanNvbg==\"}," + "{\"name\":\"Content-Type\",\"value\":\"YXBwbGljYXRpb24vanNvbg==\"}]","")?;
+    require(std::to_string(http::middleware::guard_json(duplicate,0)?) == std::to_string(http::middleware::require_json_content_type(duplicate)?));
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn test_composed_guard_order_and_immutability() { checked(composed_guard_checks()); }
+fn composed_error(input: String, limit: Int, code: String) -> std::Result<Bool,std::Error> {
+    let request = std::json_parse(input)?;
+    let outcome = http::middleware::guard_json(request,limit);
+    match outcome {
+        std::Result::Ok(value) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(error.code == code); }
+    }
+}
+fn test_composed_guard_errors() {
+    checked(composed_error("{}",0 - 1,"http_middleware_limit"));
+    checked(composed_error("{}",0,"http_request_value"));
+    checked(composed_error("{\"body\":\"\"}",0,"http_request_value"));
+}
+fn main() { test_composed_guard_order_and_immutability(); test_composed_guard_errors(); test_json_media_variants(); test_json_media_refusals(); test_json_media_length_bounds(); test_json_media_codec_error(); test_json_media_short_circuit(); test_type_exact_and_missing(); test_type_value_distinctions(); test_type_duplicate_refusal(); test_type_errors(); test_type_short_circuit(); test_byte_boundaries(); test_repeated_refusal_descriptor(); test_invalid_limits_and_fields(); test_codec_errors(); test_explicit_short_circuit(); }

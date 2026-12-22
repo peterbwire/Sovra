@@ -32,7 +32,7 @@ authentication, framing checks or rate admission. Configuring a larger limit
 cannot expand host/VM authority or budgets. No callbacks, implicit pipeline,
 streaming, arbitrary headers or new language semantics are provided.
 
-Run `python3 scripts/test-http-middleware.py` for fifteen named tests, CLI execution
+Run `python3 scripts/test-http-middleware.py` for seventeen named tests, CLI execution
 and native execution after deleting copied app/library sources and clearing PATH.
 See the [design and acceptance](../../docs/design/G14_MIDDLEWARE.md).
 The HTTP reference server uses this gate with an explicit 1,024-byte application
@@ -81,3 +81,18 @@ The byte-exact gate and existing `/json` route remain unchanged. The separate
 `/json-media` reference route opts into this profile explicitly, after its body
 limit; other applications must opt in as well. See the
 [design and standards references](../../docs/design/G14_JSON_MEDIA_GATE.md).
+
+## Fixed-order JSON request guard
+
+`guard_json(request, max_bytes)` composes `limit_body` followed by
+`require_json_content_type`, returning the same `Result<Option<JsonValue>,Error>`.
+A body-limit error or 413 returns immediately without examining headers. Otherwise
+the media gate returns its existing None/400/415/error result. The first failure
+wins; this is intentional application policy, not complete request validation.
+
+The guard does not parse JSON: after None, the application may call
+`server::request::body_json` and handle its independent decoding error. Empty and
+malformed JSON bytes can pass the guard. Repeated calls leave the request unchanged.
+This is pure post-receive composition with a fixed order; host limits and grants
+remain authoritative. Existing separate gates and reference routes are unchanged.
+General callback middleware and streaming remain planned.

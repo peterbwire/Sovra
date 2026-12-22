@@ -14,6 +14,17 @@ mod middleware {
         }
         return std::Result::<std::Option<std::JsonValue>,std::Error>::Ok(std::Option::<std::JsonValue>::None());
     }
+    // Explicit fixed-order composition after receive; does not decode JSON.
+    export fn guard_json(request: std::JsonValue, max_bytes: Int) -> std::Result<std::Option<std::JsonValue>,std::Error> {
+        let size = limit_body(request,max_bytes)?;
+        match size {
+            std::Option::Some(response) => {
+                return std::Result::<std::Option<std::JsonValue>,std::Error>::Ok(std::Option::<std::JsonValue>::Some(response));
+            },
+            std::Option::None() => {}
+        }
+        return require_json_content_type(request);
+    }
     fn refusal(status: Int, message: String) -> std::Result<std::Option<std::JsonValue>,std::Error> {
         let payload = std::json_parse(message)?;
         let response = server::response::json(status,payload)?;

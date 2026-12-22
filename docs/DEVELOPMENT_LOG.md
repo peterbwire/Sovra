@@ -14433,3 +14433,29 @@ tls_host_v4 --test tls_transport_v4 -- --test-threads=1` (6 host and 13 transpor
 tests, no filtered cases). Formatting, strict Clippy for `https_source_v4`,
 documentation links (387 files, 1,936 local links) and `git diff --check` passed.
 External URLs and heading fragments were not checked.
+
+## 2026-12-19 — Fixed-order JSON middleware composition
+
+Reviewed the remaining G14 checklist after the HTTPS decoder slice. Selected a
+bounded part of the open composition gate: `guard_json(request,max_bytes)` in
+`stdlib/http-middleware`. Acceptance criteria before editing: body limit first;
+return errors/413 without evaluating headers; otherwise preserve JSON media
+400/415/None/errors; leave input unchanged and body parsing to the handler.
+No compiler semantics, host authority, callbacks or concurrency changes.
+
+Implemented the helper using existing named calls and Result/Option propagation.
+Added independent consumer tests for malformed/missing headers hidden by a prior
+413, inclusive body limit, media refusal/duplicates, configuration/field errors,
+repeated calls and unchanged request serialization. Invalid JSON bytes deliberately
+pass the media/body guard so later parsing retains its own error boundary.
+Updated the CLI/native harness to require all 17 named tests and documented scope.
+Direct `svr test --experimental-generics --experimental-data
+tests/fixtures/http-middleware` passed all 17 tests. Native acceptance follows.
+
+`python3 scripts/test-http-middleware.py` passed all 17 named tests, CLI execution,
+and standalone native execution after copied app/library removal with PATH
+cleared. Documentation-link validation passed (387 files, 1,937 local links),
+as did `git diff --check`; external URLs and heading fragments were not checked.
+Full G14 and additional-platform qualification were not rerun. Next: integrate
+this explicit guard into the JSON-media reference route while preserving the
+existing global body-limit ordering and other routes. Nothing pushed or merged.

@@ -463,3 +463,10 @@ A further focused decoder case covers authenticated Unicode/exact-integer JSON,
 invalid UTF-8 and duplicate JSON keys, with repeated reads preserving the response
 and raw bytes. The `library_https` filter now runs four tests and excludes five
 existing cases. These remain focused results after the last full qualification.
+
+## Fixed-order middleware composition — subsequent focused coverage
+
+The middleware consumer now includes `guard_json` ordering, error and immutability
+checks (17 named tests). The existing mandatory middleware qualification stage
+runs this consumer in CLI and source-free native modes. These source changes are
+later than the recorded full qualification; historical totals are unchanged.

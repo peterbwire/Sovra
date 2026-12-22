@@ -51,3 +51,14 @@ JSON (413), and small malformed JSON (existing 500) through independent CLI/nati
 peers. Preserve authentication and operator lifecycle tests. Copy the transitive
 middleware dependency in fixtures and delete it before source-free native startup.
 No compiler, host, language or authority changes.
+
+## Fixed-order composition
+
+The reusable `guard_json(request,max_bytes)` explicitly runs the existing body
+limit first, returning its error or 413 without reading headers, then applies the
+restricted JSON media gate. It retains the existing result shape, does not parse
+the body or mutate input, and introduces no callback or compiler mechanism.
+The independent consumer checks size-before-header precedence, media decisions,
+invalid configuration/fields, repeated reads and acceptance of invalid JSON bytes
+for later handler decoding. Its CLI/native harness now requires 17 named tests.
+This closes only fixed-order library composition; general middleware remains open.
