@@ -14459,3 +14459,29 @@ as did `git diff --check`; external URLs and heading fragments were not checked.
 Full G14 and additional-platform qualification were not rerun. Next: integrate
 this explicit guard into the JSON-media reference route while preserving the
 existing global body-limit ordering and other routes. Nothing pushed or merged.
+
+## 2026-12-19 — Reference server consumes the JSON guard
+
+Integrated `guard_json(request,1024)` into `/json-media`, preserving the global
+body gate before target extraction. The route intentionally repeats bounded body
+decoding to keep previous error precedence; other routes and host grants stay
+unchanged. Acceptance: preserve existing media/handler behavior, accept exactly
+1,024 UTF-8 body bytes and return 413 before duplicate Content-Type handling for
+an oversized body. Added those two independent HTTP-client cases to the shared
+CLI/native harness.
+
+The initial CLI run failed because its fixture still stopped after 44 requests;
+the expanded sequence requires 46. Corrected the fixture count, then
+`cargo test --locked --test http_server_v4
+sovra_cli_dispatches_http_json_routes_and_handler_failures -- --exact` passed
+(1 test; 28 intentionally filtered). The initially launched native test also used
+the older fixture and must be superseded by a run after that correction.
+
+The old native run failed with the same request-count mismatch (109.58 seconds).
+After correction, `cargo test --locked --test http_server_v4
+native_http_handlers_run_without_project_or_node -- --exact` passed in 114.83
+seconds (1 test; 28 intentionally filtered), including source-free native launch.
+Both socket runs used loopback permission. Rust formatting, strict Clippy for
+`http_server_v4`, documentation links (387 files, 1,937 local links) and diff
+checks passed. External URLs and fragments were not checked. Full G14 and
+additional-platform runs were not repeated. Nothing pushed or merged.

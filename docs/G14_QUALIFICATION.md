@@ -470,3 +470,9 @@ The middleware consumer now includes `guard_json` ordering, error and immutabili
 checks (17 named tests). The existing mandatory middleware qualification stage
 runs this consumer in CLI and source-free native modes. These source changes are
 later than the recorded full qualification; historical totals are unchanged.
+
+The reference `/json-media` server route now consumes `guard_json`, retaining the
+earlier global body check. The independent server client adds an exact 1,024-byte
+UTF-8 JSON body and an oversized body with duplicate Content-Type headers. Its
+fixture accepts 46 connections for the expanded sequence. These changes require
+fresh qualification; they do not alter the historical full-run evidence above.

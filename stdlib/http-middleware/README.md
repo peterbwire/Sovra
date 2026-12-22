@@ -94,5 +94,6 @@ The guard does not parse JSON: after None, the application may call
 `server::request::body_json` and handle its independent decoding error. Empty and
 malformed JSON bytes can pass the guard. Repeated calls leave the request unchanged.
 This is pure post-receive composition with a fixed order; host limits and grants
-remain authoritative. Existing separate gates and reference routes are unchanged.
+remain authoritative. Existing separate gates retain their behavior. The `/json-media` reference route
+now uses this guard after the existing global body gate; other routes are unchanged.
 General callback middleware and streaming remain planned.

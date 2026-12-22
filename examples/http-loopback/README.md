@@ -235,7 +235,7 @@ still require their runtime grants. No authentication or pre-body defense is add
 
 ### JSON media profile route
 
-`/json-media` opts into the restricted JSON media gate while sharing the echo
+`/json-media` uses the reusable `guard_json(request,1024)` while sharing the echo
 handler. It accepts case-insensitive `application/json` and an optional UTF-8
 charset token or unescaped quoted value, subject to the documented 256-byte
 media-value limit. It does not implement general MIME parsing or transcoding.
@@ -245,8 +245,11 @@ matching malformed JSON returns 500; oversized bodies take precedence with 413.
 
 The external target allowlist explicitly includes `/json-media`. `/json` retains
 its byte-exact policy and `/echo` remains compatible with omitted Content-Type.
-Independent CLI/native peer tests retain all previous route cases and add ten
-media-profile cases, including full 256/257-byte values with internal whitespace.
+The global body gate still runs before target extraction; the route guard repeats
+its bounded size check to preserve that existing ordering. Independent CLI/native
+peer tests retain all previous routes and cover twelve media-profile cases,
+including 256/257-byte media values, the inclusive 1,024-byte body boundary and
+413 precedence over duplicate Content-Type headers.
 
 ### Query inspection
 

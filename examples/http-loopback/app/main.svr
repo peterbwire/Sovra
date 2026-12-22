@@ -118,7 +118,8 @@ fn application_response(request: std::JsonValue) -> std::Result<std::JsonValue,s
         }
     }
     if target == "/json-media" {
-        let media = middleware::middleware::require_json_content_type(request)?;
+        // Retain the earlier global limit; this reusable route guard is self-contained.
+        let media = middleware::middleware::guard_json(request,1024)?;
         match media {
             std::Option::Some(response) => { return std::Result::<std::JsonValue,std::Error>::Ok(response); },
             std::Option::None() => {}
