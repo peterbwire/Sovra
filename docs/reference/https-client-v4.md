@@ -30,6 +30,12 @@ fn fetch() -> std::Result<std::JsonValue, std::Error> {
 }
 ```
 
+The reusable local `stdlib/http-client` package provides
+`http::client::get_https(endpoint, target) -> Result<JsonValue,Error>`. Add it as
+an `http` dependency and `use http::client;`. It JSON-encodes both arguments and
+returns the completed descriptor directly, preserving host errors. Existing
+`status`, `body`, `body_text`, `body_json` and header helpers accept the response.
+
 Use `std::json_stringify` when inserting variable strings into request JSON.
 The request cannot supply a port, certificate name, trust path, headers, credentials,
 proxy or redirect option. The target is a bounded raw origin-form path/query:
@@ -75,5 +81,8 @@ request overrides, VM cancellation after an authenticated request and response
 materialization refusal. `tests/tls_host_v4.rs` and `tests/tls_transport_v4.rs`
 cover the independent Python/OpenSSL peer and transport failure paths. Native
 acceptance uses external policy/trust after project deletion and clears PATH.
-Full G14 qualification, additional OS execution, remote/DNS support, trust lifecycle,
+The full Linux qualification through `74acd22` predates the library wrapper.
+Wrapper acceptance additionally covers independent CLI/native consumers with
+the copied package removed before native launch, and argument encoding/error
+propagation. Fresh full qualification, additional OS execution, remote/DNS support, trust lifecycle,
 streaming/pooling and production deployment remain separate gates.

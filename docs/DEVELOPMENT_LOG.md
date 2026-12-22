@@ -14346,3 +14346,37 @@ client-library helper above the now-qualified host operation, with independent
 consumer tests and unchanged authority boundaries. Documentation link validation passed (387 Markdown files, 1,935 local links);
 `git diff --check` passed. External URLs and heading fragments were not checked.
 Nothing pushed or merged.
+
+## 2026-12-19 — Reusable Sovra HTTPS client helper
+
+Acceptance criteria recorded before editing: expose synchronous completed HTTPS
+responses in the existing client package; JSON-encode both arguments; preserve
+host errors and external endpoint/trust authority; leave plaintext helpers and
+language semantics unchanged; exercise a separate CLI/native consumer with its
+copied application/library removed before native launch.
+
+Added `http::client::get_https(endpoint,target)`, delegating to the existing
+`https.get` operation. Extended `https_source_v4` with copied-library consumers
+and argument-encoding/error tests. The native consumer retains the independent
+Python/OpenSSL peer, external policy/trust, cleared PATH and no-policy refusal.
+Raw host-call VM cancellation/materialization coverage remains intact. Updated
+package/API documentation and the G14 checklist; the last full qualification
+continues to describe `74acd22`, not these subsequent edits.
+
+During test development the first compile rejected an unavailable serde_json
+reference; it was removed without adding dependencies. The next focused run
+caught an unsupported direct call in a match subject; binding the result first
+fixed the test source. The focused library test then passed. Existing Sovra
+client tests (26) and response tests (6), Rust formatting, strict target Clippy,
+and documentation links (387 files, 1,936 local links) passed. External links and
+heading fragments were not checked. Full G14 and additional OS runs are not
+repeated for this slice. Native/source acceptance results follow below.
+
+`cargo test --locked --test https_source_v4 -- --test-threads=1` passed all six
+tests with zero failures/ignored/filtered cases in 109.42 seconds, with loopback
+permission. This includes the copied-library CLI and source-free native consumer.
+`cargo clippy --locked --test https_source_v4 -- -D warnings`,
+`cargo fmt --all -- --check`, both documented `svr test` consumer commands,
+`node scripts/check-doc-links.mjs` and `git diff --check` passed. Next: exercise
+library-level HTTPS failure/response-decoding paths against the independent peer.
+Changes are local; nothing pushed or merged.

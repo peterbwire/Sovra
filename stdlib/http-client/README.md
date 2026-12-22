@@ -3,6 +3,12 @@
 Add a local dependency pointing to this directory and use `http::client`.
 The checked data profile is required.
 
+- `get_https(endpoint, target)` synchronously returns `Result<JsonValue,Error>`
+  containing the completed response, usable with the existing response helpers.
+  Both strings are JSON-encoded; the endpoint selects an external loopback TLS
+  grant. It cannot supply trust, ports or certificate names. Errors propagate
+  unchanged. No polling/close is needed. See the [experimental HTTPS contract](../../docs/reference/https-client-v4.md)
+  for TLS, deadline, size and platform limits; redirects are not followed.
 - `start_get(port, target)` returns the execution-owned handle as JsonValue Int.
 - `start_head(port, target)` returns the same kind of handle for a HEAD request;
   its completed response contains headers and an empty body.

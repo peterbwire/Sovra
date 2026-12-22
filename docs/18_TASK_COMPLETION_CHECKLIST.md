@@ -400,6 +400,7 @@ Master directive additions (proposed; see backlog IDs):
 - [ ] Add outbound TCP/UDP, HTTP clients, WebSockets, reusable routing/middleware, database/configuration/background-task services and distributed-service foundations through reviewed bounded APIs (A08/A09).
 - [ ] Approve structured task/channel/synchronization/async/supervision semantics; distinguish general concurrency from the current cooperative connection pool (A08).
 - [x] Complete the Linux dependency and offline-payload gate for the approved [Rustls/ring loopback TLS client strategy](design/G14_TLS_CLIENT_PLAN.md), with pinned closure/notices, Rust 1.74 and relocated offline payload acceptance. Additional-platform qualification remains open.
+- [x] Expose synchronous `get_https(endpoint,target)` in the reusable Sovra HTTP client package, preserving external authority and host errors; independent CLI/native library acceptance is part of `https_source_v4`. Full qualification remains tied to its recorded revision.
 - [x] Qualify the expanded [experimental loopback HTTPS GET](reference/https-client-v4.md) in the full Linux G14 suite: `74acd22`, 2026-12-19, 24 stages and 890 Rust tests across 23 targets, without failures or skips. See [exact-revision evidence](G14_QUALIFICATION.md). Additional-platform and production gates remain open.
 - [ ] Use audited TLS/crypto implementations; qualify remote grants, credential issuance/storage/rotation/revocation and deployment rather than treating verifier delegation as a complete identity system (A09).
 

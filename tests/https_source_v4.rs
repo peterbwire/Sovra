@@ -14,6 +14,13 @@ fn main()->std::Result<String,std::Error>{
  return std::json_stringify(response);
 }
 "#;
+const LIBRARY_SOURCE: &str = r#"
+use http::client;
+fn main()->std::Result<String,std::Error>{
+ let response=http::client::get_https("api", "/status?x=1")?;
+ return std::json_stringify(response);
+}
+"#;
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
@@ -36,6 +43,22 @@ impl Fixture {
         )
         .unwrap();
         Self(root)
+    }
+    fn use_client_library(&self) {
+        let library = self.0.join("http-client");
+        std::fs::create_dir(&library).unwrap();
+        for name in ["sovra.toml", "main.svr", "client.svr"] {
+            std::fs::copy(
+                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("stdlib/http-client")
+                    .join(name),
+                library.join(name),
+            )
+            .unwrap();
+        }
+        std::fs::write(self.0.join("sovra.toml"),
+            "[project]\nname=\"https\"\nentry=\"main.svr\"\n[dependencies.http]\npath=\"http-client\"\n").unwrap();
+        std::fs::write(self.0.join("main.svr"), LIBRARY_SOURCE).unwrap();
     }
     fn program(&self) -> CompiledGenericPackage {
         compile_generic_data_package(
@@ -201,10 +224,11 @@ fn source_request_schema_denies_overrides_before_socket_effects() {
 #[test]
 fn cli_and_standalone_native_https_execute_with_external_policy_only() {
     let f = Fixture::new();
+    f.use_client_library();
     let distribution = Fixture::new();
     std::fs::remove_file(distribution.0.join("main.svr")).unwrap();
     std::fs::remove_file(distribution.0.join("sovra.toml")).unwrap();
-    let source = SOURCE.replace("fn main()", "fn fetch()")
+    let source = LIBRARY_SOURCE.replace("fn main()", "fn fetch()")
         + r#"
 fn main(){let result=fetch();match result{
  std::Result::Ok(text)=>{if text!="{\"status\":200,\"headers\":[[\"Content-Length\",\"NA==\"],[\"X-Binary\",\"/w==\"]],\"body\":\"cG9uZw==\"}"{let fail=1/0;}},
@@ -292,4 +316,37 @@ fn main(){let result=fetch();match result{
         String::from_utf8_lossy(&ran.stderr)
     );
     assert!(native_peer.wait().unwrap().success());
+}
+
+#[test]
+fn library_https_preserves_authority_errors_and_encodes_arguments() {
+    let f = Fixture::new();
+    f.use_client_library();
+    for (endpoint, target, expected) in [
+        ("api", "/status?x=1", "authority"),
+        ("api\",\"port\":1,\"x\":\"", "/", "input"),
+        ("api", "/\",\"port\":1,\"x\":\"", "authority"),
+    ] {
+        // Debug quoting produces Sovra string literals for these ASCII cases.
+        let endpoint = format!("{endpoint:?}");
+        let target = format!("{target:?}");
+        let source = format!(
+            r#"use http::client;
+fn main()->String{{
+ let result=http::client::get_https({endpoint},{target});
+ match result{{
+ std::Result::Ok(value)=>{{return "unexpected success";}},
+ std::Result::Err(error)=>{{return error.code;}}
+ }}
+}}"#
+        );
+        std::fs::write(f.0.join("main.svr"), source).unwrap();
+        let result = execute_generic_data_package_with_network_host(
+            &f.program(),
+            GenericVmPolicy::DEFAULT,
+            NetworkHostV4::new(NetworkLimits::DEFAULT).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(result.value().as_str(), Some(expected));
+    }
 }

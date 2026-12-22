@@ -444,3 +444,12 @@ At this checkpoint only runner expansion and targeted acceptance were complete.
 The 2026-12-19 full Linux result above now covers TLS/source integration through
 `74acd22`; platform-specific gates remain open. See the
 [experimental HTTPS contract](reference/https-client-v4.md).
+
+## HTTPS client-library helper — subsequent focused coverage
+
+`http::client::get_https(endpoint,target)` now exposes the qualified host operation
+through the existing Sovra package. `https_source_v4` additionally checks library
+argument encoding and preserved errors; its CLI/native acceptance now imports a
+copied local package removed with the application before native launch. The raw
+host-call VM cases remain. The target contains six tests. These changes postdate
+`74acd22`; the latest full-run totals above remain historical exact-revision evidence.

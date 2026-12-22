@@ -3,6 +3,13 @@ mod client {
         let request = std::json_parse(input)?;
         return std::host_call(request);
     }
+    // Synchronous response; authority and trust remain in the external host policy.
+    export fn get_https(endpoint: String, target: String) -> std::Result<std::JsonValue, std::Error> {
+        let encoded_endpoint = std::json_stringify(std::JsonValue::String(endpoint))?;
+        let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+        return call("{\"version\":4,\"op\":\"https.get\",\"endpoint\":" +
+            encoded_endpoint + ",\"target\":" + encoded_target + "}");
+    }
     // JSON encoding preserves target bytes without permitting JSON injection.
     export fn start_get(port: Int, target: String) -> std::Result<std::JsonValue, std::Error> {
         let encoded = std::json_stringify(std::JsonValue::String(target))?;
