@@ -64,7 +64,8 @@ A00 passed on Linux with all 77 CLI tests. The installed guide examples also
 passed using a locally extracted Linux compiler bundle. See the G checklist for
 the Windows qualification scope. G09 passed both installed Linux host modes.
 
-A01 passed its focused CLI/native acceptance. A02 is the next qualification step. At a G-task transition, push the completed task and
+A01 passed its focused CLI/native acceptance. A02 now has a full expanded Linux
+G14 pass through `74acd22` (2026-12-19); later source changes require fresh evidence. At a G-task transition, push the completed task and
 open its PR before beginning the next G task. Push completed slices without
 waiting for CI, but do not report pending jobs as passed. Major architectural
 work above remains proposed for founder approval.
@@ -79,5 +80,8 @@ license/provider review and offline packaging are mandatory before exposure.
 The founder approved proceeding with the bounded strategy. Packaging verifier
 support is tested and the reviewed closure is pinned and vendored. Linux payload
 qualification is recorded in the TLS plan; other-platform qualification remains
-open. No TLS operations or remote network permissions have been added. DNS/remote grants, inbound TLS and production
+open. The bounded `https.get` source operation is now implemented with explicit
+loopback endpoint/trust grants and VM controls. The full expanded Linux G14 run
+passed at `74acd22`; see [qualification](G14_QUALIFICATION.md). No remote network
+permissions have been added. DNS/remote grants, inbound TLS and production
 trust/revocation remain separate A09 decisions.

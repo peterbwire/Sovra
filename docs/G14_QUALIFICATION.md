@@ -5,7 +5,41 @@ subset. This records implemented socket/HTTP behavior; client authentication,
 complete HTTP conformance and production server support remain open under the
 [completion contract](design/G14_COMPLETION_CONTRACT.md).
 
-## Latest result — 2026-12-12
+## Latest result — 2026-12-19
+
+The expanded experimental Linux loopback HTTP/HTTPS run passed for commit
+`74acd22`. Evidence: `target/checked-evidence/g14-qualification/20261219T090037.235094Z`
+contains the stage logs and `verification.json`. All 24 stages exited zero and
+all stage-end source hashes matched the starting hash:
+`f182424b4473c10059ce21dc15f732e05163b372a3418e288515d61ef62e85dc`.
+The built CLI SHA-256 was
+`9f5f8a0a4756dc7a29154199552f9ae66891933f20460309bfee7dd577e3a7a2`.
+
+All 890 Rust tests across 23 required targets passed, with zero failures,
+ignored or filtered tests. This includes TLS policy (5), transport (13), host
+(6), and HTTPS source/CLI/native (5) tests. The Rust stage took 2,835.600 seconds.
+Formatting, all-target checking, strict Clippy, Rust 1.74 checking and CLI build
+passed. Sovra client-library (26), response (6), routing (5), server-helper (21)
+and middleware (15) tests and their applicable CLI/native consumers passed.
+Security, language-test, example-catalog and documentation-link scripts passed.
+
+Command: `python3 scripts/qualify-g14.py`, with offline Cargo and loopback network
+permission. Host: Linux x86_64/glibc 2.41, Rust 1.99.1 and 1.74.0, Node 24.22.1,
+Python 3.12.14. Run: 09:00:37–09:55:23 UTC (about 55 minutes).
+
+This supersedes focused-only evidence through `74acd22`, including the expanded
+HTTPS source operation and native execution after project removal. The report's
+profile label remains “experimental Linux loopback HTTP subset”; its required
+TLS targets establish the expanded coverage. This documentation-only update is
+outside the tested source hash; executable source is unchanged. Reports remain
+local artifacts under `target`, not published evidence downloads.
+
+G14 remains partial. Remote/DNS grants, inbound TLS, production trust and identity
+lifecycle, broader protocol/concurrency/deployment work and additional-platform
+runtime qualification remain open. Windows compile checking was not requested
+or run. This result does not establish whole-repository CI or production readiness.
+
+## Historical result — 2026-12-12
 
 The complete expanded experimental Linux loopback run passed for commit `5ef4cf2`.
 Evidence: `target/checked-evidence/g14-qualification/20261212T081917.401269Z`.
@@ -397,7 +431,7 @@ named tests, including decoding/errors, duplicate order and 256-byte/32-field
 boundaries. The existing source-free native harness executes all twenty-one.
 The dated full `5ef4cf2` checkpoint does not cover this later addition.
 
-## Pending HTTPS expansion — 2026-12-14
+## Historical HTTPS runner expansion — 2026-12-14
 
 The runner now requires `tls_policy_v4`, `tls_transport_v4`, `tls_host_v4` and
 `https_source_v4` in addition to its prior Rust targets (23 including the library).
@@ -406,7 +440,7 @@ materialization refusal, and standalone native HTTPS after project deletion with
 cleared PATH and external policy/trust. Existing source capture bounds remain
 unchanged and admit the expanded checkout. Qualification-runner regressions pass.
 
-This is a runner expansion plus targeted acceptance, not a fresh full G14 run.
-The retained 2026-12-12 evidence above predates TLS/source integration. A new frozen
-full run and platform-specific gates remain open. See the
+At this checkpoint only runner expansion and targeted acceptance were complete.
+The 2026-12-19 full Linux result above now covers TLS/source integration through
+`74acd22`; platform-specific gates remain open. See the
 [experimental HTTPS contract](reference/https-client-v4.md).

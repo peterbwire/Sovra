@@ -31,6 +31,16 @@ not rerun for this audit. Historical passing counts belong to their recorded
 revisions, especially [G13 qualification](G13_QUALIFICATION.md) and
 [G14 qualification](G14_QUALIFICATION.md).
 
+## Latest G14 qualification — 2026-12-19
+
+The expanded Linux loopback HTTP/HTTPS profile passed at `74acd22`: all 24 stages,
+890 Rust tests across 23 targets, with no failures, ignored or filtered tests.
+Explicit TLS endpoint/trust grants, VM cancellation/materialization controls and
+source-free native HTTPS acceptance are included. See [retained evidence and
+commands](G14_QUALIFICATION.md). This closes the bounded Linux qualification gate,
+not G14 as a whole. Remote/DNS grants, inbound TLS, production trust/identity
+lifecycle and additional-platform runtime acceptance remain open.
+
 ## Completed bounded foundations
 
 - Rust lexer/parser/AST/semantic/IR pipeline, interpreter and inspectable IR;

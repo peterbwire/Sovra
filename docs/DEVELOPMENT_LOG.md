@@ -14320,3 +14320,29 @@ tls_transport_v4 --test tls_policy_v4` (43/6/13/5 passed);
 test_qualify_g14.py` (26 passed); documentation links and diff checks. Socket tests
 ran with loopback permission. Full frozen G14 and Windows/macOS runtime runs were
 not performed. Changes remain local, unpushed and unmerged.
+
+## 2026-12-19 — Record full expanded Linux G14 qualification
+
+Completed `python3 scripts/qualify-g14.py` with offline Cargo and loopback network
+permission on source commit `74acd22`. All 24 stages passed. The Rust suite passed
+890 tests across 23 required targets (610 library tests), with zero failures,
+ignored or filtered tests. TLS policy/transport/host and HTTPS source/VM/CLI/native
+coverage are included. Formatting, strict Clippy, all-target checking, Rust 1.74,
+CLI build, Sovra library/native consumers and security/language/catalog/link
+scripts passed. Total run was 09:00:37–09:55:23 UTC, about 55 minutes.
+
+Retained logs/report: `target/checked-evidence/g14-qualification/20261219T090037.235094Z`.
+All stage hashes and the final source hash match the starting hash; the checkout
+fingerprint was verified again before documentation edits. Exact source/compiler
+hashes and tool versions are recorded in `docs/G14_QUALIFICATION.md`. Updated the
+checklist, implementation status, backlog and TLS/completion documents to close
+only this bounded Linux gate. No executable code changed; these documentation
+edits are outside the tested hash and do not transfer results to future source.
+
+Windows compile/runtime, macOS, browser/mobile and production deployment were
+not run. G14 remains active; remote/DNS, inbound TLS, trust/identity lifecycle and
+broader protocol/concurrency work remain open. Next: a reusable Sovra HTTPS
+client-library helper above the now-qualified host operation, with independent
+consumer tests and unchanged authority boundaries. Documentation link validation passed (387 Markdown files, 1,935 local links);
+`git diff --check` passed. External URLs and heading fragments were not checked.
+Nothing pushed or merged.

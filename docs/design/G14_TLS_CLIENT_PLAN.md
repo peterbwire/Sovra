@@ -496,3 +496,13 @@ now 23 Rust targets including the library. This extends the next qualification
 run; it does not relabel old retained evidence. Native positive acceptance and
 focused regressions do not complete the full G14/other-OS/production gates.
 See [the source reference](../reference/https-client-v4.md) for usage and limits.
+
+## Full expanded Linux qualification — 2026-12-19
+
+The source/native checkpoint above is now covered by the full G14 run at
+`74acd22`: all 24 stages and 890 Rust tests across 23 targets passed, without
+failures, ignored or filtered tests. Start, stage-end and final source hashes
+match. See [qualification evidence and commands](../G14_QUALIFICATION.md).
+This closes the expanded Linux qualification milestone only. Additional OS
+runtime acceptance, DNS/remote grants, inbound TLS and production trust lifecycle
+remain outside the implemented loopback client contract.
