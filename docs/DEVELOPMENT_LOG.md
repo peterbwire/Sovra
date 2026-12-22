@@ -14408,3 +14408,28 @@ Validation also passed: `cargo fmt --all -- --check`,
 `cargo clippy --locked --test https_source_v4 -- -D warnings`,
 `node scripts/check-doc-links.mjs` (387 files, 1,936 local links), and
 `git diff --check`. External URLs and heading fragments were not checked.
+
+## 2026-12-19 — HTTPS JSON and UTF-8 decoder acceptance
+
+Acceptance criteria: preserve Unicode/exact JSON integers; distinguish successful
+transport followed by UTF-8 or duplicate-key decoding errors; preserve raw bytes
+and the response across repeated decoding. Added three independent Python/OpenSSL
+peer payloads and a copied-package Sovra consumer test. The valid JSON contains
+λ and 9007199254740993; error cases assert `utf8` and `json_duplicate` rather than
+transport errors. Serialized descriptors and raw hex bytes match before/after
+repeated decoding. No compiler, library, policy or transport implementation changed.
+
+The first focused run rejected the new test's unparenthesized compound condition;
+parenthesizing it fixed the test source without changing language semantics.
+`cargo test --locked --test https_source_v4 library_https -- --test-threads=1`
+passed four tests in 2.16 seconds with five existing cases intentionally filtered.
+Loopback permission was enabled. Full G14, native rebuild and other OS runs were
+not repeated. The nine-test target remains part of future G14 qualification.
+Nothing pushed or merged. Next: return to the remaining G14 checklist gates;
+this bounded HTTPS library decoder slice is complete.
+
+Shared-fixture regression validation passed: `cargo test --locked --test
+tls_host_v4 --test tls_transport_v4 -- --test-threads=1` (6 host and 13 transport
+tests, no filtered cases). Formatting, strict Clippy for `https_source_v4`,
+documentation links (387 files, 1,936 local links) and `git diff --check` passed.
+External URLs and heading fragments were not checked.

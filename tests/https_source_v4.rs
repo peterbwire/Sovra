@@ -448,3 +448,62 @@ fn main()->String{
         assert!(peer.wait().unwrap().success(), "{mode}");
     }
 }
+
+#[test]
+fn library_https_json_decoding_preserves_bytes_and_decoder_errors() {
+    let f = Fixture::new();
+    f.use_client_library();
+    std::fs::write(
+        f.0.join("main.svr"),
+        r#"
+use http::client;
+fn inspect()->std::Result<String,std::Error>{
+ let response=http::client::get_https("api","/status?x=1")?;
+ let before=std::json_stringify(response)?;
+ let raw=http::client::body(response)?;
+ let hex=std::bytes_to_hex(raw)?;
+ let mut text_code="ok";
+ let text=http::client::body_text(response);
+ match text {
+  std::Result::Ok(value)=>{},
+  std::Result::Err(error)=>{text_code=error.code;}
+ }
+ let mut json_value="";
+ let decoded=http::client::body_json(response);
+ match decoded {
+  std::Result::Ok(value)=>{json_value=std::json_stringify(value)?;},
+  std::Result::Err(error)=>{json_value=error.code;}
+ }
+ let repeated=http::client::body_json(response);
+ let mut repeated_value="";
+ match repeated {
+  std::Result::Ok(value)=>{repeated_value=std::json_stringify(value)?;},
+  std::Result::Err(error)=>{repeated_value=error.code;}
+ }
+ let after=std::json_stringify(response)?;
+ let raw_after=http::client::body(response)?;
+ let hex_after=std::bytes_to_hex(raw_after)?;
+ if (before!=after || hex!=hex_after || json_value!=repeated_value) {
+  return std::Result::<String,std::Error>::Ok("response changed");
+ }
+ return std::Result::<String,std::Error>::Ok(text_code+":"+json_value+":"+hex);
+}
+fn main()->std::Result<String,std::Error>{return inspect();}
+"#,
+    )
+    .unwrap();
+    let program = f.program();
+    for (mode, expected) in [
+        ("http-json", "ok:{\"message\":\"λ\",\"count\":9007199254740993}:7b226d657373616765223a22cebb222c22636f756e74223a393030373139393235343734303939337d"),
+        ("http-invalid-utf8", "utf8:utf8:ff"),
+        ("http-duplicate-json", "ok:json_duplicate:7b2278223a312c2278223a327d"),
+    ] {
+        let (mut peer, _output, port) = peer(mode);
+        let result = execute_generic_data_package_with_network_host(
+            &program, GenericVmPolicy::DEFAULT, f.host(port),
+        ).unwrap();
+        assert_eq!(result.value().enum_tag(), Some(0), "{mode}: {result:?}");
+        assert_eq!(result.value().payload().unwrap().as_str(), Some(expected), "{mode}");
+        assert!(peer.wait().unwrap().success(), "{mode}");
+    }
+}

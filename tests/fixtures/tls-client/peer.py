@@ -56,6 +56,14 @@ with socket.socket() as listener:
                             print('peer verified HTTPS cleanup', flush=True)
                             sys.exit(0)
                         payload = b'HTTP/1.1 200 OK\r\nContent-Length: 4\r\nX-Binary: \xff\r\n\r\npong'
+                        decoder_bodies = {
+                            'http-json': '{"message":"λ","count":9007199254740993}'.encode('utf-8'),
+                            'http-invalid-utf8': b'\xff',
+                            'http-duplicate-json': b'{"x":1,"x":2}',
+                        }
+                        if mode in decoder_bodies:
+                            body = decoder_bodies[mode]
+                            payload = b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ' + str(len(body)).encode('ascii') + b'\r\n\r\n' + body
                         if mode == 'http-materialization': payload = b'HTTP/1.1 200 OK\r\nContent-Length: 4096\r\n\r\n' + b'x' * 4096
                         if mode == 'http-chunked': payload = b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4\r\npong\r\n0\r\n\r\n'
                         if mode == 'http-info': payload = b'HTTP/1.1 100 Continue\r\n\r\n' + payload

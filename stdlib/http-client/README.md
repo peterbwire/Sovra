@@ -130,3 +130,9 @@ cargo test --locked --test https_source_v4 library_https -- --test-threads=1
 
 These are Linux loopback tests; they do not establish general Internet or
 other-platform HTTPS support.
+
+The HTTPS consumer also verifies valid JSON containing Unicode and an integer
+above JavaScript's exact Number range. Invalid UTF-8 preserves raw bytes and
+returns `utf8` from both text and JSON decoding; duplicate JSON keys return
+`json_duplicate`. Repeated decoding leaves the response descriptor and raw body
+unchanged. Content-Type alone never guarantees that decoding succeeds.
