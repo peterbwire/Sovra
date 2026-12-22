@@ -14380,3 +14380,31 @@ permission. This includes the copied-library CLI and source-free native consumer
 `node scripts/check-doc-links.mjs` and `git diff --check` passed. Next: exercise
 library-level HTTPS failure/response-decoding paths against the independent peer.
 Changes are local; nothing pushed or merged.
+
+## 2026-12-19 — HTTPS library response and failure acceptance
+
+Acceptance criteria before editing: decode authenticated HTTPS responses with the
+existing text/bytes/header helpers, retain redirects as response data, preserve
+host failures without partial responses, and leave compiler/network behavior
+unchanged. Added two library-boundary tests to `https_source_v4`, using copied
+Sovra packages and the existing independent Python/OpenSSL peer. Four scenarios
+cover fixed-length, chunked, informational and redirect responses; five cover
+conflicting lengths, extra bytes, short bodies, missing TLS close_notify and a
+lower body allowance. Text/hex bytes, binary header lookup, status and strict JSON
+decoder refusal are asserted through actual Sovra execution.
+
+The first focused run passed two tests and rejected a new test's assignment to
+an immutable local. Declaring that test local mutable fixed it; no language change
+was needed. `cargo test --locked --test https_source_v4 library_https --
+--test-threads=1` then passed all three matching tests in 1.59 seconds, with five
+existing tests intentionally filtered out. Loopback network permission was used.
+No product implementation changed. Full G14, native rebuild and other-platform
+runs were not repeated; previous native evidence remains tied to its own revision.
+Next: extend the independent library consumer to valid JSON and invalid UTF-8
+payloads, keeping decoder and transport errors distinguishable. Nothing pushed
+or merged.
+
+Validation also passed: `cargo fmt --all -- --check`,
+`cargo clippy --locked --test https_source_v4 -- -D warnings`,
+`node scripts/check-doc-links.mjs` (387 files, 1,936 local links), and
+`git diff --check`. External URLs and heading fragments were not checked.

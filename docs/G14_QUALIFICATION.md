@@ -451,5 +451,10 @@ The 2026-12-19 full Linux result above now covers TLS/source integration through
 through the existing Sovra package. `https_source_v4` additionally checks library
 argument encoding and preserved errors; its CLI/native acceptance now imports a
 copied local package removed with the application before native launch. The raw
-host-call VM cases remain. The target contains six tests. These changes postdate
+host-call VM cases remain. The target now contains eight tests. These changes postdate
 `74acd22`; the latest full-run totals above remain historical exact-revision evidence.
+
+The subsequent library failure/decoding slice adds four authenticated response
+scenarios and five exchange failures, all through copied Sovra package execution.
+The focused `library_https` filter passes three tests and intentionally excludes
+five existing source/native cases. No new full qualification is implied.

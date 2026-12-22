@@ -350,3 +350,101 @@ fn main()->String{{
         assert_eq!(result.value().as_str(), Some(expected));
     }
 }
+
+#[test]
+fn library_https_decodes_authenticated_responses_without_following_redirects() {
+    let f = Fixture::new();
+    f.use_client_library();
+    std::fs::write(f.0.join("main.svr"), r#"
+use http::client;
+fn inspect()->std::Result<String,std::Error>{
+ let response=http::client::get_https("api","/status?x=1")?;
+ let valid=http::client::validate(response)?;
+ if valid==false {return std::Result::<String,std::Error>::Ok("invalid");}
+ let status=http::client::status(response)?;
+ let text=http::client::body_text(response)?;
+ let bytes=http::client::body(response)?;
+ let hex=std::bytes_to_hex(bytes)?;
+ let headers=http::client::header_values(response,"x-binary")?;
+ let count=std::array_len(headers);
+ let mut binary="";
+ if count==1 {
+  binary=std::bytes_to_hex(headers[0])?;
+ }
+ // Neither "pong" nor an empty redirect body is valid JSON.
+ let json=http::client::body_json(response);
+ match json {
+  std::Result::Ok(value)=>{return std::Result::<String,std::Error>::Ok("unexpected JSON");},
+  std::Result::Err(error)=>{}
+ }
+ return std::Result::<String,std::Error>::Ok(std::to_string(status)+":"+text+":"+hex+":"+std::to_string(count)+":"+binary);
+}
+fn main()->std::Result<String,std::Error>{return inspect();}
+"#).unwrap();
+    let program = f.program();
+    for (mode, expected) in [
+        ("http-fixed", "200:pong:706f6e67:1:ff"),
+        ("http-chunked", "200:pong:706f6e67:0:"),
+        ("http-info", "200:pong:706f6e67:1:ff"),
+        ("http-redirect", "302:::0:"),
+    ] {
+        let (mut peer, _output, port) = peer(mode);
+        let result = execute_generic_data_package_with_network_host(
+            &program,
+            GenericVmPolicy::DEFAULT,
+            f.host(port),
+        )
+        .unwrap();
+        assert_eq!(result.value().enum_tag(), Some(0), "{mode}: {result:?}");
+        assert_eq!(
+            result.value().payload().unwrap().as_str(),
+            Some(expected),
+            "{mode}"
+        );
+        assert!(peer.wait().unwrap().success(), "{mode}");
+    }
+}
+
+#[test]
+fn library_https_preserves_exchange_failures_without_partial_responses() {
+    let f = Fixture::new();
+    f.use_client_library();
+    std::fs::write(
+        f.0.join("main.svr"),
+        r#"
+use http::client;
+fn main()->String{
+ let result=http::client::get_https("api","/status?x=1");
+ match result {
+  std::Result::Ok(response)=>{return "unexpected response";},
+  std::Result::Err(error)=>{return error.code;}
+ }
+}
+"#,
+    )
+    .unwrap();
+    let program = f.program();
+    for (mode, expected) in [
+        ("http-conflict", "framing"),
+        ("http-extra", "framing"),
+        ("http-short", "truncated"),
+        ("http-truncate", "io"),
+        ("http-bodylimit", "limit"),
+    ] {
+        let (mut peer, _output, port) = peer(mode);
+        let mut host = f.host(port);
+        if mode == "http-bodylimit" {
+            let mut limits = HttpExchangeLimits::DEFAULT;
+            limits.request.body_bytes = 3;
+            host.set_http_limits(limits).unwrap();
+        }
+        let result = execute_generic_data_package_with_network_host(
+            &program,
+            GenericVmPolicy::DEFAULT,
+            host,
+        )
+        .unwrap();
+        assert_eq!(result.value().as_str(), Some(expected), "{mode}");
+        assert!(peer.wait().unwrap().success(), "{mode}");
+    }
+}

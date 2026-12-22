@@ -116,3 +116,17 @@ base-accessor tests in `examples/http-client-library`. Run both packages with
 compiler's existing per-package test limit; the native helper script uses the
 response consumer directly. G14 qualification checks/tests both packages and
 runs the native helper script.
+
+HTTPS library acceptance is exercised in `tests/https_source_v4.rs` against an
+independent Python/OpenSSL peer. Fixed-length, chunked and informational responses
+retain text/byte decoding and binary header lookup. Redirects return status/body
+without following Location. Invalid JSON bodies remain decoder errors. Conflicting
+lengths, extra bytes, short bodies, unauthenticated EOF and lower body limits
+propagate their host errors instead of publishing partial descriptors. Run:
+
+```sh
+cargo test --locked --test https_source_v4 library_https -- --test-threads=1
+```
+
+These are Linux loopback tests; they do not establish general Internet or
+other-platform HTTPS support.
