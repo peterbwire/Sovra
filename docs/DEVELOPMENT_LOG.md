@@ -14485,3 +14485,23 @@ Both socket runs used loopback permission. Rust formatting, strict Clippy for
 `http_server_v4`, documentation links (387 files, 1,937 local links) and diff
 checks passed. External URLs and fragments were not checked. Full G14 and
 additional-platform runs were not repeated. Nothing pushed or merged.
+
+## 2026-12-19 — Prepare next substantive G14 authority decision
+
+Reviewed current TLS policy snapshots, admitted connect path and open A09 gates.
+Prepared G14_REMOTE_HTTPS_PLAN.md: separate exact IPv4 grants, existing certificate
+identity/trust, global alias and grant bounds, one bounded connect attempt and
+unchanged source API. Proposed max 250 ms connect timeout explicitly acknowledges
+non-interruptible syscall latency. DNS, IPv6, proxies, retries and inbound TLS are
+outside this proposal. Controlled non-loopback evidence is required separately
+from local peer tests. Updated backlog/checklist and corrected the TLS plan's
+stale top-level status while preserving its historical assessment.
+
+No executable changes, dependencies or grants added. Founder approval is required
+under the master directive's architectural-change review requirement before
+implementation; current authorization covers the loopback strategy only. Next:
+obtain approval for the concrete proposal, then implement policy snapshots first.
+
+Validation: documentation link checker passed (388 files, 1,941 local links);
+`git diff --check` passed. External URLs/fragments were not checked. Runtime tests
+were not rerun for this documentation-only proposal. Nothing pushed or merged.

@@ -1,0 +1,110 @@
+# G14 explicit-address HTTPS proposal
+
+Status: **proposed; founder approval required before implementation**.
+This extends the completed experimental loopback client, not its existing grants.
+It adds no dependency, syntax, network permission or executable behavior today.
+
+## Assessment and selected scope
+
+`tls_policy_v4.rs` captures alias/port/certificate name/DER trust. `network_v4.rs`
+constructs 127.0.0.1 internally and caps connect at 50 ms. The existing transport
+owns a shared stream reservation, aggregate deadline, byte/work budgets and caller
+checkpoints. `https.get` and the Sovra client helper already accept alias/target.
+Keep those source interfaces and the explicit Rustls provider/trust configuration.
+
+Propose an opt-in exact IPv4 destination per remote TLS grant before DNS. This
+supports operator-managed endpoints without giving source programs arbitrary
+URL, resolver or proxy authority. It does not provide general Internet browsing,
+public root-store maintenance, inbound TLS or a production identity lifecycle.
+
+Alternatives: adding optional addresses to existing `tls_clients` risks silently
+broadening a loopback contract; system DNS introduces blocking resolution and
+address-change authorization; a new async socket dependency expands packaging and
+runtime review. Prefer a separate grant list using existing standard-library
+connect primitives first. IPv6, DNS, retries and address failover remain separate.
+
+## Proposed policy contract
+
+Add optional `remote_tls_clients` to external version-four policy. Each entry has
+exactly `alias`, `address`, `port`, `server_name`, `trust_file`, `connect_ms`.
+For example (documentation-only address; not a working service):
+
+```json
+{"version":4,"remote_tls_clients":[{"alias":"service","address":"192.0.2.10","port":443,"server_name":"service.example","trust_file":"/absolute/path/root.der","connect_ms":250}]}
+```
+
+- Parse address as strict canonical dotted-decimal IPv4, never a hostname, integer,
+  abbreviated address, URL or CIDR. Require exact address round-trip equality.
+- Reject unspecified, multicast, limited broadcast, link-local, 0/8 and reserved
+  240/4 destinations. Permit exact private and loopback addresses only because
+  operators explicitly grant them; never infer that a grant is Internet-safe.
+  Application-layer service authorization remains necessary. Directed-broadcast
+  classification depends on routing/netmasks and is not promised by this parser.
+- Port, alias, certificate name and captured DER trust retain existing checks.
+  Certificate DNS name selects SNI/Host and identity verification, not resolution.
+  An IP destination never weakens certificate verification.
+- Cap the combined local/remote lists at 16 grants and require globally unique
+  aliases. Reject duplicate destination/port/case-normalized-name identities.
+  Validate both lists structurally before opening any trust file; publish only a
+  completely validated snapshot. Existing trust-byte ceilings remain unchanged.
+- No inheritance from `connect_ports`, listener grants, proxies, environment,
+  redirects or another alias. Existing `tls_clients` stays loopback-only.
+  Source selects an alias and origin-form target; it cannot override these fields.
+- `connect_ms` is an integer in 1..250. Actual timeout is the minimum of this cap,
+  remaining aggregate deadline and existing network time allowance. One attempt;
+  no retry resets. Existing local grants keep their 50 ms behavior.
+
+Old binaries reject the unknown policy field; omitted lists deny remote access.
+Existing valid local policies and source programs retain their behavior. This is
+an additive opt-in authority expansion, not a change to language semantics.
+
+## Ownership, cancellation and limitations
+
+Generalize only the internal admitted connection path to an explicit socket
+address, retaining the public loopback API's fixed address and port checks. Keep
+raw sockets private and shared slot ownership continuous through TLS/exchange.
+Rename internal loopback-only types/docs where needed without breaking public
+stage APIs or misrepresenting scope. Remote connections remain Linux-only until
+platform runtime qualification passes.
+
+Check caller/stop/deadline before connect and immediately afterward. A blocking
+connect syscall is not interruptible by VM callbacks: selecting 250 ms permits
+that much requested syscall timeout, subject to OS scheduling, versus today's
+50 ms. Do not claim a strict wall-clock cancellation bound. Reject elapsed
+aggregate deadlines before starting TLS or publishing results. Authentication,
+HTTP parsing, response limits and failure cleanup keep their current contracts.
+
+No automatic redirect following, credentials, ambient roots, TLS fallback or
+verification bypass. Static addresses require operator updates when a service
+moves. Failure is explicit; there is no fallback to plaintext or DNS.
+
+## Milestones and acceptance criteria
+
+1. **Policy snapshots:** table-driven valid/invalid/duplicate/combined-bound tests;
+   old local policies unchanged; no file opens on structurally invalid lists;
+   denial before socket effects when an alias is absent or belongs to other grants.
+2. **Owned connection path:** preserve shared slot/deadline/work/byte limits;
+   one-attempt timeout narrowing; caller error and stop propagation; all failure
+   paths release resources. Existing loopback tests remain mandatory.
+3. **HTTPS source and native integration:** unchanged alias/target schema,
+   independent TLS peer with matching and mismatched identity, no plaintext
+   fallback, strict framing and decoder compatibility; native execution after
+   application/library removal with external policy/trust and cleared PATH.
+4. **Actual non-loopback evidence:** controlled reachable non-loopback test host or
+   isolated network namespace, explicit routing and certificate identity. Check
+   successful connection and denied neighboring address/port. Loopback fixtures
+   alone cannot qualify this milestone. Record unavailable infrastructure as an
+   open gate, never a passed/skipped remote qualification.
+5. **Qualification:** full frozen-source G14 run, Rust 1.74, packaging/offline
+   payload checks, docs/course updates and exact evidence hashes. Other OS,
+   production deployment and DNS remain explicitly open.
+
+Affected components: `src/compiler/v2/{tls_policy_v4,network_policy_v4,network_v4,
+network_host_v4,tls_transport_v4}.rs`; TLS policy/host/transport/source tests;
+independent peer fixtures; native packaging acceptance; G14 qualification,
+capability/checklist/course and network-policy documentation. The Sovra helper
+API should need no change. No new dependency is proposed.
+
+Approval requested: authorize this bounded exact-IPv4 grant strategy and its
+explicit maximum 250 ms connect-timeout tradeoff. Approval does not certify
+security or close the remaining G14 gates.

@@ -85,3 +85,12 @@ loopback endpoint/trust grants and VM controls. The full expanded Linux G14 run
 passed at `74acd22`; see [qualification](G14_QUALIFICATION.md). No remote network
 permissions have been added. DNS/remote grants, inbound TLS and production
 trust/revocation remain separate A09 decisions.
+
+## Next A09 decision: explicit-address HTTPS
+
+The [remote HTTPS proposal](design/G14_REMOTE_HTTPS_PLAN.md) specifies a separate
+opt-in IPv4 grant list, unchanged source API and trust verification, bounded
+connect-timeout tradeoff, no DNS/retries/proxies, and required actual non-loopback
+acceptance. It is proposed, not implemented or approved. Existing loopback TLS
+approval does not authorize this broader authority. Start policy implementation
+only after founder approval; do not count loopback peers as remote qualification.

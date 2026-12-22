@@ -1,10 +1,12 @@
 # G14 TLS client dependency and transport proposal
 
-Status: **strategy approved; dependency/offline-packaging gate in progress**.
+Status: **bounded loopback strategy implemented and Linux-qualified through `74acd22`**.
+Later library changes have focused evidence; see [qualification](../G14_QUALIFICATION.md).
+Remote access remains a separate [proposal](G14_REMOTE_HTTPS_PLAN.md).
 Founder continuation after the proposal authorizes this bounded strategy.
 Assessment date: 2026-12-13. This document introduces no dependency or network grant.
 
-## Current boundary and next scope
+## Historical assessment and initial scope (2026-12-13)
 
 The current network host connects only to 127.0.0.1 under exact port grants.
 `network_v4.rs` uses a connect timeout capped at 50 ms; this is not a suitable
