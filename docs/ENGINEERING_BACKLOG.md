@@ -91,6 +91,7 @@ trust/revocation remain separate A09 decisions.
 The [remote HTTPS proposal](design/G14_REMOTE_HTTPS_PLAN.md) specifies a separate
 opt-in IPv4 grant list, unchanged source API and trust verification, bounded
 connect-timeout tradeoff, no DNS/retries/proxies, and required actual non-loopback
-acceptance. It is proposed, not implemented or approved. Existing loopback TLS
-approval does not authorize this broader authority. Start policy implementation
-only after founder approval; do not count loopback peers as remote qualification.
+acceptance. The founder approved this bounded strategy. Policy snapshots and fail-closed
+remote-execution refusal are implemented; the owned remote connection path and
+actual non-loopback acceptance remain open. Do not count policy parsing or
+loopback peers as remote qualification.

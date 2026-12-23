@@ -107,3 +107,19 @@ shared synchronous/pending job ceiling to 0, 1 or 2 (default 2). Zero disables
 launches and returns authentication unavailable; it does not bypass verification.
 Larger, negative, fractional or mistyped values refuse policy loading. See
 [command verification](http-command-authentication-v4.md).
+
+## Staged remote TLS policy metadata
+
+The approved [explicit-address strategy](../design/G14_REMOTE_HTTPS_PLAN.md) adds
+optional `remote_tls_clients`: exact alias/address/port/server_name/trust_file/
+connect_ms fields. It shares the 16-grant and alias namespace with `tls_clients`.
+Addresses must be canonical dotted-decimal IPv4; 0/8, multicast, reserved 240/4,
+limited broadcast and link-local destinations refuse. Explicit private/loopback
+addresses are permitted metadata. Connect caps must be integers in 1–250 ms.
+Both lists are structurally validated before any trust file is read. Existing
+trust loading and snapshot rules apply; omitted lists grant nothing.
+
+**Remote execution is not implemented in this milestone.** Any remote-list alias
+returns `unsupported` before connecting, even if its address is loopback. Existing
+local `tls_clients` execution remains unchanged. Metadata acceptance is not a
+remote connectivity guarantee. Older binaries reject the new policy field.

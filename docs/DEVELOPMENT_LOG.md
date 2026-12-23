@@ -14505,3 +14505,38 @@ obtain approval for the concrete proposal, then implement policy snapshots first
 Validation: documentation link checker passed (388 files, 1,941 local links);
 `git diff --check` passed. External URLs/fragments were not checked. Runtime tests
 were not rerun for this documentation-only proposal. Nothing pushed or merged.
+
+## 2026-12-19 — Approved remote HTTPS policy snapshots
+
+Founder continuation after the explicit proposal approves its bounded strategy.
+Implemented only milestone 1: separate `remote_tls_clients` metadata, strict IPv4
+and 1–250 ms cap validation, combined 16-grant ceiling/global alias uniqueness and
+address-aware identity deduplication. Both lists validate before trust I/O; trust
+is captured using the existing guarded loader. New immutable getters expose the
+address and optional remote cap. Local grants keep 127.0.0.1 and existing behavior.
+A guard in the private TLS connect path returns `unsupported` for all remote-list
+grants, including loopback addresses, before any socket attempt. No remote network
+execution, dependencies or language changes were introduced.
+
+Acceptance tests cover boundaries and malformed metadata, duplicate identities,
+shared limits, missing-trust versus structural-error precedence, immutable trust
+and no socket/slot/plaintext-authority effects. Existing five TLS policy tests
+passed before adding four new cases. Then `cargo test --locked --test tls_policy_v4
+--test network_policy_v4 --test tls_host_v4` passed 9/3/6 tests with loopback
+permission. Milestones 2–5, actual non-loopback evidence, native remote execution,
+DNS and additional platforms remain open. Full G14/native rebuild not rerun.
+
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo +1.74.0 check --locked --all-targets`, formatting and documentation-link
+checks passed (388 files, 1,942 local links; external URLs/fragments not checked).
+An additional `cargo test --locked --lib data_host_policy` filter matched zero
+unit tests (610 filtered), so it provides no coverage; the complete library suite
+was run instead. Next implementation step: the owned remote connection path under
+the approved timeout/deadline contract. Nothing pushed or merged.
+
+`cargo test --locked --lib --quiet` completed with 609 passes and one failure:
+`process_poll_retains_partial_streams_and_publishes_one_complete_result` reported
+`Operation not permitted` under the default sandbox. An exact rerun of that test
+with network-enabled additional permissions passed (1 pass, 609 filtered). These
+are distinct results, not a fully green aggregate run. The integration tests above
+all passed with those permissions. No unrelated process implementation was changed.

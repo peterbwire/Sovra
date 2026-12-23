@@ -1,8 +1,10 @@
 # G14 explicit-address HTTPS proposal
 
-Status: **proposed; founder approval required before implementation**.
+Status: **strategy approved; policy snapshots implemented; remote execution disabled**.
+Founder continuation after the concrete proposal approved this strategy.
 This extends the completed experimental loopback client, not its existing grants.
-It adds no dependency, syntax, network permission or executable behavior today.
+The first milestone accepts and captures remote policy metadata only; connection
+attempts return `unsupported` before socket effects. No dependency or syntax was added.
 
 ## Assessment and selected scope
 
@@ -99,12 +101,26 @@ moves. Failure is explicit; there is no fallback to plaintext or DNS.
    payload checks, docs/course updates and exact evidence hashes. Other OS,
    production deployment and DNS remain explicitly open.
 
-Affected components: `src/compiler/v2/{tls_policy_v4,network_policy_v4,network_v4,
+Affected components: `src/compiler/v2/{tls_policy_v4,data_host_policy,network_v4,
 network_host_v4,tls_transport_v4}.rs`; TLS policy/host/transport/source tests;
 independent peer fixtures; native packaging acceptance; G14 qualification,
 capability/checklist/course and network-policy documentation. The Sovra helper
 API should need no change. No new dependency is proposed.
 
-Approval requested: authorize this bounded exact-IPv4 grant strategy and its
-explicit maximum 250 ms connect-timeout tradeoff. Approval does not certify
-security or close the remaining G14 gates.
+The approved strategy includes the explicit maximum 250 ms connect-timeout
+tradeoff. That timeout is captured but not used until the connection milestone.
+Approval does not certify security or close the remaining G14 gates.
+
+## Policy milestone evidence
+
+The shared loader validates local and remote lists before reading any trust file,
+then captures immutable address/timeout/trust snapshots. The combined ceiling is
+16; aliases are global and identity duplicates include the actual IPv4 address.
+Existing local grants remain fixed to 127.0.0.1 with no remote timeout metadata.
+The private connect path explicitly rejects every remote-list grant, including
+loopback-address entries, until connection support is implemented and tested.
+
+`tests/tls_policy_v4.rs` covers canonical/refused addresses, timeout boundaries,
+combined counts/duplicates, structural error precedence over missing trust files,
+trust snapshots and actual no-socket-effects refusal. This is policy acceptance,
+not remote connection or non-loopback qualification. Milestones 2–5 remain open.

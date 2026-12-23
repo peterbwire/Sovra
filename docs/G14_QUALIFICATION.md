@@ -476,3 +476,11 @@ earlier global body check. The independent server client adds an exact 1,024-byt
 UTF-8 JSON body and an oversized body with duplicate Content-Type headers. Its
 fixture accepts 46 connections for the expanded sequence. These changes require
 fresh qualification; they do not alter the historical full-run evidence above.
+
+## Remote TLS policy snapshots — subsequent focused coverage
+
+The approved explicit-address strategy now has shared local/remote policy
+validation and immutable snapshots. `tls_policy_v4` contains nine tests; staged
+remote execution refuses before socket effects. These changes require fresh
+full qualification and do not establish non-loopback connectivity. Existing
+loopback TLS host acceptance is retained separately.

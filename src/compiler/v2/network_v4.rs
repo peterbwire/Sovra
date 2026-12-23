@@ -153,6 +153,12 @@ impl LoopbackNetwork {
         deadline: Instant,
         checkpoint: impl FnMut() -> Result<(), E>,
     ) -> Result<Result<LoopbackStream, HostError>, E> {
+        if grant.remote_connect_ms().is_some() {
+            return Ok(Err(error(
+                "unsupported",
+                "remote TLS connection is not implemented",
+            )));
+        }
         self.connect_admitted(
             grant.port(),
             deadline

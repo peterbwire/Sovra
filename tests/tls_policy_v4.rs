@@ -205,3 +205,164 @@ fn maximum_endpoint_count_and_alias_length_are_admitted() {
     }
     assert_eq!(loaded.usage(), (0, 0));
 }
+
+fn remote_entry(f: &Fixture, address: &str, cap: u16) -> String {
+    let entry = f.entry();
+    format!(
+        r#"{},"address":"{address}","connect_ms":{cap}}}"#,
+        &entry[..entry.len() - 1]
+    )
+}
+fn remote_policy(entry: &str) -> String {
+    format!(r#"{{"version":4,"remote_tls_clients":[{entry}]}}"#)
+}
+#[test]
+fn remote_snapshots_capture_exact_address_timeout_and_trust() {
+    let f = Fixture::new();
+    for address in ["192.0.2.10", "10.0.0.1", "127.0.0.1", "223.255.255.254"] {
+        for cap in [1, 250] {
+            let loaded = host(&remote_policy(&remote_entry(&f, address, cap)));
+            let grant = loaded.tls_client("api").unwrap();
+            assert_eq!(grant.address().to_string(), address);
+            assert_eq!(grant.remote_connect_ms(), Some(cap));
+            assert_eq!(
+                grant.trust_anchor(),
+                include_bytes!("fixtures/tls-client/root.der")
+            );
+        }
+    }
+    let loaded = host(&remote_policy(&remote_entry(&f, "192.0.2.10", 250)));
+    std::fs::remove_file(f.0.join("root.der")).unwrap();
+    assert_eq!(
+        loaded.tls_client("api").unwrap().trust_anchor(),
+        include_bytes!("fixtures/tls-client/root.der")
+    );
+}
+#[test]
+fn remote_schema_rejects_ambiguous_addresses_and_timeout_bounds() {
+    let f = Fixture::new();
+    for address in [
+        "",
+        "example.com",
+        "192.0.2.01",
+        "127.1",
+        "2130706433",
+        "0x7f000001",
+        "::1",
+        "192.0.2.1:443",
+        "192.0.2.0/24",
+        " 192.0.2.1",
+        "192.0.2.1 ",
+        "0.0.0.0",
+        "0.1.2.3",
+        "224.0.0.1",
+        "239.1.1.1",
+        "240.0.0.1",
+        "255.255.255.255",
+        "169.254.1.1",
+    ] {
+        assert!(
+            DataHostPolicy::from_policy(remote_policy(&remote_entry(&f, address, 250)).as_bytes())
+                .is_err(),
+            "{address}"
+        );
+    }
+    let entry = remote_entry(&f, "192.0.2.1", 250);
+    for changed in [
+        entry.replace(":250", ":0"),
+        entry.replace(":250", ":251"),
+        entry.replace(":250", ":-1"),
+        entry.replace(":250", ":true"),
+        entry.replace(":250", ":\"250\""),
+        entry.replace("connect_ms", "unknown"),
+        entry.replace("\"address\":\"192.0.2.1\",", ""),
+    ] {
+        assert!(DataHostPolicy::from_policy(remote_policy(&changed).as_bytes()).is_err());
+    }
+    assert!(DataHostPolicy::from_policy(br#"{"version":4,"remote_tls_clients":null}"#).is_err());
+    // A local grant cannot acquire remote fields.
+    assert!(DataHostPolicy::from_policy(policy(&entry).as_bytes()).is_err());
+}
+#[test]
+fn local_and_remote_grants_share_identity_and_count_limits_before_trust_io() {
+    let f = Fixture::new();
+    let local = f.entry();
+    for remote in [
+        remote_entry(&f, "192.0.2.1", 1),
+        remote_entry(&f, "127.0.0.1", 1)
+            .replace("api", "other")
+            .replace("fixture.test", "FIXTURE.TEST"),
+    ] {
+        let text =
+            format!(r#"{{"version":4,"tls_clients":[{local}],"remote_tls_clients":[{remote}]}}"#);
+        assert!(DataHostPolicy::from_policy(text.as_bytes()).is_err());
+    }
+    let entries: Vec<_> = (0..16)
+        .map(|n| {
+            remote_entry(&f, "192.0.2.1", 250)
+                .replace("api", &format!("remote{n}"))
+                .replace("4321", &(4400 + n).to_string())
+        })
+        .collect();
+    let text = format!(
+        r#"{{"version":4,"tls_clients":[{local}],"remote_tls_clients":[{}]}}"#,
+        entries[..15].join(",")
+    );
+    let loaded = host(&text);
+    assert_eq!(loaded.tls_client("api").unwrap().remote_connect_ms(), None);
+    assert_eq!(
+        loaded.tls_client("api").unwrap().address().to_string(),
+        "127.0.0.1"
+    );
+    assert!(loaded.tls_client("remote14").is_some());
+    let text = format!(
+        r#"{{"version":4,"tls_clients":[{local}],"remote_tls_clients":[{}]}}"#,
+        entries.join(",")
+    );
+    assert!(DataHostPolicy::from_policy(text.as_bytes()).is_err());
+    std::fs::remove_file(f.0.join("root.der")).unwrap();
+    let invalid = remote_entry(&f, "192.0.2.1", 0).replace("api", "other");
+    let text =
+        format!(r#"{{"version":4,"tls_clients":[{local}],"remote_tls_clients":[{invalid}]}}"#);
+    assert_eq!(
+        DataHostPolicy::from_policy(text.as_bytes())
+            .unwrap_err()
+            .message,
+        "remote TLS connect_ms must be in 1..250"
+    );
+}
+#[test]
+fn staged_remote_grants_cannot_connect_even_to_loopback() {
+    let f = Fixture::new();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let entry = remote_entry(&f, "127.0.0.1", 250).replace("4321", &port.to_string());
+    let mut loaded = host(&remote_policy(&entry));
+    assert_eq!(
+        loaded.https_get("api", "/").unwrap_err().code,
+        "unsupported"
+    );
+    assert_eq!(
+        loaded.https_get("absent", "/").unwrap_err().code,
+        "authority"
+    );
+    let request = parse_json(
+        format!(r#"{{"version":4,"op":"net.connect","port":{port}}}"#).as_bytes(),
+        JsonLimits::DEFAULT,
+    )
+    .unwrap();
+    assert_eq!(
+        loaded
+            .call(&request, || Ok::<(), ()>(()))
+            .unwrap()
+            .unwrap_err()
+            .code,
+        "authority"
+    );
+    assert_eq!(loaded.usage(), (0, 0));
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
