@@ -1,10 +1,11 @@
 # G14 explicit-address HTTPS proposal
 
-Status: **strategy approved; policy snapshots implemented; remote execution disabled**.
+Status: **strategy approved; policy snapshots and owned connection path implemented; qualification partial**.
 Founder continuation after the concrete proposal approved this strategy.
 This extends the completed experimental loopback client, not its existing grants.
-The first milestone accepts and captures remote policy metadata only; connection
-attempts return `unsupported` before socket effects. No dependency or syntax was added.
+The first two milestones capture remote metadata and connect through exact-address
+TLS grants. Source/native and actual non-loopback acceptance remain separate gates.
+No dependency or syntax was added.
 
 ## Assessment and selected scope
 
@@ -108,7 +109,7 @@ capability/checklist/course and network-policy documentation. The Sovra helper
 API should need no change. No new dependency is proposed.
 
 The approved strategy includes the explicit maximum 250 ms connect-timeout
-tradeoff. That timeout is captured but not used until the connection milestone.
+tradeoff. That timeout now narrows the one-attempt connection deadline.
 Approval does not certify security or close the remaining G14 gates.
 
 ## Policy milestone evidence
@@ -124,3 +125,19 @@ loopback-address entries, until connection support is implemented and tested.
 combined counts/duplicates, structural error precedence over missing trust files,
 trust snapshots and actual no-socket-effects refusal. This is policy acceptance,
 not remote connection or non-loopback qualification. Milestones 2–5 remain open.
+
+## Owned connection milestone
+
+The private admitted connect path now selects the captured IPv4 address and port.
+Remote grants use the minimum of connect_ms, network time allowance and the
+remaining aggregate deadline; local grants retain a 50 ms cap. Checkpoint time
+consumes that attempt deadline. No DNS, retries, fallback or extra grants occur.
+A private TLS adapter verifies the socket peer against the exact captured address
+and port, retaining certificate-name/trust checks and shared reservation custody.
+Public loopback adapters retain their 127.0.0.1 restriction and API names.
+
+Independent-peer tests use 127.0.0.2 with a separate 127.0.0.1 listener on the same
+port to detect incorrect destination selection. They cover success, wrong identity,
+truncation and cleanup, plus preflight budgets/stop/caller errors. This is still
+loopback evidence: actual non-loopback, source/native and full qualification gates
+remain open. Earlier policy-only refusal above describes the previous milestone.

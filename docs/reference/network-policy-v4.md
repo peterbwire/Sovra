@@ -108,7 +108,7 @@ launches and returns authentication unavailable; it does not bypass verification
 Larger, negative, fractional or mistyped values refuse policy loading. See
 [command verification](http-command-authentication-v4.md).
 
-## Staged remote TLS policy metadata
+## Experimental explicit-address TLS grants
 
 The approved [explicit-address strategy](../design/G14_REMOTE_HTTPS_PLAN.md) adds
 optional `remote_tls_clients`: exact alias/address/port/server_name/trust_file/
@@ -119,7 +119,12 @@ addresses are permitted metadata. Connect caps must be integers in 1–250 ms.
 Both lists are structurally validated before any trust file is read. Existing
 trust loading and snapshot rules apply; omitted lists grant nothing.
 
-**Remote execution is not implemented in this milestone.** Any remote-list alias
-returns `unsupported` before connecting, even if its address is loopback. Existing
-local `tls_clients` execution remains unchanged. Metadata acceptance is not a
-remote connectivity guarantee. Older binaries reject the new policy field.
+The trusted host now connects to the captured address and port through TLS.
+Certificate name and trust verification remain mandatory. One connect attempt
+uses the minimum of connect_ms, remaining aggregate deadline and network time
+allowance. Cancellation cannot interrupt that blocking syscall; OS scheduling
+prevents a hard wall-clock bound. Existing local grants keep their 50 ms cap.
+No DNS, retries, proxy use or plaintext fallback is added. Public loopback socket
+APIs remain loopback-only. Independent 127.0.0.2 peer tests verify destination
+selection; actual non-loopback and source/native qualification remain open.
+Older binaries reject the new policy field.

@@ -248,6 +248,7 @@ pub fn authenticate_loopback_tls(
     authenticate_owned_tls(
         TlsSocket {
             socket,
+            expected_peer: None,
             slot: None,
             io_limit: 16384,
             application_limit: 65536,
@@ -301,12 +302,51 @@ pub fn authenticate_reserved_loopback_tls_with_checkpoint<E>(
     limits: TlsHandshakeLimits,
     checkpoint: impl FnMut() -> Result<(), E>,
 ) -> Result<Result<AuthenticatedTlsStream, TlsHandshakeError>, E> {
+    authenticate_reserved_tls_with_peer(
+        stream, name, anchors, deadline, cancel, limits, None, checkpoint,
+    )
+}
+
+// Only a policy-validated endpoint from the admitted connect path reaches this adapter.
+pub(super) fn authenticate_granted_tls_with_checkpoint<E>(
+    stream: LoopbackStream,
+    grant: &super::TlsClientGrant,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    limits: TlsHandshakeLimits,
+    checkpoint: impl FnMut() -> Result<(), E>,
+) -> Result<Result<AuthenticatedTlsStream, TlsHandshakeError>, E> {
+    let peer = std::net::SocketAddr::from((grant.address(), grant.port()));
+    authenticate_reserved_tls_with_peer(
+        stream,
+        grant.server_name(),
+        &[grant.trust_anchor()],
+        deadline,
+        cancel,
+        limits,
+        Some(peer),
+        checkpoint,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn authenticate_reserved_tls_with_peer<E>(
+    stream: LoopbackStream,
+    name: &str,
+    anchors: &[&[u8]],
+    deadline: Instant,
+    cancel: &AtomicBool,
+    limits: TlsHandshakeLimits,
+    expected_peer: Option<std::net::SocketAddr>,
+    checkpoint: impl FnMut() -> Result<(), E>,
+) -> Result<Result<AuthenticatedTlsStream, TlsHandshakeError>, E> {
     let (socket, slot, network) = stream.into_tls_parts();
     let deadline = deadline.min(Instant::now() + Duration::from_millis(network.milliseconds));
     run_with_checkpoint(checkpoint, |hook| {
         authenticate_owned_tls(
             TlsSocket {
                 socket,
+                expected_peer,
                 slot: Some(slot),
                 io_limit: network.bytes.min(16384),
                 application_limit: network.bytes.min(65536),
@@ -325,6 +365,8 @@ pub fn authenticate_reserved_loopback_tls_with_checkpoint<E>(
 // admission/configuration errors, just as it does in AuthenticatedTlsStream.
 struct TlsSocket {
     socket: TcpStream,
+    // None preserves the public adapters' loopback-only contract.
+    expected_peer: Option<std::net::SocketAddr>,
     slot: Option<Slot>,
     io_limit: usize,
     application_limit: usize,
@@ -346,12 +388,16 @@ fn authenticate_owned_tls(
     if limits.wire_bytes > maximum.wire_bytes
         || limits.steps > maximum.steps
         || deadline.saturating_duration_since(Instant::now()) > Duration::from_secs(30)
-        || transport
-            .socket
-            .peer_addr()
-            .map_err(|_| TlsHandshakeError::Io)?
-            .ip()
-            != std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
+        || {
+            let peer = transport
+                .socket
+                .peer_addr()
+                .map_err(|_| TlsHandshakeError::Io)?;
+            match transport.expected_peer {
+                Some(expected) => peer != expected,
+                None => peer.ip() != std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST),
+            }
+        }
     {
         return Err(TlsHandshakeError::Policy);
     }

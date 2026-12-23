@@ -28,6 +28,12 @@ impl Trust {
             self.0.display()
         ))
     }
+    fn remote_host(&self, port: u16, name: &str, address: &str, limits: &str) -> NetworkHostV4 {
+        load(&format!(
+            r#"{{"version":4,"limits":{limits},"remote_tls_clients":[{{"alias":"api","address":"{address}","port":{port},"server_name":"{name}","trust_file":"{}","connect_ms":250}}]}}"#,
+            self.0.display()
+        ))
+    }
 }
 impl Drop for Trust {
     fn drop(&mut self) {
@@ -297,4 +303,91 @@ fn https_invalid_targets_and_http_limits_refuse_before_connection() {
         listener.accept().unwrap_err().kind(),
         std::io::ErrorKind::WouldBlock
     );
+}
+
+#[test]
+fn explicit_address_tls_keeps_identity_and_releases_custody() {
+    for (mode, name) in [
+        ("app-clean", "fixture.test"),
+        ("reject", "wrong.test"),
+        ("app-truncate", "fixture.test"),
+    ] {
+        let trust = Trust::new();
+        let mut child = Command::new("python3")
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/tls-client/peer.py"
+            ))
+            .args([mode, "127.0.0.2"])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut output = BufReader::new(child.stdout.take().unwrap());
+        let mut port = String::new();
+        output.read_line(&mut port).unwrap();
+        let port = port.trim().parse().unwrap();
+        // A distinct listener detects accidental connection to the legacy address.
+        let wrong = TcpListener::bind(("127.0.0.1", port)).unwrap();
+        wrong.set_nonblocking(true).unwrap();
+        let host = trust.remote_host(port, name, "127.0.0.2", r#"{"streams":1}"#);
+        let result = host.tls_exchange("api", b"ping", 4, TlsHandshakeLimits::default());
+        match mode {
+            "app-clean" => assert_eq!(result.unwrap(), b"pong"),
+            "reject" => assert_eq!(result.unwrap_err().code, "tls"),
+            _ => assert_eq!(result.unwrap_err().code, "io"),
+        }
+        assert_eq!(host.usage(), (0, 0));
+        assert_eq!(
+            wrong.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+        assert!(child.wait().unwrap().success(), "{mode}");
+    }
+}
+#[test]
+fn remote_connect_preflight_preserves_budgets_stop_and_caller_errors() {
+    let trust = Trust::new();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    for (limits, expected) in [
+        (r#"{"streams":0}"#, "limit"),
+        (r#"{"milliseconds":0}"#, "timeout"),
+    ] {
+        let host = trust.remote_host(port, "fixture.test", "127.0.0.1", limits);
+        assert_eq!(host.https_get("api", "/").unwrap_err().code, expected);
+        assert_eq!(host.usage(), (0, 0));
+    }
+    let host = trust.remote_host(port, "fixture.test", "127.0.0.1", "{}");
+    let error = host
+        .https_get_with_checkpoint("api", "/", || Err::<(), _>("caller stopped"))
+        .unwrap_err();
+    assert_eq!(error, "caller stopped");
+    host.stop_handle().request_stop();
+    assert_eq!(host.https_get("api", "/").unwrap_err().code, "cancelled");
+    assert_eq!(host.usage(), (0, 0));
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
+#[test]
+fn public_loopback_authentication_does_not_inherit_remote_authority() {
+    let listener = TcpListener::bind("127.0.0.2:0").unwrap();
+    let socket = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let (peer, _) = listener.accept().unwrap();
+    let result = sovra::compiler::v2::authenticate_loopback_tls(
+        socket,
+        "fixture.test",
+        &[include_bytes!("fixtures/tls-client/root.der")],
+        std::time::Instant::now() + std::time::Duration::from_secs(1),
+        &std::sync::atomic::AtomicBool::new(false),
+        TlsHandshakeLimits::default(),
+    );
+    assert!(matches!(
+        result,
+        Err(sovra::compiler::v2::TlsHandshakeError::Policy)
+    ));
+    drop(peer);
 }

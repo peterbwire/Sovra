@@ -192,10 +192,9 @@ impl NetworkHostV4 {
                 Ok(())
             }
         })??;
-        let owner = super::authenticate_reserved_loopback_tls_with_checkpoint(
+        let owner = super::tls_transport_v4::authenticate_granted_tls_with_checkpoint(
             stream,
-            grant.server_name(),
-            &[grant.trust_anchor()],
+            grant,
             deadline,
             &self.stop.0,
             limits,

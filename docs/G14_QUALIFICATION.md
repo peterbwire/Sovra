@@ -484,3 +484,12 @@ validation and immutable snapshots. `tls_policy_v4` contains nine tests; staged
 remote execution refuses before socket effects. These changes require fresh
 full qualification and do not establish non-loopback connectivity. Existing
 loopback TLS host acceptance is retained separately.
+
+## Exact-address TLS connection path — subsequent focused coverage
+
+The admitted TLS path now connects to captured address/port metadata with the
+approved timeout cap, exact peer verification and existing shared ownership.
+`tls_host_v4` adds three tests and `network_v4` adds a checkpoint-deadline test.
+The independent address-selection peer uses 127.0.0.2: this is not non-loopback
+qualification. Public loopback adapters retain their previous boundary. Full
+frozen-source and explicit-address source/native acceptance remain outstanding.

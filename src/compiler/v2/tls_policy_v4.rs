@@ -30,7 +30,7 @@ impl TlsClientGrant {
     pub fn address(&self) -> Ipv4Addr {
         self.address
     }
-    /// Remote-list connect cap. Some marks a staged remote grant, not execution support.
+    /// Remote-list connect cap in milliseconds; None retains the local 50 ms cap.
     pub fn remote_connect_ms(&self) -> Option<u16> {
         self.remote_connect_ms
     }

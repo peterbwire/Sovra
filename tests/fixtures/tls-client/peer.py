@@ -10,7 +10,7 @@ ctx.set_servername_callback(lambda socket, name, context: server_names.append(na
 ctx.minimum_version = ctx.maximum_version = (ssl.TLSVersion.TLSv1_2 if mode == 'tls12' else ssl.TLSVersion.TLSv1_3)
 ctx.set_alpn_protocols(['h2'] if mode == 'alpn' else ['http/1.1'])
 with socket.socket() as listener:
-    listener.bind(('127.0.0.1', 0)); listener.listen(1); listener.settimeout(5)
+    listener.bind((sys.argv[2] if len(sys.argv) > 2 else '127.0.0.1', 0)); listener.listen(1); listener.settimeout(5)
     print(listener.getsockname()[1], flush=True)
     with listener.accept()[0] as raw:
         raw.settimeout(5)

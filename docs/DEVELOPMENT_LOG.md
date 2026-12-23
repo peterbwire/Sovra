@@ -14540,3 +14540,41 @@ the approved timeout/deadline contract. Nothing pushed or merged.
 with network-enabled additional permissions passed (1 pass, 609 filtered). These
 are distinct results, not a fully green aggregate run. The integration tests above
 all passed with those permissions. No unrelated process implementation was changed.
+
+## 2026-12-19 — Owned exact-address TLS connections
+
+Implemented milestone 2 of the approved remote HTTPS strategy. The private
+admitted connection selects the captured IPv4 address/port with one attempt and
+the minimum of grant cap (1–250 ms), network time allowance and remaining aggregate
+deadline. Existing local calls keep 127.0.0.1 and the 50 ms cap. Time spent in the
+pre-connect checkpoint consumes the attempt budget. Existing slot custody and
+before/after callback error propagation remain; blocking connect cannot provide
+a hard cancellation wall-clock guarantee.
+
+The first independent 127.0.0.2 peer test correctly failed at the old transport's
+127.0.0.1-only check. Added a private granted-peer adapter that compares both
+address and port before TLS authentication. Public loopback adapters retain the
+old restriction, names and signatures. No verification bypass, DNS, retries,
+plaintext fallback, new dependency or language change was introduced. The owned
+stream's historical public name remains for compatibility, with clarified docs.
+
+`cargo test --locked --test tls_host_v4 --test tls_policy_v4 --test network_v4
+--test tls_transport_v4` passed 8/9/11/13 tests after the adapter correction
+(41 total). Tests cover independent matching/wrong-name/truncated TLS exchanges,
+a distinct same-port 127.0.0.1 listener untouched by the 127.0.0.2 grant, resource
+cleanup, zero stream/time limits, stop/caller error preservation and checkpoint
+budget exhaustion before socket effects. The initial failed run did not complete
+all targets and is superseded by this completed run. One additional public-adapter
+compatibility case was added afterward and is checked separately.
+
+This is loopback-host evidence for exact-address plumbing, not actual non-loopback
+qualification. Source/native execution with remote policies, controlled remote
+infrastructure, full frozen G14, and additional OS acceptance remain open. Next:
+exercise the unchanged source/library API with explicit-address policies in CLI
+and source-free native consumers. Nothing pushed or merged.
+
+The additional public-loopback compatibility test passed (1 test, 8 filtered),
+for 42 passing focused tests across the completed runs. All-target/all-feature
+strict Clippy, Rust 1.74 all-target checking, formatting and documentation links
+passed (388 files, 1,943 local links). External URLs/fragments were not checked;
+`git diff --check` passed. Socket tests ran with network-enabled permissions.

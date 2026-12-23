@@ -401,3 +401,27 @@ fn outbound_preflight_refuses_without_opening_a_socket() {
         "authority"
     );
 }
+
+#[test]
+fn connect_checkpoint_time_consumes_the_original_attempt_budget() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let mut net = network(NetworkLimits {
+        milliseconds: 1,
+        ..NetworkLimits::DEFAULT
+    });
+    net.grant_connect_port(port).unwrap();
+    let result = net
+        .connect(port, || {
+            std::thread::sleep(Duration::from_millis(10));
+            Ok::<(), ()>(())
+        })
+        .unwrap();
+    assert_eq!(result.unwrap_err().code, "timeout");
+    assert_eq!(net.usage(), (0, 0));
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}

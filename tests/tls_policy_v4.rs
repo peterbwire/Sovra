@@ -332,17 +332,13 @@ fn local_and_remote_grants_share_identity_and_count_limits_before_trust_io() {
     );
 }
 #[test]
-fn staged_remote_grants_cannot_connect_even_to_loopback() {
+fn remote_grants_do_not_authorize_missing_aliases_or_plaintext() {
     let f = Fixture::new();
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     listener.set_nonblocking(true).unwrap();
     let port = listener.local_addr().unwrap().port();
     let entry = remote_entry(&f, "127.0.0.1", 250).replace("4321", &port.to_string());
     let mut loaded = host(&remote_policy(&entry));
-    assert_eq!(
-        loaded.https_get("api", "/").unwrap_err().code,
-        "unsupported"
-    );
     assert_eq!(
         loaded.https_get("absent", "/").unwrap_err().code,
         "authority"

@@ -1,7 +1,7 @@
 # Experimental loopback HTTPS GET (v4)
 
 The explicit generic/data execution profile supports one synchronous HTTPS GET
-through `std::host_call`. This Linux profile connects only to 127.0.0.1, uses TLS
+through `std::host_call`. The qualified loopback Linux profile connects to 127.0.0.1, uses TLS
 1.3 and HTTP/1.1, and requires an external named endpoint and captured DER trust.
 It is not general Internet HTTPS, a production identity service or a mobile API.
 
@@ -86,3 +86,13 @@ Wrapper acceptance additionally covers independent CLI/native consumers with
 the copied package removed before native launch, and argument encoding/error
 propagation. Fresh full qualification, additional OS execution, remote/DNS support, trust lifecycle,
 streaming/pooling and production deployment remain separate gates.
+
+## Explicit-address implementation progress
+
+The [approved remote strategy](../design/G14_REMOTE_HTTPS_PLAN.md) now captures
+separate `remote_tls_clients` grants and has an exact-address trusted connection
+path. It uses the same certificate/trust and alias/target boundary, with no DNS or
+redirect following. Policy and trusted-host tests pass against controlled loopback
+addresses. Explicit-address CLI/native consumers and actual non-loopback runtime
+qualification remain pending; the qualified loopback evidence above does not
+establish general remote support.
