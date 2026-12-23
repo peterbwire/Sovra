@@ -126,5 +126,6 @@ allowance. Cancellation cannot interrupt that blocking syscall; OS scheduling
 prevents a hard wall-clock bound. Existing local grants keep their 50 ms cap.
 No DNS, retries, proxy use or plaintext fallback is added. Public loopback socket
 APIs remain loopback-only. Independent 127.0.0.2 peer tests verify destination
-selection; actual non-loopback and source/native qualification remain open.
+selection, including source/CLI and source-free native consumers. Actual
+non-loopback and full expanded qualification remain open.
 Older binaries reject the new policy field.

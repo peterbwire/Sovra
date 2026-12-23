@@ -92,5 +92,6 @@ The [remote HTTPS proposal](design/G14_REMOTE_HTTPS_PLAN.md) specifies a separat
 opt-in IPv4 grant list, unchanged source API and trust verification, bounded
 connect-timeout tradeoff, no DNS/retries/proxies, and required actual non-loopback
 acceptance. The founder approved this bounded strategy. Policy snapshots and the owned exact-address connection path are implemented;
-source/native and actual non-loopback acceptance remain open. Do not count policy parsing or
+source/native acceptance has loopback-address evidence. Actual non-loopback
+acceptance and full expanded qualification remain open. Do not count policy parsing or
 loopback peers as remote qualification.

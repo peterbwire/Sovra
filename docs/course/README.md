@@ -205,3 +205,19 @@ TLS grant and verify refusal before connection. Restore the grant and test a wro
 certificate name, then a malformed HTTP response. Treat verification and framing
 errors as failures; do not add a skip-verification fallback. This is the bounded
 Linux loopback profile, not public Internet or cross-platform HTTPS qualification.
+
+### Experimental explicit-address HTTPS exercise
+
+The [explicit-address policy](../design/G14_REMOTE_HTTPS_PLAN.md) separates the
+operator's destination IP from the certificate DNS name. Keep calling
+`http::client::get_https("api", "/status?x=1")`; the application cannot supply a
+new destination. In a controlled local exercise, bind the TLS service to 127.0.0.2
+and grant that address with `remote_tls_clients`, a matching server_name and an
+absolute DER trust path. Use connect_ms between 1 and 250. Verify success, then
+remove the grant and verify refusal. A wrong certificate name must fail rather
+than disabling verification. No DNS, proxy or redirect authority is implied.
+
+Automated source/CLI/native tests cover this loopback-address exercise, including
+execution after project removal. Actual non-loopback acceptance, additional OS
+support and full expanded qualification remain separate. See the current
+[qualification record](../G14_QUALIFICATION.md) before making support claims.

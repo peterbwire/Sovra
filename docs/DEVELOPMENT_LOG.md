@@ -14578,3 +14578,32 @@ for 42 passing focused tests across the completed runs. All-target/all-feature
 strict Clippy, Rust 1.74 all-target checking, formatting and documentation links
 passed (388 files, 1,943 local links). External URLs/fragments were not checked;
 `git diff --check` passed. Socket tests ran with network-enabled permissions.
+
+## 2026-12-19 — Explicit-address source and native acceptance
+
+Acceptance criteria: run the unchanged Sovra HTTPS library API under explicit
+address grants; preserve successful descriptors and certificate/truncation errors;
+reuse one standalone native binary under local and explicit-address policies after
+project/library removal, with external trust and PATH cleared; refuse without
+policy. No compiler, runtime, library implementation or dependency change.
+
+Extended the existing HTTPS native harness to run both policy types and added
+source-level success, wrong certificate name, truncated TLS response and absent
+authority cases. The independent explicit-address peer binds 127.0.0.2. The target
+now has ten tests and retains VM cancellation/materialization and decoder coverage.
+Updated the course, references, plan and checklist to distinguish loopback-address
+source/native acceptance from actual non-loopback and full qualification gates.
+
+The environment restarted before the prior test result could be collected. No
+success is inferred from that interrupted session. Reran the complete target with
+output retained at `/tmp/sovra-explicit-https-source.log`. Formatting, strict
+Clippy for `https_source_v4`, documentation links (388 files, 1,945 local links)
+and diff checks passed. External URLs and heading fragments were not checked.
+
+`cargo test --locked --test https_source_v4 -- --test-threads=1` passed all ten
+tests in 117.24 seconds, with no failures, ignored or filtered cases, under
+network-enabled permissions. This includes both policy types in CLI and in the
+same source-free native binary, plus source-level TLS/authority failures. Full
+G14, actual non-loopback and additional-platform qualification were not rerun.
+Next: controlled non-loopback acceptance without treating 127.0.0.2 as remote
+infrastructure. Nothing pushed or merged.

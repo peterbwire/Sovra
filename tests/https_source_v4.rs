@@ -85,12 +85,15 @@ impl Drop for Fixture {
     }
 }
 fn peer(mode: &str) -> (Child, BufReader<std::process::ChildStdout>, u16) {
+    peer_at(mode, "127.0.0.1")
+}
+fn peer_at(mode: &str, address: &str) -> (Child, BufReader<std::process::ChildStdout>, u16) {
     let mut child = Command::new("python3")
         .arg(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/tests/fixtures/tls-client/peer.py"
         ))
-        .arg(mode)
+        .args([mode, address])
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
@@ -248,29 +251,40 @@ fn main(){let result=fetch();match result{
         String::from_utf8_lossy(&locked.stderr)
     );
     let policy_file = distribution.0.join("policy.json");
-    let write_policy = |port: u16| {
-        std::fs::write(&policy_file, format!(r#"{{"version":4,"tls_clients":[{{"alias":"api","port":{port},"server_name":"fixture.test","trust_file":"{}"}}]}}"#, distribution.0.join("root.der").display())).unwrap();
+    let write_policy = |port: u16, remote: bool| {
+        let (field, extra) = if remote {
+            (
+                "remote_tls_clients",
+                r#", "address":"127.0.0.2", "connect_ms":250"#,
+            )
+        } else {
+            ("tls_clients", "")
+        };
+        std::fs::write(&policy_file, format!(r#"{{"version":4,"{field}":[{{"alias":"api","port":{port},"server_name":"fixture.test","trust_file":"{}"{extra}}}]}}"#, distribution.0.join("root.der").display())).unwrap();
     };
-    let (mut source_peer, _output, port) = peer("http-fixed");
-    write_policy(port);
-    let ran = Command::new(cli)
-        .args([
-            "run",
-            "--experimental-generics",
-            "--experimental-data",
-            "--locked",
-            "--host-policy",
-        ])
-        .arg(&policy_file)
-        .arg(&f.0)
-        .output()
-        .unwrap();
-    assert!(
-        ran.status.success(),
-        "{}",
-        String::from_utf8_lossy(&ran.stderr)
-    );
-    assert!(source_peer.wait().unwrap().success());
+    for remote in [false, true] {
+        let (mut source_peer, _output, port) =
+            peer_at("http-fixed", if remote { "127.0.0.2" } else { "127.0.0.1" });
+        write_policy(port, remote);
+        let ran = Command::new(cli)
+            .args([
+                "run",
+                "--experimental-generics",
+                "--experimental-data",
+                "--locked",
+                "--host-policy",
+            ])
+            .arg(&policy_file)
+            .arg(&f.0)
+            .output()
+            .unwrap();
+        assert!(
+            ran.status.success(),
+            "{}",
+            String::from_utf8_lossy(&ran.stderr)
+        );
+        assert!(source_peer.wait().unwrap().success());
+    }
     let exe = distribution.0.join("https-client");
     let built = Command::new(cli)
         .args([
@@ -300,22 +314,25 @@ fn main(){let result=fetch();match result{
         .output()
         .unwrap();
     assert!(!denied.status.success());
-    let (mut native_peer, _output, port) = peer("http-fixed");
-    write_policy(port);
-    let ran = Command::new(&exe)
-        .arg("--host-policy")
-        .arg(&policy_file)
-        .env_clear()
-        .env("PATH", "/nonexistent")
-        .current_dir(&distribution.0)
-        .output()
-        .unwrap();
-    assert!(
-        ran.status.success(),
-        "{}",
-        String::from_utf8_lossy(&ran.stderr)
-    );
-    assert!(native_peer.wait().unwrap().success());
+    for remote in [false, true] {
+        let (mut native_peer, _output, port) =
+            peer_at("http-fixed", if remote { "127.0.0.2" } else { "127.0.0.1" });
+        write_policy(port, remote);
+        let ran = Command::new(&exe)
+            .arg("--host-policy")
+            .arg(&policy_file)
+            .env_clear()
+            .env("PATH", "/nonexistent")
+            .current_dir(&distribution.0)
+            .output()
+            .unwrap();
+        assert!(
+            ran.status.success(),
+            "{}",
+            String::from_utf8_lossy(&ran.stderr)
+        );
+        assert!(native_peer.wait().unwrap().success());
+    }
 }
 
 #[test]
@@ -506,4 +523,56 @@ fn main()->std::Result<String,std::Error>{return inspect();}
         assert_eq!(result.value().payload().unwrap().as_str(), Some(expected), "{mode}");
         assert!(peer.wait().unwrap().success(), "{mode}");
     }
+}
+
+#[test]
+fn explicit_address_library_source_preserves_tls_and_response_errors() {
+    let f = Fixture::new();
+    f.use_client_library();
+    let source = LIBRARY_SOURCE.replace("fn main()", "fn fetch()")
+        + r#"
+fn main()->String {
+ let result=fetch();
+ match result {
+  std::Result::Ok(value)=>{return value;},
+  std::Result::Err(error)=>{return "error:"+error.code;}
+ }
+}
+"#;
+    std::fs::write(f.0.join("main.svr"), source).unwrap();
+    let program = f.program();
+    for (mode, name, expected) in [
+        (
+            "http-fixed",
+            "fixture.test",
+            r#"{"status":200,"headers":[["Content-Length","NA=="],["X-Binary","/w=="]],"body":"cG9uZw=="}"#,
+        ),
+        ("reject", "wrong.test", "error:tls"),
+        ("http-truncate", "fixture.test", "error:io"),
+    ] {
+        let (mut peer, _output, port) = peer_at(mode, "127.0.0.2");
+        let policy = format!(
+            r#"{{"version":4,"remote_tls_clients":[{{"alias":"api","address":"127.0.0.2","port":{port},"server_name":"{name}","trust_file":"{}","connect_ms":250}}]}}"#,
+            f.0.join("root.der").display()
+        );
+        let host = match DataHostPolicy::from_policy(policy.as_bytes()).unwrap() {
+            DataHostPolicy::Network(host) => host,
+            _ => panic!("network policy"),
+        };
+        let result = execute_generic_data_package_with_network_host(
+            &program,
+            GenericVmPolicy::DEFAULT,
+            host,
+        )
+        .unwrap();
+        assert_eq!(result.value().as_str(), Some(expected), "{mode}");
+        assert!(peer.wait().unwrap().success(), "{mode}");
+    }
+    let denied = execute_generic_data_package_with_network_host(
+        &program,
+        GenericVmPolicy::DEFAULT,
+        NetworkHostV4::new(NetworkLimits::DEFAULT).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(denied.value().as_str(), Some("error:authority"));
 }

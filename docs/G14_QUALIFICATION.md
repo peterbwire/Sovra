@@ -493,3 +493,13 @@ approved timeout cap, exact peer verification and existing shared ownership.
 The independent address-selection peer uses 127.0.0.2: this is not non-loopback
 qualification. Public loopback adapters retain their previous boundary. Full
 frozen-source and explicit-address source/native acceptance remain outstanding.
+
+## Explicit-address source/CLI/native acceptance
+
+The HTTPS source target now contains ten tests. Its native harness builds once
+and executes the same binary under local and explicit-address policies after
+project/library deletion with PATH cleared. Source tests also preserve successful
+response descriptors, certificate-name/truncation errors and absent-authority
+refusal. The explicit-address peer binds 127.0.0.2, so actual non-loopback and
+full frozen-source qualification remain open. Historical full-run totals remain
+unchanged; this is subsequent focused acceptance.

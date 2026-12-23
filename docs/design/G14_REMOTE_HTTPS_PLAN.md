@@ -4,7 +4,8 @@ Status: **strategy approved; policy snapshots and owned connection path implemen
 Founder continuation after the concrete proposal approved this strategy.
 This extends the completed experimental loopback client, not its existing grants.
 The first two milestones capture remote metadata and connect through exact-address
-TLS grants. Source/native and actual non-loopback acceptance remain separate gates.
+TLS grants. Source/native acceptance now has loopback-address evidence; actual non-loopback
+acceptance and full expanded qualification remain separate gates.
 No dependency or syntax was added.
 
 ## Assessment and selected scope
@@ -141,3 +142,17 @@ port to detect incorrect destination selection. They cover success, wrong identi
 truncation and cleanup, plus preflight budgets/stop/caller errors. This is still
 loopback evidence: actual non-loopback, source/native and full qualification gates
 remain open. Earlier policy-only refusal above describes the previous milestone.
+
+## Source and native acceptance
+
+`tests/https_source_v4.rs` now runs the same local-library consumer through local
+and explicit-address policies, with independent peers on 127.0.0.1 and 127.0.0.2.
+The single built native binary is tested under both policies after app/library
+removal, with external trust and cleared PATH; missing-policy execution fails.
+The source case separately checks successful descriptors, wrong certificate names,
+truncated TLS responses and absent authority. Existing VM cancellation, response
+materialization and decoder cases remain in the full ten-test target.
+
+No product source changed in this milestone. This covers milestone 3 on controlled
+loopback addresses only. Milestone 4 requires genuine non-loopback infrastructure;
+milestone 5 requires a fresh full qualification and packaging checks.

@@ -93,6 +93,9 @@ The [approved remote strategy](../design/G14_REMOTE_HTTPS_PLAN.md) now captures
 separate `remote_tls_clients` grants and has an exact-address trusted connection
 path. It uses the same certificate/trust and alias/target boundary, with no DNS or
 redirect following. Policy and trusted-host tests pass against controlled loopback
-addresses. Explicit-address CLI/native consumers and actual non-loopback runtime
-qualification remain pending; the qualified loopback evidence above does not
-establish general remote support.
+addresses. Explicit-address source/CLI/native consumers now run against 127.0.0.2 using the
+same alias/target library API. The native binary executes with external policy
+and trust after app/library removal, with PATH cleared, and refuses without a
+policy. Source tests preserve certificate-name and truncated-response errors.
+This is loopback-address evidence; actual non-loopback runtime and full expanded
+qualification remain pending. It does not establish general remote support.
