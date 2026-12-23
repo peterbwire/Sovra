@@ -95,3 +95,8 @@ acceptance. The founder approved this bounded strategy. Policy snapshots and the
 source/native acceptance has loopback-address evidence. Actual non-loopback
 acceptance and full expanded qualification remain open. Do not count policy parsing or
 loopback peers as remote qualification.
+
+A09 now has [same-host non-loopback CLI evidence](reference/https-local-interface-acceptance.md).
+Controlled cross-machine/routed-namespace and native acceptance remain open;
+namespace setup is blocked by the current workspace's read-only uid_map. Preserve
+this infrastructure gate rather than substituting loopback or a local kernel route.

@@ -503,3 +503,11 @@ response descriptors, certificate-name/truncation errors and absent-authority
 refusal. The explicit-address peer binds 127.0.0.2, so actual non-loopback and
 full frozen-source qualification remain open. Historical full-run totals remain
 unchanged; this is subsequent focused acceptance.
+
+## Non-loopback local-interface acceptance — 2026-12-23
+
+Six opt-in CLI cases passed on an assigned eth0 IPv4 address. See the
+[retained scope, hashes and command](reference/https-local-interface-acceptance.md).
+Routing stayed on the same host. This is not cross-machine/native remote or full
+G14 qualification. The host-dependent runner is deliberately separate from the
+mandatory loopback suite; missing infrastructure never completes the remote gate.

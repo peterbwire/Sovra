@@ -156,3 +156,12 @@ materialization and decoder cases remain in the full ten-test target.
 No product source changed in this milestone. This covers milestone 3 on controlled
 loopback addresses only. Milestone 4 requires genuine non-loopback infrastructure;
 milestone 5 requires a fresh full qualification and packaging checks.
+
+## Local-interface evidence — 2026-12-23
+
+The opt-in [local-interface runner](../reference/https-local-interface-acceptance.md)
+passes six CLI cases on an assigned non-loopback IPv4 address, recording source/
+compiler hashes and the kernel local route. This strengthens address-handling
+coverage but does not close milestone 4: cross-machine/routed-namespace and native
+acceptance remain open. Namespace creation is unavailable in the current workspace
+(read-only uid_map). No cross-machine success or passing skip is inferred.

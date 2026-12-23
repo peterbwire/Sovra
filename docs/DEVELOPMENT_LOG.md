@@ -14607,3 +14607,28 @@ same source-free native binary, plus source-level TLS/authority failures. Full
 G14, actual non-loopback and additional-platform qualification were not rerun.
 Next: controlled non-loopback acceptance without treating 127.0.0.2 as remote
 infrastructure. Nothing pushed or merged.
+
+## 2026-12-23 — Controlled local-interface HTTPS evidence
+
+Inspected Linux interfaces/routes and attempted an isolated user/network namespace.
+`unshare --user --map-root-user --net ip -brief address` failed because
+`/proc/self/uid_map` is read-only. Did not modify host networking or infer remote
+acceptance. Added an opt-in runner requiring an explicit address assigned to a
+local non-loopback interface, with bounded subprocess waits, independent TLS peer,
+strict expected outcomes and retained failure/success reports.
+
+`python3 scripts/test-https-local-interface.py --address 172.26.91.238` passed six
+CLI cases: successful HTTP descriptor, wrong certificate identity, truncated TLS,
+missing grants, destination override refusal and no inherited plaintext authority.
+A watched listener received no connection from rejected requests. Reran after
+adding compiler/platform/timestamp report metadata; final evidence is
+`target/checked-evidence/https-local-interface/20261223T202601.545725Z` with identical
+start/end source hashes. Six malformed/disallowed CLI address arguments all exited
+2 before execution. The route was kernel-local: no cross-machine traffic, native
+build or full qualification is claimed. The reference documents exact hashes and
+limits. No runtime/compiler source changed. Next: obtain controlled routed/second-
+host infrastructure for the remaining remote gate; full G14/packaging remains
+independent work. Nothing pushed or merged.
+
+Documentation links passed (389 files, 1,949 local links), as did
+`git diff --check`. External URLs and heading fragments were not checked.
