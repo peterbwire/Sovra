@@ -107,3 +107,12 @@ accepts exact `https.get` requests through explicit endpoint aliases and capture
 trust. VM checkpoints propagate through TLS and response materialization remains
 subject to existing VM limits. See [scope and acceptance](reference/https-client-v4.md).
 This does not complete G14, production TLS or other-platform qualification.
+
+## Linux offline packaging recheck — 2026-12-23
+
+At `797329a`, source-vendor archive checks and relocated offline native-server
+acceptance passed, including empty-cache build and execution after installation/
+project removal with PATH cleared. See [exact-revision evidence](G14_QUALIFICATION.md).
+This is focused packaging evidence; the last full G14 checkpoint remains separate.
+Cross-machine HTTPS, full expanded qualification and other-platform runtime gates
+remain open.

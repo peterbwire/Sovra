@@ -14632,3 +14632,26 @@ independent work. Nothing pushed or merged.
 
 Documentation links passed (389 files, 1,949 local links), as did
 `git diff --check`. External URLs and heading fragments were not checked.
+
+## 2026-12-23 — Record current Linux offline packaging acceptance
+
+Recovered the completed retained report after workspace restart. Both
+`python3 scripts/test-source-vendor-package.py` and `cargo test --locked --test
+http_server_v4 relocated_offline_native_signal_server_runs_without_project_or_node
+-- --exact` passed at `797329a`. The native test passed one case, 28 intentionally
+filtered, in 114.38 seconds. Build used a relocated compiler/runtime payload,
+empty Cargo home and offline Cargo. Native startup, embedded notices and signal
+behavior passed after app/installation removal and PATH clearing. No HTTPS exchange
+from that particular payload or cross-machine traffic was tested.
+
+Evidence: `target/checked-evidence/g14-offline-packaging/20261223T211957.803493Z`.
+Verified both stage exit codes, source start/stage-end/final hashes and current
+checkout fingerprint before editing documentation. No source changed during the
+run; no runtime/compiler code changed in this turn. Updated qualification, remote
+plan and implementation status without promoting focused results to full G14.
+Full expanded qualification remains next independent work; cross-machine testing
+still needs a controlled second host or routed namespace. Nothing pushed or merged.
+
+Documentation links passed (389 files, 1,951 local links) and `git diff --check`
+passed. External URLs and heading fragments were not checked. No runtime tests
+were repeated merely for the documentation-only evidence update.

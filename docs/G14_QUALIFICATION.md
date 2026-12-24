@@ -511,3 +511,36 @@ Six opt-in CLI cases passed on an assigned eth0 IPv4 address. See the
 Routing stayed on the same host. This is not cross-machine/native remote or full
 G14 qualification. The host-dependent runner is deliberately separate from the
 mandatory loopback suite; missing infrastructure never completes the remote gate.
+
+## Relocated offline packaging recheck — 2026-12-23
+
+The current implementation through `797329a` passed the source-vendor archive
+checks and Linux relocated offline native signal-server test. Retained evidence:
+`target/checked-evidence/g14-offline-packaging/20261223T211957.803493Z`.
+Both stages exited zero. Start, stage-end, final and pre-documentation checkout
+source hashes matched:
+`c79574d3a751da0d66a5177b6e75bef591384c30c7df308567677b81cd809c68`.
+Compiler SHA-256:
+`a50cfb8b209ea3d910709782356f838829e19becd2d2391427ef62086d0e2460`.
+
+Commands (offline Cargo, Linux loopback permission):
+
+```sh
+python3 scripts/test-source-vendor-package.py
+cargo test --locked --test http_server_v4 relocated_offline_native_signal_server_runs_without_project_or_node -- --exact
+```
+
+Archive checks covered preserved bytes, duplicate vendor entries, traversal,
+symlinks and atomic refusal. The native test passed one case with 28 intentionally
+filtered cases in 114.38 seconds (115.263 seconds including command startup/build).
+It copied the compiler and hashed runtime payload into an installation directory,
+built offline with an empty Cargo home, deleted app/installation sources and ran
+the native server with PATH cleared. Embedded Rustls/ring/license notices and
+existing default/idle/graceful/forced signal behavior passed.
+
+The retained report completed at 21:21:55 UTC. The environment restarted before
+its output was collected; this record uses the completed report and test log,
+not an inferred result. Documentation-only edits are outside the tested hash.
+This is Linux packaging/startup evidence, not an HTTPS exchange from that relocated
+payload, a new full G14 pass, cross-machine acceptance, Windows/macOS runtime
+qualification or production readiness. Full G14 and cross-machine gates stay open.

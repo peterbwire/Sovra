@@ -165,3 +165,14 @@ compiler hashes and the kernel local route. This strengthens address-handling
 coverage but does not close milestone 4: cross-machine/routed-namespace and native
 acceptance remain open. Namespace creation is unavailable in the current workspace
 (read-only uid_map). No cross-machine success or passing skip is inferred.
+
+## Packaging component of milestone 5 — 2026-12-23
+
+The existing relocated offline native signal-server test and source-vendor
+archive checks passed through `797329a`, with unchanged source hashes. See
+[commands and retained evidence](../G14_QUALIFICATION.md). The native build used
+an empty Cargo home and the relocated runtime payload; startup/signals/notices
+passed after installation and app removal with PATH cleared. This verifies the
+updated toolchain's packaging path, not remote HTTPS exchange from that payload.
+The full frozen-source G14 run and cross-machine acceptance remain outstanding;
+this does not close milestone 5 or G14.
