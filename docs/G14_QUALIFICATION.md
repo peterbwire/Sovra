@@ -544,3 +544,24 @@ not an inferred result. Documentation-only edits are outside the tested hash.
 This is Linux packaging/startup evidence, not an HTTPS exchange from that relocated
 payload, a new full G14 pass, cross-machine acceptance, Windows/macOS runtime
 qualification or production readiness. Full G14 and cross-machine gates stay open.
+
+## Expanded-run timeout — 2026-12-24
+
+The full run at `206a481` did not pass. Retained evidence:
+`target/checked-evidence/g14-qualification/20261224T122458.162715Z`.
+Version checks, formatting, all-target check and strict Clippy passed. The Rust
+stage reached its configured 7,200-second timeout (exit 124, 7,200.023 seconds)
+while `http_server_v4` was running `typed_client_patch_in_cli_and_native`.
+Thirteen completed Rust targets reported 768 passes and zero failures; these
+partial counts do not establish full target coverage or a qualification pass.
+Remaining Rust targets and all stages after Rust were not completed by this run.
+
+Source hashes stayed unchanged through timeout and matched the checkout before
+this documentation update:
+`bea3f7c986203f2e1da5b9f862d60bb9354d8340618844a7ecf0dbbcde25e999`.
+The runner terminated the command process group; observed descendants were defunct,
+not active work. The retained failed report is not overwritten. Native compilation
+was materially slower than the previous full checkpoint. Retry with the existing
+bounded `--rust-timeout 14400` option; other stage timeouts and all coverage/source
+checks remain unchanged. A retry must complete independently before success is
+recorded. Full expanded and cross-machine gates remain open.

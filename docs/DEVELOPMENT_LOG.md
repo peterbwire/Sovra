@@ -14655,3 +14655,19 @@ still needs a controlled second host or routed namespace. Nothing pushed or merg
 Documentation links passed (389 files, 1,951 local links) and `git diff --check`
 passed. External URLs and heading fragments were not checked. No runtime tests
 were repeated merely for the documentation-only evidence update.
+
+## 2026-12-24 — Preserve timed-out expanded qualification and retry
+
+Recovered the full qualification report at `206a481`. Six initial stages passed;
+the Rust stage exited 124 at its configured 7,200-second limit, during a native
+HTTP PATCH client case. Thirteen completed targets reported 768 passes and zero
+failures; incomplete target output is not counted as full acceptance. All later
+stages remained unrun. Source start/stage-end hash and current pre-edit checkout
+matched. Retained evidence is `target/checked-evidence/g14-qualification/20261224T122458.162715Z`.
+The runner killed its process group; listed descendants were defunct, not active.
+
+Record failure without changing compiler/runtime semantics or masking coverage.
+Retry using the runner's already supported `--rust-timeout 14400`, justified by
+observed slower native compilation. Other stage limits, exact target coverage and
+source freezing remain unchanged. No success claim is made for this retry until
+its report completes. Nothing pushed or merged.
