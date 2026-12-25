@@ -14696,3 +14696,24 @@ passed. External URLs/fragments were not checked. Updated the course's current
 qualification note; no runtime tests were repeated for this documentation-only
 record. Next: arrange the controlled cross-machine/routed-network acceptance
 without reopening completed Linux library work.
+
+## 2026-12-25 — Align G14 hosted CI with observed qualification duration
+
+While checking where routed-network acceptance could run, found the existing G14
+Linux matrix still capped at 45 minutes despite the latest full pass requiring
+about 140 minutes. Corrected that pre-existing qualification blocker first:
+use the supported 14,400-second Rust stage option and a bounded 300-minute outer
+job, retaining time for setup/remaining stages/artifact upload. Updated the label
+to HTTP/HTTPS. No test, source-drift, failure or artifact requirements were relaxed;
+no new dependency, runtime behavior or network authority was added.
+
+`python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py` passed all
+26 tests. PyYAML parsed the workflow; checked the job/runner budgets and retained
+always-upload artifact step. actionlint is unavailable, so it was not run.
+No hosted CI execution, full Rust rerun or cross-machine acceptance is claimed.
+The prior `08566d1` full-run evidence remains exact-revision evidence. Next: add
+controlled routed-namespace acceptance on a capable hosted runner, keeping its
+execution result open until that runner actually passes. Nothing pushed or merged.
+
+Documentation-link validation passed (389 files, 1,956 local links), as did
+`git diff --check`. External URLs and heading fragments were not checked.

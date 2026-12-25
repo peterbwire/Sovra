@@ -598,3 +598,19 @@ was materially slower than the previous full checkpoint. Retry with the existing
 bounded `--rust-timeout 14400` option; other stage timeouts and all coverage/source
 checks remain unchanged. A retry must complete independently before success is
 recorded. Full expanded and cross-machine gates remain open.
+
+## Hosted CI budget alignment — 2026-12-25
+
+The Linux x64/ARM64 G14 matrix now invokes the same bounded
+`--rust-timeout 14400` option used by the successful expanded run. Its outer job
+budget changes from 45 to 300 minutes, allowing four hours for Rust plus an hour
+for setup, remaining stages and artifact upload. This is a ceiling, not a promised
+runtime or an additional test requirement. Per-stage limits, mandatory target
+coverage, source hashes, failure handling and always-upload evidence are unchanged.
+The job label now describes HTTP/HTTPS coverage.
+
+The previous 45-minute job cap was shorter than the observed 140-minute passing
+run and could terminate qualification before an evidence artifact was uploaded.
+The 26 qualification-runner regressions and YAML parsing/configuration checks
+pass locally. Hosted execution of this workflow change is not yet verified;
+local evidence does not establish ARM64 or cross-machine runtime acceptance.
