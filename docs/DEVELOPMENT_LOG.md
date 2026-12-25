@@ -14717,3 +14717,26 @@ execution result open until that runner actually passes. Nothing pushed or merge
 
 Documentation-link validation passed (389 files, 1,956 local links), as did
 `git diff --check`. External URLs and heading fragments were not checked.
+
+## 2026-12-25 — Prepare isolated-network HTTPS acceptance
+
+Added a manual Ubuntu workflow and temporary two-namespace/veth fixture for the
+remaining routed-network gate. No host routes/default gateway are changed. Setup
+uses sudo; the peer runner and Sovra client run as the invoking non-root user.
+Cleanup handles partial setup and remaining namespace processes. Extended the
+existing runner with an opt-in distinct-client namespace, validated names, namespace
+identity and route checks, and separate evidence scope. Default local-interface
+mode is retained. No compiler/runtime/network policy semantics changed.
+
+`python3 -m unittest discover -s scripts/tests -p test_https_namespace.py` passed
+four topology-admission tests. `bash -n scripts/test-https-namespaces.sh` and workflow
+YAML parsing passed. The existing six local-interface CLI cases passed, retained at
+`target/checked-evidence/https-local-interface/20261225T183319.554407Z`. No privileged
+namespace execution occurred: this workspace lacks sudo and earlier namespace
+setup was blocked. actionlint and shellcheck are unavailable. Hosted topology,
+cleanup and native/destination isolation acceptance remain unverified; the manual
+workflow was not triggered. Nothing pushed or merged.
+
+Documentation links passed (390 files, 1,962 local links), and `git diff --check`
+passed. External URLs and heading fragments were not checked. The prior full
+G14 result remains tied to its recorded revision; no new full pass is implied.

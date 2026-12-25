@@ -101,3 +101,8 @@ A09 now has [same-host non-loopback CLI evidence](reference/https-local-interfac
 Controlled cross-machine/routed-namespace and native acceptance remain open;
 namespace setup is blocked by the current workspace's read-only uid_map. Preserve
 this infrastructure gate rather than substituting loopback or a local kernel route.
+
+An opt-in [isolated-network HTTPS workflow](reference/https-namespace-acceptance.md)
+is implemented but unexecuted. Next evidence step: run it on a capable disposable
+host, inspect topology/cleanup and retained results, then extend native/destination
+isolation coverage. Do not close A09 from local topology-unit tests alone.

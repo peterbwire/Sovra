@@ -186,3 +186,13 @@ historical pending full-suite notes above. The existing offline packaging check
 and this full suite establish their documented Linux scope; milestone 4's
 cross-machine/routed-network evidence remains open. No deployment/other-OS or
 production readiness claim follows, and G14 remains active.
+
+## Hosted isolated-network harness — 2026-12-25
+
+An opt-in [manual workflow and namespace fixture](../reference/https-namespace-acceptance.md)
+now provide a path to milestone 4's isolated-network CLI evidence. Separate client/
+peer namespaces use a private veth route; test execution drops setup privileges.
+Topology-admission unit checks and existing local-interface regressions pass, but
+actual namespace setup, execution and cleanup have not run here or in hosted CI.
+Milestone 4 remains open; this scaffolding is not acceptance evidence. Native and
+additional destination isolation cases remain later work.

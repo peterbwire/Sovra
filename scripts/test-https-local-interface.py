@@ -4,6 +4,9 @@ import datetime
 import importlib.util
 import hashlib
 import platform
+import os
+import pwd
+import re
 import ipaddress
 import json
 from pathlib import Path
@@ -25,10 +28,36 @@ def local_address(text):
     return text
 
 
+def validate_client_route(server_namespace, client_namespace, address, routes):
+    if server_namespace == client_namespace:
+        raise ValueError('client and peer must use different network namespaces')
+    if len(routes) != 1:
+        raise ValueError('require one explicit client route')
+    route = routes[0]
+    if (route.get('type', 'unicast') != 'unicast' or not route.get('dev')
+            or route['dev'] == 'lo' or route.get('prefsrc') == address):
+        raise ValueError('client route must leave its namespace through a non-local link')
+
+
+def client_context(name, address):
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', name):
+        raise ValueError('invalid client namespace name')
+    if os.getuid() == 0:
+        raise ValueError('run the acceptance runner as an unprivileged user')
+    user = pwd.getpwuid(os.getuid()).pw_name
+    prefix = ['sudo', '-n', 'ip', 'netns', 'exec', name, 'runuser', '-u', user, '--']
+    client_namespace = subprocess.check_output(prefix + ['readlink', '/proc/self/ns/net'], text=True, timeout=10).strip()
+    routes = json.loads(subprocess.check_output(prefix + ['ip', '-j', '-4', 'route', 'get', address], text=True, timeout=10))
+    server_namespace = os.readlink('/proc/self/ns/net')
+    validate_client_route(server_namespace, client_namespace, address, routes)
+    return prefix, dict(server_namespace=server_namespace, client_namespace=client_namespace, client_routes=routes)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--address', required=True, type=local_address)
     parser.add_argument('--compiler', type=Path, default=ROOT / 'target/debug/svr')
+    parser.add_argument('--client-netns', help='opt-in distinct client namespace; requires passwordless sudo for ip netns exec')
     args = parser.parse_args()
     compiler = args.compiler.resolve()
     addresses = json.loads(subprocess.check_output(['ip', '-j', '-4', 'address', 'show'], text=True))
@@ -37,13 +66,15 @@ def main():
                   and any(item.get('local') == args.address for item in entry.get('addr_info', []))]
     if not interfaces:
         raise ValueError('address must belong to a local non-loopback interface')
+    prefix, topology = client_context(args.client_netns, args.address) if args.client_netns else ([], {})
     spec = importlib.util.spec_from_file_location('qualify_g14', ROOT / 'scripts/qualify-g14.py')
     qualifier = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(qualifier)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
     output = ROOT / 'target/checked-evidence/https-local-interface' / stamp
     output.mkdir(parents=True, exist_ok=False)
-    report = dict(success=False, scope='Linux same-host non-loopback interface; not cross-machine',
+    scope = 'Linux separate network namespaces over a private link; CLI only' if args.client_netns else 'Linux same-host non-loopback interface; not cross-machine'
+    report = dict(success=False, scope=scope, topology=topology,
                   address=args.address, interfaces=interfaces, source_sha256=qualifier.fingerprint(),
                   started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                   compiler_sha256=hashlib.sha256(compiler.read_bytes()).hexdigest(),
@@ -76,7 +107,7 @@ fn main(){
 }
 '''.replace('REQUEST', json.dumps(json.dumps(request))).replace('EXPECTED', json.dumps(expected))
                 (app / 'main.svr').write_text(source)
-                command = [str(compiler), 'run', *FLAGS, '--host-policy', str(policy_path), str(app)]
+                command = prefix + [str(compiler), 'run', *FLAGS, '--host-policy', str(policy_path), str(app)]
                 completed = subprocess.run(command, capture_output=True, text=True, timeout=15)
                 (output / (name + '.log')).write_text(completed.stdout + completed.stderr)
                 report['cases'].append(dict(name=name, exit_code=completed.returncode))
@@ -141,7 +172,7 @@ fn main(){
     finally:
         report['finished_utc'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
         (output / 'verification.json').write_text(json.dumps(report, indent=2) + '\n')
-    print('PASS six local-interface CLI cases; cross-machine/native/full qualification not implied')
+    print('PASS six HTTPS CLI cases:', scope, '; native/full qualification not implied')
 
 
 if __name__ == '__main__':

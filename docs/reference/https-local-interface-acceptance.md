@@ -52,3 +52,11 @@ was read-only. No host network configuration was changed. A controlled second
 host or isolated routed namespace remains required for cross-machine acceptance,
 including denied neighboring destinations and native execution. Full frozen-source
 G14 and offline packaging qualification remain separate gates.
+
+## Optional distinct client namespace
+
+`--client-netns NAME` is reserved for the controlled [namespace harness](https-namespace-acceptance.md).
+It verifies distinct namespace identities and a non-local client route, then runs
+Sovra as the original unprivileged user inside that namespace. The report labels
+this scope separately. Default local-interface mode is unchanged. Hosted topology
+execution is still unverified; local regression success does not close that gate.
