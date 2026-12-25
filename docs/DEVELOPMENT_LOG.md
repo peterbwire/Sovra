@@ -14671,3 +14671,28 @@ Retry using the runner's already supported `--rust-timeout 14400`, justified by
 observed slower native compilation. Other stage limits, exact target coverage and
 source freezing remain unchanged. No success claim is made for this retry until
 its report completes. Nothing pushed or merged.
+
+## 2026-12-24 — Complete expanded Linux G14 qualification
+
+Recovered the completed four-hour-allowance retry at `08566d1` after workspace
+restart. `python3 scripts/qualify-g14.py --rust-timeout 14400` passed all 24 stages,
+903 Rust tests across 23 targets, with zero failures/ignored/filtered cases.
+Rust took 7,259.409 seconds; the complete run finished at 20:43:03 UTC after about
+2 hours 20 minutes. Verified start/stage-end/final source hashes and the current
+checkout fingerprint before editing docs. Exact hashes, tool versions, commands
+and scope are recorded in G14_QUALIFICATION.md. Evidence remains under
+`target/checked-evidence/g14-qualification/20261224T182256.218189Z`.
+
+Sovra library/helper suites and source-free native consumers, MSRV, strict Clippy,
+formatting, security/language/catalog/link checks all passed. The earlier 7,200-
+second timeout remains a failed attempt; the retry did not relax coverage/source
+requirements. Updated current status/checklist/backlog/references while preserving
+historical evidence. No executable changes in this turn. Cross-machine/routed-
+network acceptance, other platforms and broader G14 features remain open; the
+full Linux pass does not close G14. Nothing pushed or merged.
+
+Documentation links passed (389 files, 1,956 local links), and `git diff --check`
+passed. External URLs/fragments were not checked. Updated the course's current
+qualification note; no runtime tests were repeated for this documentation-only
+record. Next: arrange the controlled cross-machine/routed-network acceptance
+without reopening completed Linux library work.

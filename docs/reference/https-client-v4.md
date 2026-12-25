@@ -97,5 +97,5 @@ addresses. Explicit-address source/CLI/native consumers now run against 127.0.0.
 same alias/target library API. The native binary executes with external policy
 and trust after app/library removal, with PATH cleared, and refuses without a
 policy. Source tests preserve certificate-name and truncated-response errors.
-This is loopback-address evidence; actual non-loopback runtime and full expanded
-qualification remain pending. It does not establish general remote support.
+This is loopback-address evidence; cross-machine/routed-network acceptance remains pending. Full expanded Linux
+qualification passed at `08566d1`; see [evidence](../G14_QUALIFICATION.md). It does not establish general remote support.

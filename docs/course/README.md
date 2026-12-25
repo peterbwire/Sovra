@@ -218,6 +218,6 @@ remove the grant and verify refusal. A wrong certificate name must fail rather
 than disabling verification. No DNS, proxy or redirect authority is implied.
 
 Automated source/CLI/native tests cover this loopback-address exercise, including
-execution after project removal. Actual non-loopback acceptance, additional OS
-support and full expanded qualification remain separate. See the current
+execution after project removal. Cross-machine/routed-network acceptance and additional OS support remain open.
+The full expanded Linux suite passed at `08566d1`. See the current
 [qualification record](../G14_QUALIFICATION.md) before making support claims.

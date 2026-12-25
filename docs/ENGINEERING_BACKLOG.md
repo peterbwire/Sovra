@@ -65,7 +65,7 @@ passed using a locally extracted Linux compiler bundle. See the G checklist for
 the Windows qualification scope. G09 passed both installed Linux host modes.
 
 A01 passed its focused CLI/native acceptance. A02 now has a full expanded Linux
-G14 pass through `74acd22` (2026-12-19); later source changes require fresh evidence. At a G-task transition, push the completed task and
+G14 pass through `08566d1` (2026-12-24): 24 stages and 903 Rust tests; later source changes require fresh evidence. At a G-task transition, push the completed task and
 open its PR before beginning the next G task. Push completed slices without
 waiting for CI, but do not report pending jobs as passed. Major architectural
 work above remains proposed for founder approval.
@@ -93,7 +93,8 @@ opt-in IPv4 grant list, unchanged source API and trust verification, bounded
 connect-timeout tradeoff, no DNS/retries/proxies, and required actual non-loopback
 acceptance. The founder approved this bounded strategy. Policy snapshots and the owned exact-address connection path are implemented;
 source/native acceptance has loopback-address evidence. Actual non-loopback
-acceptance and full expanded qualification remain open. Do not count policy parsing or
+acceptance remains open. Full expanded Linux qualification passed through
+`08566d1`; do not count policy parsing or
 loopback peers as remote qualification.
 
 A09 now has [same-host non-loopback CLI evidence](reference/https-local-interface-acceptance.md).

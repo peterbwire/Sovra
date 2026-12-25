@@ -31,7 +31,18 @@ not rerun for this audit. Historical passing counts belong to their recorded
 revisions, especially [G13 qualification](G13_QUALIFICATION.md) and
 [G14 qualification](G14_QUALIFICATION.md).
 
-## Latest G14 qualification — 2026-12-19
+## Latest G14 qualification — 2026-12-24
+
+The expanded Linux profile passed at `08566d1`: 24 stages and 903 Rust tests across
+23 targets, without failures, ignored or filtered tests. Exact source hashes
+remained unchanged. The existing `--rust-timeout 14400` allowance permitted the
+full run to complete; the earlier two-hour timeout remains recorded as failed.
+See [commands, hashes and coverage](G14_QUALIFICATION.md). This includes the HTTPS
+library, explicit-address host/source/native cases and composed middleware.
+Cross-machine/routed-network, broader G14 features and other-platform gates remain
+open; this does not declare G14 or production readiness complete.
+
+## Historical G14 qualification — 2026-12-19
 
 The expanded Linux loopback HTTP/HTTPS profile passed at `74acd22`: all 24 stages,
 890 Rust tests across 23 targets, with no failures, ignored or filtered tests.

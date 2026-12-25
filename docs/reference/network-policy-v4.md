@@ -127,5 +127,6 @@ prevents a hard wall-clock bound. Existing local grants keep their 50 ms cap.
 No DNS, retries, proxy use or plaintext fallback is added. Public loopback socket
 APIs remain loopback-only. Independent 127.0.0.2 peer tests verify destination
 selection, including source/CLI and source-free native consumers. Actual
-non-loopback and full expanded qualification remain open.
+cross-machine/routed-network acceptance remains open. The full expanded Linux
+suite passed at `08566d1`; see [qualification](../G14_QUALIFICATION.md).
 Older binaries reject the new policy field.

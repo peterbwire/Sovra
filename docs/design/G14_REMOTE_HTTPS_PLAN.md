@@ -5,7 +5,7 @@ Founder continuation after the concrete proposal approved this strategy.
 This extends the completed experimental loopback client, not its existing grants.
 The first two milestones capture remote metadata and connect through exact-address
 TLS grants. Source/native acceptance now has loopback-address evidence; actual non-loopback
-acceptance and full expanded qualification remain separate gates.
+acceptance remains open. Full expanded Linux qualification passed at `08566d1`.
 No dependency or syntax was added.
 
 ## Assessment and selected scope
@@ -176,3 +176,13 @@ passed after installation and app removal with PATH cleared. This verifies the
 updated toolchain's packaging path, not remote HTTPS exchange from that payload.
 The full frozen-source G14 run and cross-machine acceptance remain outstanding;
 this does not close milestone 5 or G14.
+
+## Full expanded Linux checkpoint — 2026-12-24
+
+The retry at `08566d1` passed all 24 stages and 903 Rust tests across 23 targets,
+with complete coverage and unchanged source hashes. See [qualification](../G14_QUALIFICATION.md)
+for the 14,400-second Rust allowance, command and retained evidence. This supersedes
+historical pending full-suite notes above. The existing offline packaging check
+and this full suite establish their documented Linux scope; milestone 4's
+cross-machine/routed-network evidence remains open. No deployment/other-OS or
+production readiness claim follows, and G14 remains active.

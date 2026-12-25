@@ -5,7 +5,40 @@ subset. This records implemented socket/HTTP behavior; client authentication,
 complete HTTP conformance and production server support remain open under the
 [completion contract](design/G14_COMPLETION_CONTRACT.md).
 
-## Latest result — 2026-12-19
+## Latest result — 2026-12-24
+
+The full expanded Linux HTTP/HTTPS profile passed at `08566d1`, using the existing
+bounded four-hour Rust-stage allowance. All 24 stages exited zero. All 903 Rust
+tests across 23 required targets passed, with zero failures, ignored or filtered
+tests. Source hashes matched at the start, after every stage, at completion and
+against the checkout before this documentation-only update:
+`301b2b564ff4f7008fa7da1a39337ca73827c443af0ca53947ee65f0eaad7eee`.
+Compiler SHA-256:
+`a50cfb8b209ea3d910709782356f838829e19becd2d2391427ef62086d0e2460`.
+Evidence: `target/checked-evidence/g14-qualification/20261224T182256.218189Z`,
+including `verification.json` and stage logs. Artifacts remain local, not published.
+
+Command: `python3 scripts/qualify-g14.py --rust-timeout 14400`, with offline Cargo
+and network-enabled test permissions. Linux x86_64/glibc 2.41; Rust 1.99.1 and
+1.74.0; Node 24.22.1; Python 3.12.14. Run: 18:22:56–20:43:03 UTC, about 2 hours
+20 minutes. The Rust stage took 7,259.409 seconds; coverage and source checks were
+unchanged. The prior two-hour timeout report remains a failed historical attempt.
+
+Formatting, all-target check, strict Clippy, MSRV check, fresh CLI build and the
+security/language/catalog/link scripts passed. Sovra client-library (26), response
+(6), routing (5), server-helper (21) and middleware (17) tests and applicable
+CLI/source-free native consumers passed. This covers the later HTTPS helper,
+explicit-address policy/connection/source/native work and composed JSON guard
+through the tested revision. Explicit-address peers in this suite remain on
+127.0.0.2; the separate local-interface report records same-host routing only.
+
+This closes the fresh full Linux qualification gate for this revision, not G14
+as a whole. Cross-machine/routed-network HTTPS, broader protocol/concurrency and
+production identity/deployment work remain open. Windows compile/runtime, macOS,
+browser and mobile qualification were not requested or performed. Later source
+changes require new evidence. Documentation edits here are outside the tested hash.
+
+## Historical result — 2026-12-19
 
 The expanded experimental Linux loopback HTTP/HTTPS run passed for commit
 `74acd22`. Evidence: `target/checked-evidence/g14-qualification/20261219T090037.235094Z`
