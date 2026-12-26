@@ -1,6 +1,6 @@
 # Isolated-network HTTPS acceptance
 
-Status: **harness implemented; hosted namespace execution not yet verified**.
+Status: **hosted Linux isolated-network CLI acceptance passed on 2026-12-26**.
 This is an opt-in CLI test, not production, physical cross-machine or native
 acceptance. The [manual workflow](../../.github/workflows/g14-routed-https.yml)
 builds the checked-out CLI and runs the fixture on disposable Ubuntu 24.04.
@@ -39,16 +39,35 @@ evidence on failure, within its 30-minute job cap.
 Four unit tests exercise topology admission, including same-namespace, local,
 missing, ambiguous and unreachable route refusals and invalid namespace names.
 Shell syntax and workflow YAML parse checks pass. The existing same-host six-case
-runner still passes after the opt-in extension. These checks **do not execute**
-the privileged topology or prove cleanup behavior on a real hosted runner.
+runner still passes after the opt-in extension.
 
-This workspace has no sudo and cannot create the required namespace topology.
-No hosted run has been triggered. After pushing, run the manual workflow on this
-branch and inspect the retained setup/report before marking isolated-network
-CLI acceptance complete. Then add native execution and destination/port isolation
-cases as required by the [remote strategy](../design/G14_REMOTE_HTTPS_PLAN.md).
-Physical cross-machine deployment, other operating systems and production
-qualification remain separate even after an isolated-network pass.
+[Hosted run 51883302593](https://github.com/peterbwire/Sovra/actions/runs/51883302593)
+passed on commit `3e5dafc3ce94382eb700b1b674d2b7143ce1f59b`. The CLI build, four
+topology unit tests, privileged setup, six CLI cases and artifact upload succeeded.
+Normal release-candidate jobs were intentionally skipped in this dispatch mode.
+The setup command exited successfully through its cleanup trap; failure-path
+cleanup is not exhaustively qualified by this successful run.
+
+Artifact `sovra-g14-isolated-https` (ID `17885859739`) contains report directory
+`20261226T022217.880448Z`, setup output and case/peer logs. The downloaded ZIP hash
+matches GitHub's artifact digest:
+`b72b8074d388c983dc27ddf15d559d390762bc63e97440ae92d292e2ba72d478`.
+The report records success and all six case exit codes as zero. Client namespace
+`net:[4026532313]` differs from peer `net:[4026532373]`; the client route uses
+`gc3112`, source `192.0.2.1`, destination `192.0.2.2`, with peer interface `gp3112`.
+Start/end source SHA-256 both equal
+`6e3a7ecc43a30f0b1437156329d854c0c07a19acd29713379757d68b103e3557`;
+compiler SHA-256 is
+`6f4c5cec5b0ceb8c649392d7d41ce5c912dfd1774eaee957dbbabaf1dc3cc721`.
+Execution ran from `2026-12-26T02:22:18.165003+00:00` to
+`2026-12-26T02:22:18.791693+00:00`, Linux x86_64/glibc 2.39, Python 3.12.3.
+Artifact retention expires 2027-03-26; this document preserves the bounded result,
+not the complete logs after their expiry.
+
+Next add native execution and destination/port isolation cases required by the
+[remote strategy](../design/G14_REMOTE_HTTPS_PLAN.md). Physical cross-machine
+deployment, other operating systems, full-suite reruns and production qualification
+remain separate. G14 and the broader remote acceptance gate remain open.
 
 Before the new workflow is registered on the default branch, the existing manual
 release-candidate workflow provides a branch-dispatch entry point:

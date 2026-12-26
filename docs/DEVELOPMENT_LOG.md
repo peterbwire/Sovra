@@ -14750,3 +14750,23 @@ workflow that calls the same reusable HTTPS workflow on the selected branch.
 Default false preserves ordinary release-candidate verification; true disables
 those jobs and runs only isolated HTTPS. No merge, publication or broadened token
 permissions. YAML checks confirm mutually exclusive modes and reusable wiring.
+
+## 2026-12-26 — Hosted isolated-network CLI acceptance passed
+
+Pushed through `3e5dafc` and dispatched `release-candidate.yml` on
+`compiler/g14-http-client-library` with `g14_isolated_https=true`. Run 51883302593
+succeeded: CLI build, four topology tests, six HTTPS cases and retained artifact.
+The normal candidate/MSRV jobs were intentionally skipped. Downloaded artifact
+17885859739 and verified its ZIP SHA-256 against GitHub's digest. Its report has
+six zero exit codes, distinct namespaces, a private non-local client route and
+matching start/end source fingerprints. See the [acceptance record](reference/https-namespace-acceptance.md)
+for hashes, scope and retention. This closes the bounded hosted CLI gate only;
+native non-loopback, additional destination/port isolation and broader production
+qualification remain open. G14 stays active. No merge or release was performed.
+
+Documentation validation: `node scripts/check-doc-links.mjs` passed (390 Markdown
+files, 1,964 local links); `git diff --check` passed. An initial attempt used the
+nonexistent `scripts/check-doc-links.py` and failed before running any check;
+the existing JavaScript checker above was then used. External URLs and heading
+fragments were not checked. No full Rust suite was rerun for this documentation-only
+result update; hosted evidence remains tied to `3e5dafc`.

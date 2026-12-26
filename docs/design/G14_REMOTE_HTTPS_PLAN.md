@@ -192,7 +192,8 @@ production readiness claim follows, and G14 remains active.
 An opt-in [manual workflow and namespace fixture](../reference/https-namespace-acceptance.md)
 now provide a path to milestone 4's isolated-network CLI evidence. Separate client/
 peer namespaces use a private veth route; test execution drops setup privileges.
-Topology-admission unit checks and existing local-interface regressions pass, but
-actual namespace setup, execution and cleanup have not run here or in hosted CI.
-Milestone 4 remains open; this scaffolding is not acceptance evidence. Native and
-additional destination isolation cases remain later work.
+Hosted run 51883302593 passed on `3e5dafc` on 2026-12-26: four topology tests and
+six CLI cases, with distinct namespace identities, a non-local private route and
+matching start/end source hashes. The linked report records artifact identity and
+limits. Milestone 4 remains open for native execution and additional destination/
+port isolation. Physical cross-machine and production acceptance are not implied.

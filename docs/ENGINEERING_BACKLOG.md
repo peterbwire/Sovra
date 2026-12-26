@@ -92,17 +92,18 @@ The [remote HTTPS proposal](design/G14_REMOTE_HTTPS_PLAN.md) specifies a separat
 opt-in IPv4 grant list, unchanged source API and trust verification, bounded
 connect-timeout tradeoff, no DNS/retries/proxies, and required actual non-loopback
 acceptance. The founder approved this bounded strategy. Policy snapshots and the owned exact-address connection path are implemented;
-source/native acceptance has loopback-address evidence. Actual non-loopback
-acceptance remains open. Full expanded Linux qualification passed through
+source/native acceptance has loopback-address evidence. CLI non-loopback acceptance now includes the bounded hosted namespace result below;
+native non-loopback acceptance remains open. Full expanded Linux qualification passed through
 `08566d1`; do not count policy parsing or
 loopback peers as remote qualification.
 
 A09 now has [same-host non-loopback CLI evidence](reference/https-local-interface-acceptance.md).
-Controlled cross-machine/routed-namespace and native acceptance remain open;
-namespace setup is blocked by the current workspace's read-only uid_map. Preserve
-this infrastructure gate rather than substituting loopback or a local kernel route.
+Native non-loopback and physical cross-machine acceptance remain open. The local
+workspace cannot create the topology; hosted execution supplies the separate
+namespace evidence below.
 
 An opt-in [isolated-network HTTPS workflow](reference/https-namespace-acceptance.md)
-is implemented but unexecuted. Next evidence step: run it on a capable disposable
-host, inspect topology/cleanup and retained results, then extend native/destination
-isolation coverage. Do not close A09 from local topology-unit tests alone.
+passed on hosted Linux at `3e5dafc` (run 51883302593): four topology tests and six
+CLI cases. The retained report confirms distinct namespaces and a non-local
+private-link route. Next extend native execution and destination/port isolation
+coverage. A09 remains partial; this does not establish production readiness.

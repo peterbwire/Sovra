@@ -58,5 +58,6 @@ G14 and offline packaging qualification remain separate gates.
 `--client-netns NAME` is reserved for the controlled [namespace harness](https-namespace-acceptance.md).
 It verifies distinct namespace identities and a non-local client route, then runs
 Sovra as the original unprivileged user inside that namespace. The report labels
-this scope separately. Default local-interface mode is unchanged. Hosted topology
-execution is still unverified; local regression success does not close that gate.
+this scope separately. Default local-interface mode is unchanged. Hosted Linux CLI topology execution passed on 2026-12-26; see the linked namespace
+report for the exact revision and artifact. Native and broader remote acceptance
+remain open.
