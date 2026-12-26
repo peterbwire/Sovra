@@ -14807,3 +14807,28 @@ Final documentation/shell checks: `bash -n scripts/test-https-namespaces.sh`,
 `node scripts/check-doc-links.mjs` (390 Markdown files, 1,967 local links), and
 `git diff --check` passed. External URLs and heading fragments were not checked.
 The documentation update follows the tested `1c6b6db` source fingerprint.
+
+## 2026-12-26 — Add neighboring endpoint isolation acceptance
+
+Acceptance criteria: preserve the existing HTTPS cases; an unavailable requested
+endpoint must not fall back to a reachable neighbor at another address or port;
+a grant under another alias must not authorize `api`. Observe CLI and native
+connections using calibrated TCP listeners, retain failures and preserve language/
+network-policy semantics. Native checks reuse existing assertion executables.
+
+Added opt-in isolation observations and client-context reachability probes before
+and after each fixture. The private namespace link now uses `/29` with an additional
+peer address `192.0.2.3`. No host/default routes or external destinations are added.
+The wrapper enables both address and port checks; direct runner defaults are unchanged.
+
+Local validation: `python3 -m unittest discover -s scripts/tests -p test_https_namespace.py`
+passed twelve tests. These include a real unexpected connection that must fail the
+observer, consumed positive probes, failed-probe refusal and invalid option refusal.
+`python3 scripts/test-https-local-interface.py --address 172.26.91.240 --isolation --neighbor-address 172.31.5.190`
+passed ten CLI cases with both probes and zero observed connections for both
+neighbors; evidence `20261226T145613.908272Z`, source start/end SHA-256
+`61d5ef88e87788c5e4ce88af427ae5fc85c3a232709ebccf4f17d430b1576f99` (before the final
+option-validation unit test and documentation edits). The default CLI command
+without isolation passed its original six cases, evidence `20261226T145654.498354Z`.
+Shell syntax, Python syntax and `git diff --check` passed. Native/isolation namespace
+acceptance remains pending the hosted run; local interface checks do not establish it.

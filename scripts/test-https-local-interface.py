@@ -14,6 +14,7 @@ import selectors
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,13 +108,39 @@ def run_native_case(executable, prefix, policy, name, output):
     return result
 
 
+
+def assert_no_connections(listener):
+    listener.setblocking(False)
+    try:
+        accepted, _ = listener.accept()
+    except BlockingIOError:
+        return
+    accepted.close()
+    raise RuntimeError('isolation violation: neighboring listener received a connection')
+
+
+def probe_neighbor(prefix, listener):
+    address, port = listener.getsockname()
+    subprocess.run(prefix + [sys.executable, '-c',
+        'import socket,sys; socket.create_connection((sys.argv[1],int(sys.argv[2])),timeout=3).close()',
+        address, str(port)], check=True, capture_output=True, text=True, timeout=10)
+    listener.settimeout(3)
+    accepted, _ = listener.accept()
+    accepted.close()
+    assert_no_connections(listener)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--address', required=True, type=local_address)
     parser.add_argument('--compiler', type=Path, default=ROOT / 'target/debug/svr')
     parser.add_argument('--client-netns', help='opt-in distinct client namespace; requires passwordless sudo for ip netns exec')
     parser.add_argument('--native', action='store_true', help='also build and execute standalone HTTPS cases')
+    parser.add_argument('--isolation', action='store_true', help='verify no fallback to a watched neighboring port')
+    parser.add_argument('--neighbor-address', type=local_address, help='with --isolation, also verify a distinct assigned peer address')
     args = parser.parse_args()
+    if args.neighbor_address and (not args.isolation or args.neighbor_address == args.address):
+        parser.error('--neighbor-address requires --isolation and a different address')
     compiler = args.compiler.resolve()
     addresses = json.loads(subprocess.check_output(['ip', '-j', '-4', 'address', 'show'], text=True))
     interfaces = [entry['ifname'] for entry in addresses
@@ -121,7 +148,14 @@ def main():
                   and any(item.get('local') == args.address for item in entry.get('addr_info', []))]
     if not interfaces:
         raise ValueError('address must belong to a local non-loopback interface')
+    if args.neighbor_address and not any(
+            'LOOPBACK' not in entry.get('flags', []) and any(
+                item.get('local') == args.neighbor_address for item in entry.get('addr_info', []))
+            for entry in addresses):
+        raise ValueError('neighbor address must belong to a local non-loopback interface')
     prefix, topology = client_context(args.client_netns, args.address) if args.client_netns else ([], {})
+    if args.neighbor_address and args.client_netns:
+        _, topology['neighbor'] = client_context(args.client_netns, args.neighbor_address)
     spec = importlib.util.spec_from_file_location('qualify_g14', ROOT / 'scripts/qualify-g14.py')
     qualifier = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(qualifier)
@@ -239,6 +273,43 @@ fn main(){
                 else:
                     accepted.close()
                     raise RuntimeError('refused requests opened a socket')
+            if args.isolation:
+                report['isolation'] = []
+                for kind, neighbor_address in [('port', args.address)] + (
+                        [('address', args.neighbor_address)] if args.neighbor_address else []):
+                    # Bound but not listening: the granted tuple stays reserved and refuses TCP.
+                    with socket.socket() as reserved, socket.socket() as watched:
+                        reserved.bind((args.address, 0))
+                        granted_port = reserved.getsockname()[1]
+                        watched.bind((neighbor_address, granted_port if kind == 'address' else 0))
+                        watched.listen()
+                        observation = dict(kind=kind, granted=[args.address, granted_port],
+                                           neighbor=list(watched.getsockname()), cases=[],
+                                           probe_before=False, probe_after=False)
+                        report['isolation'].append(observation)
+                        probe_neighbor(prefix, watched)
+                        observation['probe_before'] = True
+                        for native in ([False, True] if executables else [False]):
+                            for missing_alias in [False, True]:
+                                case_name = ('native-' if native else '') + 'isolation-' + kind + (
+                                    '-missing-alias' if missing_alias else '-no-fallback')
+                                grants = policy(granted_port)
+                                neighbor_grant = dict(grants['remote_tls_clients'][0], alias='neighbor',
+                                                      address=neighbor_address, port=watched.getsockname()[1])
+                                grants['remote_tls_clients'] = ([neighbor_grant] if missing_alias else
+                                                               grants['remote_tls_clients'] + [neighbor_grant])
+                                if native:
+                                    executable = executables['missing-grant' if missing_alias else 'http-truncate']
+                                    for grant in grants['remote_tls_clients']:
+                                        grant['trust_file'] = str(executable.parent / 'root.der')
+                                    report['cases'].append(run_native_case(executable, prefix, grants, case_name, output))
+                                else:
+                                    run_case(case_name, request, grants,
+                                             'error:authority' if missing_alias else 'error:io')
+                                assert_no_connections(watched)
+                                observation['cases'].append(dict(name=case_name, unexpected_connections=0))
+                        probe_neighbor(prefix, watched)
+                        observation['probe_after'] = True
             report['source_sha256_end'] = qualifier.fingerprint()
             if report['source_sha256_end'] != report['source_sha256']:
                 raise RuntimeError('source changed during acceptance')

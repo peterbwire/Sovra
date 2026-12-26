@@ -40,12 +40,13 @@ ip link set "$a" netns "$client"
 # Once moved, deleting the client namespace also removes the link pair.
 link_created=0
 ip link set "$b" netns "$peer"
-ip -n "$client" address add 192.0.2.1/30 dev "$a"
-ip -n "$peer" address add 192.0.2.2/30 dev "$b"
+ip -n "$client" address add 192.0.2.1/29 dev "$a"
+ip -n "$peer" address add 192.0.2.2/29 dev "$b"
+ip -n "$peer" address add 192.0.2.3/29 dev "$b"
 ip -n "$client" link set lo up
 ip -n "$peer" link set lo up
 ip -n "$client" link set "$a" up
 ip -n "$peer" link set "$b" up
 ip netns exec "$peer" runuser -u "$SUDO_USER" -- \
     python3 "$root/scripts/test-https-local-interface.py" \
-    --address 192.0.2.2 --client-netns "$client" --native
+    --address 192.0.2.2 --client-netns "$client" --native --isolation --neighbor-address 192.0.2.3

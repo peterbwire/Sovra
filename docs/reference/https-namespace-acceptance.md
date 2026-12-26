@@ -8,7 +8,8 @@ It is not automatically added to every PR or silently counted in full G14.
 
 The [setup script](../../scripts/test-https-namespaces.sh) requires sudo from a
 non-root user. It creates two uniquely named network namespaces and a veth pair,
-assigns 192.0.2.1/30 and 192.0.2.2/30, and enables only that private connected route.
+assigns 192.0.2.1/29 to the client and 192.0.2.2/29 plus 192.0.2.3/29 to the peer,
+and enables only that private connected route.
 No host routes, default gateways, forwarding or external services are configured.
 On exit it kills remaining fixture namespace processes, deletes the namespaces
 and removes any link left by partial setup. It does not modify existing namespaces.
@@ -132,3 +133,30 @@ This completes bounded native HTTPS namespace acceptance. Denied neighboring
 address/port cases with observed listeners remain next, alongside the broader
 remote strategy's remaining qualification. This does not qualify physical hosts,
 other operating systems, production services or the full G14 suite.
+
+## Neighboring endpoint isolation — implementation pending hosted acceptance
+
+The wrapper now uses a private `/29` link: client `192.0.2.1`, primary peer
+`192.0.2.2`, and neighboring peer address `192.0.2.3`. It passes `--isolation
+--neighbor-address 192.0.2.3`; no host/default route or forwarding is added.
+Direct runner invocations retain their existing behavior unless `--isolation`
+is supplied. A neighbor address must differ from the primary address, be assigned
+to a local non-loopback interface, and have a validated client route in namespace
+mode. `--isolation` alone checks a neighboring port.
+
+Each fixture holds the requested `api` tuple bound but not listening. A watched
+listener is reachable at either the same address/different port or a different
+address/same port. The neighbor is explicitly granted under alias `neighbor`.
+Requesting `api` must return `error:io`, without falling back to that other grant.
+Removing the `api` grant must instead return `error:authority`; another alias's
+grant cannot authorize the request. The watcher checks for unexpected queued TCP
+connections after every case. Independent Python TCP probes from the client
+context must connect before and after the cases, and their connections are consumed
+separately. Unreachable observers, wrong errors and unexpected connections fail.
+
+CLI and native execution use the same assertions. The existing native I/O-error
+and authority-error executables are reused after source removal with their cleared
+environment; no extra builds, runtime dependencies or language changes are added.
+The complete namespace run now expects 18 cases: the previous ten plus eight
+isolation cases. Reports retain actual granted/neighbor tuples, both probe results
+and per-case observations. Hosted execution of this extension is not yet verified.
