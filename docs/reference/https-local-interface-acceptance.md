@@ -59,5 +59,25 @@ G14 and offline packaging qualification remain separate gates.
 It verifies distinct namespace identities and a non-local client route, then runs
 Sovra as the original unprivileged user inside that namespace. The report labels
 this scope separately. Default local-interface mode is unchanged. Hosted Linux CLI topology execution passed on 2026-12-26; see the linked namespace
-report for the exact revision and artifact. Native and broader remote acceptance
+report for the exact revision and artifact. Native namespace acceptance also passed at the later `1c6b6db` checkpoint in that
+report. Neighboring destination/port isolation and broader remote qualification
 remain open.
+
+## Same-host native checkpoint — 2026-12-26
+
+`python3 scripts/test-https-local-interface.py --address 172.26.91.240 --native`
+passed ten cases (six CLI, four native) at the source state committed as `1c6b6db`.
+Evidence: `target/checked-evidence/https-local-interface/20261226T143620.876186Z`.
+Native source projects were removed, external policy/trust retained, and launches
+used an empty environment except `PATH=/nonexistent`. Native assertions check the
+exact success response and TLS, I/O and authority errors. This same-host run used
+the kernel local route; separate hosted namespace evidence is linked above.
+
+Start/end source SHA-256:
+`73514f6a6f65773bf28500c22e94e906b15480815310a80a699c5faec6281c60`.
+Compiler SHA-256:
+`a50cfb8b209ea3d910709782356f838829e19becd2d2391427ef62086d0e2460`.
+Execution including builds ran from `2026-12-26T14:36:21.569656+00:00` through
+`2026-12-26T14:51:56.996336+00:00`, Linux x86_64/glibc 2.41, Python 3.12.14.
+The default invocation without `--native` also passed its original six cases,
+retained at `20261226T143655.869418Z`. Documentation edits follow these fingerprints.

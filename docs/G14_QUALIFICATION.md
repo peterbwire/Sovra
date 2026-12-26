@@ -614,3 +614,15 @@ run and could terminate qualification before an evidence artifact was uploaded.
 The 26 qualification-runner regressions and YAML parsing/configuration checks
 pass locally. Hosted execution of this workflow change is not yet verified;
 local evidence does not establish ARM64 or cross-machine runtime acceptance.
+
+
+## Opt-in native HTTPS namespace evidence — 2026-12-26
+
+[Run 51963117836](https://github.com/peterbwire/Sovra/actions/runs/51963117836) passed
+seven harness tests and ten HTTPS cases at `1c6b6db`, including four native
+executables after source removal with an empty environment except a cleared PATH.
+The [namespace acceptance record](reference/https-namespace-acceptance.md) retains
+exact topology, fingerprints, artifact digest and limits. Normal candidate/MSRV
+jobs were deliberately skipped. This separate manual check does not replace the
+full frozen-source result or establish a new full-suite pass. Neighboring address/
+port isolation, broader platform and production acceptance remain open.

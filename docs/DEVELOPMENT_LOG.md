@@ -14770,3 +14770,40 @@ nonexistent `scripts/check-doc-links.py` and failed before running any check;
 the existing JavaScript checker above was then used. External URLs and heading
 fragments were not checked. No full Rust suite was rerun for this documentation-only
 result update; hosted evidence remains tied to `3e5dafc`.
+
+
+## 2026-12-26 — Native HTTPS across isolated namespaces
+
+Acceptance criteria: preserve the existing six CLI cases; run standalone native
+HTTPS after source removal with external policy/trust and a cleared environment;
+assert the exact successful response or expected TLS/I/O/authority error; retain
+failure evidence rather than skip unavailable topology, build or launch steps.
+No language semantics, compiler/runtime implementation or dependency changed.
+
+Added `--native` and enabled it in the namespace wrapper. Four release-mode
+executables contain case-specific Sovra assertions; three harness unit tests
+cover build failure, launch status/output refusal and environment clearing after
+namespace entry. A first local fixture incorrectly used bare `print`, which this
+generic package check rejected with E3123. Replaced that fixture with assertions,
+without changing language behavior. The failed report remains at
+`target/checked-evidence/https-local-interface/20261226T143526.378001Z`.
+
+Validation:
+
+- `python3 -m unittest discover -s scripts/tests -p test_https_namespace.py`: seven passed locally and in hosted CI.
+- `python3 scripts/test-https-local-interface.py --address 172.26.91.240`: original six cases passed, evidence `20261226T143655.869418Z`.
+- The same command with `--native`: ten cases passed, evidence `20261226T143620.876186Z`; source projects removed, native output/status assertions passed and start/end source hashes matched.
+- Pushed `1c6b6db` to the existing G14 branch and dispatched `release-candidate.yml` with `g14_isolated_https=true`. Hosted run 51963117836 passed seven harness tests and ten HTTPS cases across distinct namespaces. Normal candidate/MSRV jobs were intentionally skipped.
+- Downloaded artifact 17918540243, verified its SHA-256 against GitHub, and checked all ten case outcomes, four native executable hashes, source removal, distinct namespaces, private-link route and matching source fingerprints. See the [acceptance record](reference/https-namespace-acceptance.md).
+
+The initial local interface query required network-enabled sandbox access; it
+succeeded once that access was supplied. This workspace still lacks sudo, so
+hosted CI supplied actual namespace execution. Full Rust/MSRV/other-OS suites were
+not rerun for this harness-only change. Native namespace acceptance is complete
+for this scope; neighboring address/port isolation is next. G14 remains partial.
+No merge or release was performed.
+
+Final documentation/shell checks: `bash -n scripts/test-https-namespaces.sh`,
+`node scripts/check-doc-links.mjs` (390 Markdown files, 1,967 local links), and
+`git diff --check` passed. External URLs and heading fragments were not checked.
+The documentation update follows the tested `1c6b6db` source fingerprint.

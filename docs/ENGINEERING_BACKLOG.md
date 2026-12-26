@@ -93,17 +93,18 @@ opt-in IPv4 grant list, unchanged source API and trust verification, bounded
 connect-timeout tradeoff, no DNS/retries/proxies, and required actual non-loopback
 acceptance. The founder approved this bounded strategy. Policy snapshots and the owned exact-address connection path are implemented;
 source/native acceptance has loopback-address evidence. CLI non-loopback acceptance now includes the bounded hosted namespace result below;
-native non-loopback acceptance remains open. Full expanded Linux qualification passed through
+native namespace acceptance now passes at `1c6b6db`; neighboring destination/port isolation remains open. Full expanded Linux qualification passed through
 `08566d1`; do not count policy parsing or
 loopback peers as remote qualification.
 
 A09 now has [same-host non-loopback CLI evidence](reference/https-local-interface-acceptance.md).
-Native non-loopback and physical cross-machine acceptance remain open. The local
+Physical cross-machine acceptance remains open. The local
 workspace cannot create the topology; hosted execution supplies the separate
 namespace evidence below.
 
 An opt-in [isolated-network HTTPS workflow](reference/https-namespace-acceptance.md)
 passed on hosted Linux at `3e5dafc` (run 51883302593): four topology tests and six
 CLI cases. The retained report confirms distinct namespaces and a non-local
-private-link route. Next extend native execution and destination/port isolation
-coverage. A09 remains partial; this does not establish production readiness.
+private-link route. The later `1c6b6db` run 51963117836 additionally passed four native cases,
+with source removal and cleared environment. Next extend neighboring destination/
+port isolation coverage for CLI/native execution. A09 remains partial; this does not establish production readiness.

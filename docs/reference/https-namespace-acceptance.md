@@ -1,7 +1,7 @@
 # Isolated-network HTTPS acceptance
 
-Status: **hosted Linux isolated-network CLI acceptance passed on 2026-12-26**.
-This is an opt-in CLI test, not production, physical cross-machine or native
+Status: **hosted Linux isolated-network CLI and native acceptance passed on 2026-12-26**.
+This is an opt-in CLI/native test, not production or physical cross-machine
 acceptance. The [manual workflow](../../.github/workflows/g14-routed-https.yml)
 builds the checked-out CLI and runs the fixture on disposable Ubuntu 24.04.
 It is not automatically added to every PR or silently counted in full G14.
@@ -38,7 +38,9 @@ evidence on failure, within its 30-minute job cap.
 
 Four unit tests exercise topology admission, including same-namespace, local,
 missing, ambiguous and unreachable route refusals and invalid namespace names.
-Shell syntax and workflow YAML parse checks pass. The existing same-host six-case
+Three additional unit tests reject native build/launch failures and unexpected output,
+and check environment clearing after namespace entry. Shell syntax checks pass;
+the prior workflow YAML checks remain applicable (workflow YAML is unchanged). The existing same-host six-case
 runner still passes after the opt-in extension.
 
 [Hosted run 51883302593](https://github.com/peterbwire/Sovra/actions/runs/51883302593)
@@ -64,7 +66,8 @@ Execution ran from `2026-12-26T02:22:18.165003+00:00` to
 Artifact retention expires 2027-03-26; this document preserves the bounded result,
 not the complete logs after their expiry.
 
-Next add native execution and destination/port isolation cases required by the
+The original CLI-only run is superseded for native coverage by the checkpoint
+below. Next add destination/port isolation cases required by the
 [remote strategy](../design/G14_REMOTE_HTTPS_PLAN.md). Physical cross-machine
 deployment, other operating systems, full-suite reruns and production qualification
 remain separate. G14 and the broader remote acceptance gate remain open.
@@ -80,3 +83,52 @@ That explicit boolean runs only the reusable isolated-HTTPS workflow; ordinary
 release-candidate jobs are disabled for this mode. The default remains false,
 preserving normal release-candidate verification. This does not merge the branch
 or publish a release. Both manual entry points use the same acceptance job.
+
+## Native acceptance checkpoint — 2026-12-26
+
+The namespace wrapper now opts into `--native`. The runner builds four release-mode
+executables offline, each asserting its exact expected result: successful fixed
+HTTP response, `error:tls` for wrong certificate identity, `error:io` for truncated
+TLS, and `error:authority` for missing grants. It deletes each source project before
+launch, copies public fixture trust into the distribution directory, and runs with
+an empty environment except `PATH=/nonexistent`. Environment clearing happens
+after namespace entry and privilege drop. Policy and trust remain external.
+No compiler, source project or language runtime is invoked at application launch;
+the compiler/toolchain remains installed on the test host. This is not an installed-
+payload removal or cross-platform packaging test.
+
+Acceptance requires all six existing CLI cases and four native cases to pass,
+with exact native assertions, zero exit status and no unexpected output. Build,
+launch, peer, topology or source-fingerprint failures leave the report unsuccessful;
+none are converted into skips. Each native build has a 900-second cap, and logs
+and executable hashes are retained. The workflow retains its 30-minute overall cap.
+No compiler/runtime semantics, policy contract or dependency changed.
+
+[Hosted run 51963117836](https://github.com/peterbwire/Sovra/actions/runs/51963117836)
+passed on `1c6b6db988cf826a2947be17f2321864564db98e`: seven harness tests and ten
+HTTPS cases. Normal candidate/MSRV jobs were intentionally skipped. Artifact
+`sovra-g14-isolated-https`, ID `17918540243`, contains report directory
+`20261226T144533.692837Z`. Its downloaded ZIP matches GitHub's SHA-256 digest:
+`45e7f3159b1e54224bd25ea47e0e04a7706a556732b639a72889c733a00b3d1c`.
+Retention expires 2027-03-26.
+
+The report confirms distinct client `net:[4026532314]` and server
+`net:[4026532373]`, with client route `192.0.2.1` to `192.0.2.2` via `gc2619`
+and peer interface `gp2619`. Native source removal is true and all four native
+output checks pass. Start/end source hashes both equal
+`73514f6a6f65773bf28500c22e94e906b15480815310a80a699c5faec6281c60`.
+Compiler SHA-256:
+`6f4c5cec5b0ceb8c649392d7d41ce5c912dfd1774eaee957dbbabaf1dc3cc721`.
+The run spans `2026-12-26T14:45:33.974540+00:00` through
+`2026-12-26T14:51:37.049427+00:00`, Linux x86_64/glibc 2.39, Python 3.12.3.
+Native executable SHA-256 values:
+
+- Success: `a0ea9b924bcc2772c2326920d669c94e4428e07f393a7c25ca3cdbc0db7eb7f7`.
+- Wrong identity: `667df806871f4405db0975e1ac1de4350fbe0f17369cb8c594c124f6f3abb036`.
+- Truncated TLS: `fc6fcad379faaa74beb7c5a3c927c64191347bea91016ec40e9a2da75e3711ba`.
+- Missing grant: `33103a392f453ba0848eeafbccf239f4cb8beaaa1cfd96e3816c8b01078599e8`.
+
+This completes bounded native HTTPS namespace acceptance. Denied neighboring
+address/port cases with observed listeners remain next, alongside the broader
+remote strategy's remaining qualification. This does not qualify physical hosts,
+other operating systems, production services or the full G14 suite.

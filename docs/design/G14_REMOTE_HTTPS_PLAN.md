@@ -4,8 +4,8 @@ Status: **strategy approved; policy snapshots and owned connection path implemen
 Founder continuation after the concrete proposal approved this strategy.
 This extends the completed experimental loopback client, not its existing grants.
 The first two milestones capture remote metadata and connect through exact-address
-TLS grants. Source/native acceptance now has loopback-address evidence; actual non-loopback
-acceptance remains open. Full expanded Linux qualification passed at `08566d1`.
+TLS grants. Source/native acceptance now includes hosted private-link namespace evidence at
+`1c6b6db`; neighboring destination/port isolation remains open. Full expanded Linux qualification passed at `08566d1`.
 No dependency or syntax was added.
 
 ## Assessment and selected scope
@@ -195,5 +195,16 @@ peer namespaces use a private veth route; test execution drops setup privileges.
 Hosted run 51883302593 passed on `3e5dafc` on 2026-12-26: four topology tests and
 six CLI cases, with distinct namespace identities, a non-local private route and
 matching start/end source hashes. The linked report records artifact identity and
-limits. Milestone 4 remains open for native execution and additional destination/
-port isolation. Physical cross-machine and production acceptance are not implied.
+limits. The subsequent native checkpoint below closes native namespace execution;
+milestone 4 remains open for additional destination/port isolation. Physical cross-machine and production acceptance are not implied.
+
+## Native namespace checkpoint — 2026-12-26
+
+[Hosted run 51963117836](https://github.com/peterbwire/Sovra/actions/runs/51963117836)
+passed at `1c6b6db`: seven harness tests, six CLI cases and four native cases after
+source removal and environment clearing. The [acceptance record](../reference/https-namespace-acceptance.md)
+retains topology, exact source/compiler/executable hashes and artifact identity.
+Matching/wrong identity, truncated TLS and missing-authority behavior now have
+native private-link evidence. Next add denied neighboring address/port checks;
+milestone 4 and G14 remain partial. Installed-payload HTTPS, full-suite/other-host
+and production qualification are not established by this harness.
