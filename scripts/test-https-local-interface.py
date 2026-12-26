@@ -11,6 +11,7 @@ import ipaddress
 import json
 from pathlib import Path
 import selectors
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -53,11 +54,65 @@ def client_context(name, address):
     return prefix, dict(server_namespace=server_namespace, client_namespace=client_namespace, client_routes=routes)
 
 
+def prepare_native(compiler, directory, output, name, expected):
+    """Build once; retain only the executable and external trust at launch."""
+    project = directory / ('native-source-' + name)
+    distribution = directory / ('native-distribution-' + name)
+    project.mkdir()
+    distribution.mkdir()
+    (project / 'sovra.toml').write_text('[project]\nname="https-native"\nentry="main.svr"\n')
+    (project / 'main.svr').write_text('''fn fetch()->std::Result<String,std::Error>{
+ let request=std::json_parse("{\\"version\\":4,\\"op\\":\\"https.get\\",\\"endpoint\\":\\"api\\",\\"target\\":\\"/status?x=1\\"}")?;
+ let response=std::host_call(request)?;
+ return std::json_stringify(response);
+}
+fn main(){
+ let result=fetch();
+ let mut actual="";
+ match result {
+  std::Result::Ok(value)=>{actual=value;},
+  std::Result::Err(error)=>{actual="error:"+error.code;}
+ }
+ if (actual!=EXPECTED) {let failed=1/0;}
+}
+'''.replace("EXPECTED", json.dumps(expected)))
+    executable = distribution / 'https-client'
+    environment = dict(os.environ, CARGO_NET_OFFLINE='true', CARGO_BUILD_JOBS='1')
+    # sudo/runuser may reset PATH; rustup's normal per-user installation is explicit.
+    environment['PATH'] = str(Path(pwd.getpwuid(os.getuid()).pw_dir) / '.cargo/bin') + os.pathsep + environment.get('PATH', '')
+    with (output / ('native-' + name + '-build.log')).open('w') as log:
+        built = subprocess.run([str(compiler), 'build', *FLAGS, '--emit', 'exe',
+                                '--output', str(executable), str(project)],
+                               stdout=log, stderr=subprocess.STDOUT, env=environment, timeout=900)
+    if built.returncode:
+        raise RuntimeError('native build failed: ' + name + '; see build log')
+    shutil.copyfile(ROOT / 'tests/fixtures/tls-client/root.der', distribution / 'root.der')
+    shutil.rmtree(project)
+    return executable
+
+
+def run_native_case(executable, prefix, policy, name, output):
+    policy_path = executable.parent / 'policy.json'
+    policy_path.write_text(json.dumps(policy))
+    # Clear the application environment after namespace entry and privilege drop.
+    command = prefix + ['/usr/bin/env', '-i', 'PATH=/nonexistent', str(executable),
+                        '--host-policy', str(policy_path)]
+    completed = subprocess.run(command, cwd=executable.parent, capture_output=True,
+                               text=True, timeout=15)
+    (output / (name + '.log')).write_text(completed.stdout + completed.stderr)
+    result = dict(name=name, exit_code=completed.returncode,
+                  output_matches=not completed.stdout and not completed.stderr)
+    if completed.returncode or not result['output_matches']:
+        raise RuntimeError(name + ' failed; see retained log')
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--address', required=True, type=local_address)
     parser.add_argument('--compiler', type=Path, default=ROOT / 'target/debug/svr')
     parser.add_argument('--client-netns', help='opt-in distinct client namespace; requires passwordless sudo for ip netns exec')
+    parser.add_argument('--native', action='store_true', help='also build and execute standalone HTTPS cases')
     args = parser.parse_args()
     compiler = args.compiler.resolve()
     addresses = json.loads(subprocess.check_output(['ip', '-j', '-4', 'address', 'show'], text=True))
@@ -74,6 +129,8 @@ def main():
     output = ROOT / 'target/checked-evidence/https-local-interface' / stamp
     output.mkdir(parents=True, exist_ok=False)
     scope = 'Linux separate network namespaces over a private link; CLI only' if args.client_netns else 'Linux same-host non-loopback interface; not cross-machine'
+    if args.native:
+        scope = scope.replace('CLI only', 'CLI and native') + '; native source removed, environment cleared'
     report = dict(success=False, scope=scope, topology=topology,
                   address=args.address, interfaces=interfaces, source_sha256=qualifier.fingerprint(),
                   started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -85,6 +142,20 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix='svr-interface-https-') as directory:
             app = Path(directory)
+            peer_cases = [
+                ('http-fixed', 'fixture.test', '{"status":200,"headers":[["Content-Length","NA=="],["X-Binary","/w=="]],"body":"cG9uZw=="}'),
+                ('reject', 'wrong.test', 'error:tls'),
+                ('http-truncate', 'fixture.test', 'error:io'),
+            ]
+            executables = {}
+            if args.native:
+                for mode, _, expected in peer_cases + [('missing-grant', '', 'error:authority')]:
+                    executables[mode] = prepare_native(compiler, app, output, mode, expected)
+                report['native'] = dict(
+                    executables={name: hashlib.sha256(exe.read_bytes()).hexdigest()
+                                 for name, exe in executables.items()},
+                    source_removed=not any(app.glob('native-source-*')),
+                    environment='empty except PATH=/nonexistent')
             (app / 'sovra.toml').write_text('[project]\nname="https-interface"\nentry="main.svr"\n')
             policy_path = app / 'policy.json'
 
@@ -120,37 +191,43 @@ fn main(){
                     connect_ms=250)])
 
             request = dict(version=4, op='https.get', endpoint='api', target='/status?x=1')
-            for mode, name, expected in [
-                ('http-fixed', 'fixture.test', '{"status":200,"headers":[["Content-Length","NA=="],["X-Binary","/w=="]],"body":"cG9uZw=="}'),
-                ('reject', 'wrong.test', 'error:tls'),
-                ('http-truncate', 'fixture.test', 'error:io'),
-            ]:
-                with (output / (mode + '-peer.log')).open('w') as error_log:
-                    child = subprocess.Popen(['python3', str(ROOT / 'tests/fixtures/tls-client/peer.py'),
-                                              mode, args.address], stdout=subprocess.PIPE,
-                                             stderr=error_log, text=True)
-                    try:
-                        with selectors.DefaultSelector() as selector:
-                            selector.register(child.stdout, selectors.EVENT_READ)
-                            if not selector.select(10):
-                                raise RuntimeError('peer startup timeout')
-                            port = int(child.stdout.readline().strip())
-                        run_case(mode, request, policy(port, name), expected)
-                        remainder, _ = child.communicate(timeout=10)
-                        error_log.write(remainder)
-                        if child.returncode:
-                            raise RuntimeError('independent peer failed: ' + mode)
-                    finally:
-                        if child.poll() is None:
-                            child.kill()
-                        child.communicate(timeout=5)
-
+            for native in ([False, True] if executables else [False]):
+                for mode, name, expected in peer_cases:
+                    case_name = ('native-' if native else '') + mode
+                    with (output / (case_name + '-peer.log')).open('w') as error_log:
+                        child = subprocess.Popen(['python3', str(ROOT / 'tests/fixtures/tls-client/peer.py'),
+                                                  mode, args.address], stdout=subprocess.PIPE,
+                                                 stderr=error_log, text=True)
+                        try:
+                            with selectors.DefaultSelector() as selector:
+                                selector.register(child.stdout, selectors.EVENT_READ)
+                                if not selector.select(10):
+                                    raise RuntimeError('peer startup timeout')
+                                port = int(child.stdout.readline().strip())
+                            if native:
+                                executable = executables[mode]
+                                grants = policy(port, name)
+                                grants['remote_tls_clients'][0]['trust_file'] = str(executable.parent / 'root.der')
+                                report['cases'].append(run_native_case(executable, prefix, grants, case_name, output))
+                            else:
+                                run_case(mode, request, policy(port, name), expected)
+                            remainder, _ = child.communicate(timeout=10)
+                            error_log.write(remainder)
+                            if child.returncode:
+                                raise RuntimeError('independent peer failed: ' + mode)
+                        finally:
+                            if child.poll() is None:
+                                child.kill()
+                            child.communicate(timeout=5)
             with socket.socket() as neighbor:
                 neighbor.bind((args.address, 0))
                 neighbor.listen()
                 neighbor.setblocking(False)
                 port = neighbor.getsockname()[1]
                 run_case('missing-grant', request, dict(version=4), 'error:authority')
+                if executables:
+                    report['cases'].append(run_native_case(executables['missing-grant'], prefix,
+                        dict(version=4), 'native-missing-grant', output))
                 run_case('destination-override', dict(request, address=args.address, port=port),
                          policy(port), 'error:input')
                 run_case('plaintext-not-inherited', dict(version=4, op='net.connect', port=port),
@@ -172,7 +249,7 @@ fn main(){
     finally:
         report['finished_utc'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
         (output / 'verification.json').write_text(json.dumps(report, indent=2) + '\n')
-    print('PASS six HTTPS CLI cases:', scope, '; native/full qualification not implied')
+    print('PASS', len(report['cases']), 'HTTPS cases:', scope, '; full qualification not implied')
 
 
 if __name__ == '__main__':

@@ -1,6 +1,9 @@
 import importlib.util
 from pathlib import Path
 import unittest
+import tempfile
+import subprocess
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('acceptance', Path(__file__).resolve().parents[1] / 'test-https-local-interface.py')
 module = importlib.util.module_from_spec(spec)
@@ -27,3 +30,36 @@ class TopologyAdmission(unittest.TestCase):
         for name in ['', '../x', 'a b', 'a;id', 'a'*65]:
             with self.subTest(name=name), self.assertRaises(ValueError):
                 module.client_context(name, '192.0.2.2')
+
+
+class NativeEvidence(unittest.TestCase):
+    def test_output_and_status_are_both_required(self):
+        for status, stdout, stderr in [(1, '', ''), (0, 'unexpected\n', ''), (0, '', 'warning')]:
+            with self.subTest(status=status, stdout=stdout, stderr=stderr):
+                with tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    completed = subprocess.CompletedProcess([], status, stdout, stderr)
+                    with patch.object(module.subprocess, 'run', return_value=completed):
+                        with self.assertRaises(RuntimeError):
+                            module.run_native_case(root / 'client', [], {}, 'reject', root)
+                    self.assertEqual((root / 'reject.log').read_text(), stdout + stderr)
+
+    def test_environment_is_cleared_after_namespace_entry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            completed = subprocess.CompletedProcess([], 0, '', '')
+            with patch.object(module.subprocess, 'run', return_value=completed) as run:
+                result = module.run_native_case(root / 'client', ['namespace-entry'], {},
+                                                'denied', root)
+            self.assertTrue(result['output_matches'])
+            self.assertEqual(run.call_args.args[0], ['namespace-entry', '/usr/bin/env', '-i',
+                'PATH=/nonexistent', str(root / 'client'), '--host-policy', str(root / 'policy.json')])
+            self.assertEqual(run.call_args.kwargs['cwd'], root)
+
+    def test_build_failure_cannot_reach_launch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(module.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1)):
+                with self.assertRaisesRegex(RuntimeError, 'native build failed'):
+                    module.prepare_native(Path('/compiler'), root, root, 'reject', 'error:tls')
+            self.assertTrue((root / 'native-source-reject/main.svr').exists())

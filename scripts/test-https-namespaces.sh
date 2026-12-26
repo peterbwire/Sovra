@@ -48,4 +48,4 @@ ip -n "$client" link set "$a" up
 ip -n "$peer" link set "$b" up
 ip netns exec "$peer" runuser -u "$SUDO_USER" -- \
     python3 "$root/scripts/test-https-local-interface.py" \
-    --address 192.0.2.2 --client-netns "$client"
+    --address 192.0.2.2 --client-netns "$client" --native
