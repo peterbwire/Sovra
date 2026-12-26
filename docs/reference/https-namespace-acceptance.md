@@ -49,3 +49,15 @@ CLI acceptance complete. Then add native execution and destination/port isolatio
 cases as required by the [remote strategy](../design/G14_REMOTE_HTTPS_PLAN.md).
 Physical cross-machine deployment, other operating systems and production
 qualification remain separate even after an isolated-network pass.
+
+Before the new workflow is registered on the default branch, the existing manual
+release-candidate workflow provides a branch-dispatch entry point:
+
+```sh
+gh workflow run release-candidate.yml --repo peterbwire/Sovra --ref YOUR_BRANCH -f g14_isolated_https=true
+```
+
+That explicit boolean runs only the reusable isolated-HTTPS workflow; ordinary
+release-candidate jobs are disabled for this mode. The default remains false,
+preserving normal release-candidate verification. This does not merge the branch
+or publish a release. Both manual entry points use the same acceptance job.

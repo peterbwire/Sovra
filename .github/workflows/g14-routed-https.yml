@@ -2,6 +2,7 @@ name: G14 isolated-network HTTPS acceptance
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

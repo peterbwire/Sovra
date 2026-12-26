@@ -14740,3 +14740,13 @@ workflow was not triggered. Nothing pushed or merged.
 Documentation links passed (390 files, 1,962 local links), and `git diff --check`
 passed. External URLs and heading fragments were not checked. The prior full
 G14 result remains tied to its recorded revision; no new full pass is implied.
+
+## 2026-12-25 — Push and dispatch isolated-network acceptance
+
+Pushed G14 through `23ddbda`; existing draft PR #19 remains open. Direct dispatch
+of the new workflow returned GitHub 404 because it is not registered on the default
+branch. Added a boolean opt-in to the existing registered release-candidate
+workflow that calls the same reusable HTTPS workflow on the selected branch.
+Default false preserves ordinary release-candidate verification; true disables
+those jobs and runs only isolated HTTPS. No merge, publication or broadened token
+permissions. YAML checks confirm mutually exclusive modes and reusable wiring.
