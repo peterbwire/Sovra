@@ -93,7 +93,8 @@ opt-in IPv4 grant list, unchanged source API and trust verification, bounded
 connect-timeout tradeoff, no DNS/retries/proxies, and required actual non-loopback
 acceptance. The founder approved this bounded strategy. Policy snapshots and the owned exact-address connection path are implemented;
 source/native acceptance has loopback-address evidence. CLI non-loopback acceptance now includes the bounded hosted namespace result below;
-native namespace acceptance now passes at `1c6b6db`; neighboring destination/port isolation remains open. Full expanded Linux qualification passed through
+native namespace and neighboring address/port isolation acceptance now pass at
+`a45d8cf` (run 52105923966). Full expanded Linux qualification passed through
 `08566d1`; do not count policy parsing or
 loopback peers as remote qualification.
 
@@ -106,5 +107,8 @@ An opt-in [isolated-network HTTPS workflow](reference/https-namespace-acceptance
 passed on hosted Linux at `3e5dafc` (run 51883302593): four topology tests and six
 CLI cases. The retained report confirms distinct namespaces and a non-local
 private-link route. The later `1c6b6db` run 51963117836 additionally passed four native cases,
-with source removal and cleared environment. Next extend neighboring destination/
-port isolation coverage for CLI/native execution. A09 remains partial; this does not establish production readiness.
+with source removal and cleared environment. Run 52105923966 at `a45d8cf` subsequently passed twelve harness tests and
+eighteen CLI/native cases, closing bounded neighboring address/port isolation.
+Next: verify HTTPS execution from a relocated offline toolchain payload after
+installation/source removal, then refresh consolidated frozen-source qualification.
+A09 and G14 remain partial; this does not establish production readiness.

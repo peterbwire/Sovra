@@ -1,6 +1,6 @@
 # Isolated-network HTTPS acceptance
 
-Status: **hosted Linux isolated-network CLI and native acceptance passed on 2026-12-26**.
+Status: **hosted Linux CLI/native and neighboring endpoint isolation passed on 2026-12-27**.
 This is an opt-in CLI/native test, not production or physical cross-machine
 acceptance. The [manual workflow](../../.github/workflows/g14-routed-https.yml)
 builds the checked-out CLI and runs the fixture on disposable Ubuntu 24.04.
@@ -67,8 +67,8 @@ Execution ran from `2026-12-26T02:22:18.165003+00:00` to
 Artifact retention expires 2027-03-26; this document preserves the bounded result,
 not the complete logs after their expiry.
 
-The original CLI-only run is superseded for native coverage by the checkpoint
-below. Next add destination/port isolation cases required by the
+The original CLI-only run is superseded by the native and isolation checkpoints
+below. Remaining packaging and full qualification follow the
 [remote strategy](../design/G14_REMOTE_HTTPS_PLAN.md). Physical cross-machine
 deployment, other operating systems, full-suite reruns and production qualification
 remain separate. G14 and the broader remote acceptance gate remain open.
@@ -129,12 +129,12 @@ Native executable SHA-256 values:
 - Truncated TLS: `fc6fcad379faaa74beb7c5a3c927c64191347bea91016ec40e9a2da75e3711ba`.
 - Missing grant: `33103a392f453ba0848eeafbccf239f4cb8beaaa1cfd96e3816c8b01078599e8`.
 
-This completes bounded native HTTPS namespace acceptance. Denied neighboring
-address/port cases with observed listeners remain next, alongside the broader
-remote strategy's remaining qualification. This does not qualify physical hosts,
+This completed bounded native HTTPS namespace acceptance. Neighboring address/
+port checks were still open at that checkpoint; the subsequent result below
+closes those checks. The broader remote strategy's qualification remains separate. This does not qualify physical hosts,
 other operating systems, production services or the full G14 suite.
 
-## Neighboring endpoint isolation — implementation pending hosted acceptance
+## Neighboring endpoint isolation — hosted pass on 2026-12-27
 
 The wrapper now uses a private `/29` link: client `192.0.2.1`, primary peer
 `192.0.2.2`, and neighboring peer address `192.0.2.3`. It passes `--isolation
@@ -159,4 +159,36 @@ and authority-error executables are reused after source removal with their clear
 environment; no extra builds, runtime dependencies or language changes are added.
 The complete namespace run now expects 18 cases: the previous ten plus eight
 isolation cases. Reports retain actual granted/neighbor tuples, both probe results
-and per-case observations. Hosted execution of this extension is not yet verified.
+and per-case observations. Hosted execution passed as recorded below.
+
+
+[Hosted run 52105923966](https://github.com/peterbwire/Sovra/actions/runs/52105923966)
+passed on `a45d8cfdfecfeb9b22ac019bbc27922bfaf4f1d4`: twelve harness tests and
+18 cases (ten CLI, eight native). Normal candidate/MSRV jobs were intentionally
+skipped. Artifact `sovra-g14-isolated-https`, ID `17975261507`, contains report
+`20261227T120640.495136Z/verification.json` and retained logs. Its downloaded ZIP
+matches GitHub's SHA-256:
+`8c96f58c7a908b5074942f4cd202e06c1e1161918fc6f6eb78ce7dae9043386d`.
+Artifact retention expires 2027-03-27.
+
+The client namespace `net:[4026532265]` differs from peer `net:[4026532326]`.
+Both `192.0.2.2` and `192.0.2.3` are reached from `192.0.2.1` via `gc2832`.
+The port fixture reserved `192.0.2.2:54685` and watched `192.0.2.2:51255`;
+the address fixture reserved `192.0.2.2:50981` and watched `192.0.2.3:50981`.
+Both before/after probes passed for each observer. All eight isolation cases
+record zero unexpected connections; all eighteen execution cases exit zero.
+Native source removal and cleared-environment checks remain true. The four native
+executable hashes match the preceding checkpoint's recorded values.
+
+Start/end source SHA-256:
+`7ec2d2585815bd1fff6a9f6348d7c1a34c445c43872c4572417ddd759400121d`.
+Compiler SHA-256:
+`6f4c5cec5b0ceb8c649392d7d41ce5c912dfd1774eaee957dbbabaf1dc3cc721`.
+The report spans `2026-12-27T12:06:40.854932+00:00` through
+`2026-12-27T12:13:49.535858+00:00`, Linux x86_64/glibc 2.39, Python 3.12.3.
+
+This closes remote strategy milestone 4 for controlled Linux namespaces, including
+native and neighboring endpoint checks. Next verify an actual HTTPS exchange from
+a relocated offline toolchain payload and refresh the consolidated qualification.
+G14 remains partial. Physical cross-machine deployment, other operating systems
+and production readiness are not established by this evidence.

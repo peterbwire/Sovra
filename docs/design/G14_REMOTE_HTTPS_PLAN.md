@@ -5,7 +5,9 @@ Founder continuation after the concrete proposal approved this strategy.
 This extends the completed experimental loopback client, not its existing grants.
 The first two milestones capture remote metadata and connect through exact-address
 TLS grants. Source/native acceptance now includes hosted private-link namespace evidence at
-`1c6b6db`; neighboring destination/port isolation remains open. Full expanded Linux qualification passed at `08566d1`.
+`a45d8cf`, including neighboring address/port isolation. Milestone 4 is complete
+for controlled Linux namespaces; milestone 5 qualification remains partial.
+Full expanded Linux qualification passed at `08566d1`.
 No dependency or syntax was added.
 
 ## Assessment and selected scope
@@ -208,3 +210,22 @@ Matching/wrong identity, truncated TLS and missing-authority behavior now have
 native private-link evidence. Next add denied neighboring address/port checks;
 milestone 4 and G14 remain partial. Installed-payload HTTPS, full-suite/other-host
 and production qualification are not established by this harness.
+
+
+## Neighboring endpoint checkpoint — 2026-12-27
+
+[Run 52105923966](https://github.com/peterbwire/Sovra/actions/runs/52105923966) passed
+at `a45d8cf`: twelve harness tests and eighteen CLI/native cases. Calibrated TCP
+observers at another address/same port and the same address/another port remained
+uncontacted by all eight isolation cases. Positive probes before and after each
+fixture confirmed reachability from the client namespace. Exact error assertions
+and external alias grants verify no fallback or borrowing of another alias's
+permissions. The [evidence record](../reference/https-namespace-acceptance.md)
+retains artifact identity, actual tuples, topology and fingerprints.
+
+This supersedes earlier pending milestone-4 notes above: controlled Linux
+non-loopback acceptance is complete. Milestone 5 remains partial. Next exercise
+HTTPS from the relocated offline compiler/runtime payload, remove the installation
+and source before launch, and refresh consolidated frozen-source qualification.
+Existing packaging evidence tests signal-server startup/shutdown; it does not
+establish that HTTPS exchange. G14, additional-host and production gates remain open.

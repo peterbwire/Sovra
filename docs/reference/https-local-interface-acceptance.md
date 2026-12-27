@@ -60,8 +60,8 @@ It verifies distinct namespace identities and a non-local client route, then run
 Sovra as the original unprivileged user inside that namespace. The report labels
 this scope separately. Default local-interface mode is unchanged. Hosted Linux CLI topology execution passed on 2026-12-26; see the linked namespace
 report for the exact revision and artifact. Native namespace acceptance also passed at the later `1c6b6db` checkpoint in that
-report. Neighboring destination/port isolation and broader remote qualification
-remain open.
+report. Neighboring destination/port isolation subsequently passed at `a45d8cf` in that
+namespace report. Broader remote qualification remains open.
 
 ## Same-host native checkpoint — 2026-12-26
 

@@ -14832,3 +14832,34 @@ option-validation unit test and documentation edits). The default CLI command
 without isolation passed its original six cases, evidence `20261226T145654.498354Z`.
 Shell syntax, Python syntax and `git diff --check` passed. Native/isolation namespace
 acceptance remains pending the hosted run; local interface checks do not establish it.
+
+
+## 2026-12-27 — Hosted neighboring endpoint isolation verified
+
+Resumed with `a45d8cf` already pushed and a clean checkout. No manual run existed
+for that revision, so dispatched `release-candidate.yml` on the G14 branch with
+`g14_isolated_https=true`. Run 52105923966 passed its CLI build, all twelve harness
+tests and eighteen execution cases (ten CLI, eight native). Normal candidate/MSRV
+jobs were intentionally skipped. No compiler/runtime source changed this turn.
+
+Downloaded artifact 17975261507 and verified its ZIP digest against GitHub. Checked
+all eighteen unique successful cases, native source removal, four native executable
+hashes, matching start/end source hashes, distinct client/peer namespaces and
+non-local routes to both peer addresses. Both isolation fixtures contain four
+successful cases with zero unexpected connections and successful before/after
+TCP probes. See the [acceptance record](reference/https-namespace-acceptance.md)
+for exact tuples, hashes, times and artifact retention.
+
+Marked the bounded explicit-address HTTPS/non-loopback checklist item complete.
+Remote strategy milestone 4 is complete for controlled Linux namespaces; G14 is
+still partial. Next verify actual HTTPS from the relocated offline toolchain
+payload after installation and application removal, then refresh consolidated
+qualification. The prior packaging check covered signal-server behavior, and the
+full Rust/MSRV suite was not rerun here. Other hosts, physical cross-machine and
+production acceptance remain separate. No merge or release was performed.
+
+
+Kept milestone 5 as an explicit unchecked G14 checklist item. Documentation
+validation passed: `node scripts/check-doc-links.mjs` (390 Markdown files, 1,971
+local links) and `git diff --check`. External URLs and heading fragments were not
+checked. These documentation edits follow the tested `a45d8cf` source fingerprint.

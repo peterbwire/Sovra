@@ -626,3 +626,17 @@ exact topology, fingerprints, artifact digest and limits. Normal candidate/MSRV
 jobs were deliberately skipped. This separate manual check does not replace the
 full frozen-source result or establish a new full-suite pass. Neighboring address/
 port isolation, broader platform and production acceptance remain open.
+
+
+## Neighboring endpoint namespace evidence — 2026-12-27
+
+[Run 52105923966](https://github.com/peterbwire/Sovra/actions/runs/52105923966) passed
+at `a45d8cf`: twelve harness tests and eighteen CLI/native execution cases. Both
+neighboring address and port observers passed before/after reachability probes
+and recorded no unexpected connections for all eight isolation cases. The
+[acceptance record](reference/https-namespace-acceptance.md) retains exact hashes,
+artifact identity, topology and counts. This supersedes the preceding pending
+neighbor-isolation gate, completing remote strategy milestone 4's Linux namespace
+scope. Normal candidate/MSRV jobs were intentionally skipped; this is not a new
+full-suite pass. Relocated offline HTTPS execution and refreshed consolidated
+qualification remain next, with platform/production gates separate.
