@@ -14863,3 +14863,47 @@ Kept milestone 5 as an explicit unchecked G14 checklist item. Documentation
 validation passed: `node scripts/check-doc-links.mjs` (390 Markdown files, 1,971
 local links) and `git diff --check`. External URLs and heading fragments were not
 checked. These documentation edits follow the tested `a45d8cf` source fingerprint.
+
+## 2026-12-27 — Preserve policy API while reducing Windows enum size
+
+GitHub review before further work found the latest `67d2b81` CI run's Windows
+Clippy failure at `DataHostPolicy`: its network variant was at least 336 bytes
+versus 112 bytes for v3, triggering `large_enum_variant` under `-D warnings`.
+The failing baseline is job 161121414154 in run 52107136657. Both G14 Linux jobs,
+the Linux Rust job, Rust 1.74 and both G13 Linux jobs subsequently passed on that
+revision. macOS was cancelled because a hosted runner could not be acquired.
+CodeQL separately reported 34 findings in vendored Rustls/cc sources; those remain
+untriaged findings, not confirmed vulnerabilities or dismissed false positives.
+
+Moved only the private `NetworkHostV4.http` configuration into an owned Box.
+Public `DataHostPolicy::Network(NetworkHostV4)` construction and extraction remain
+unchanged. Limit validation and update ordering are unchanged, and each connection
+still receives copied limit values, not shared mutable configuration. This adds
+one allocation per host while reducing its inline size. No language semantics,
+policy schema, dependency sources or lint settings changed.
+
+Local validation retained at `target/checked-evidence/windows-policy-layout/`:
+`cargo fmt --all -- --check` and
+`cargo clippy --locked --all-targets --all-features -- -D warnings` passed.
+The focused command below passed 111 tests across six targets, with no failures,
+ignored or filtered tests:
+
+```sh
+cargo test --locked --test network_policy_v4 --test network_host_v4 --test tls_policy_v4 --test tls_host_v4 --test http_exchange_v4 --test http_admission_v4
+```
+
+Its initial sandboxed attempt failed five admission tests because socket creation
+returned `Operation not permitted`; that log is retained as `tests.log`. The
+network-enabled retry is retained separately as `tests-network-enabled.log`.
+A local Windows GNU Clippy attempt could not reach Sovra checking because the
+MinGW C compiler required by ring is absent (`target/windows-clippy-before.log`).
+The actual Windows MSVC CI failure above is the regression baseline; hosted CI
+must verify the fix. No local Windows pass is claimed. The earlier interrupted
+validation session had no retained completion result and was not counted.
+
+`cargo +1.74.0 check --locked --all-targets` passed, as did documentation links
+(390 Markdown files, 1,971 local links) and `git diff --check`. External URLs and
+heading fragments were not checked. Rechecked GitHub before pushing: the previous
+Windows failure and macOS cancellation remain; both previous G14 Linux jobs passed.
+This focused change requires fresh CI and does not transfer those earlier full-run
+results to its new source revision.

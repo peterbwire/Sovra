@@ -112,3 +112,15 @@ eighteen CLI/native cases, closing bounded neighboring address/port isolation.
 Next: verify HTTPS execution from a relocated offline toolchain payload after
 installation/source removal, then refresh consolidated frozen-source qualification.
 A09 and G14 remain partial; this does not establish production readiness.
+
+
+## Immediate CI gate — 2026-12-27
+
+Before further G14 feature expansion, verify the focused private HTTP-limit boxing
+fix against Windows Clippy, triage the 34 CodeQL findings in vendored Rustls/cc,
+and obtain macOS runner evidence. The `67d2b81` Windows failure is a large policy
+enum variant; the change preserves public variant types and copied connection
+limits. Existing focused Linux policy/host/TLS/admission/exchange tests pass.
+Keep vendor files and scanner policy unchanged until findings are individually
+reviewed; alert severity alone does not establish exploitability. macOS cancellation
+was runner capacity, not a passing platform check. Recheck GitHub before each push.

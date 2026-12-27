@@ -93,7 +93,9 @@ pub struct NetworkHostV4 {
     drain_deadline: Option<std::time::Instant>,
     owners: BTreeMap<i64, Owner>,
     limits: NetworkLimits,
-    http: super::HttpExchangeLimits,
+    // Keep the public DataHostPolicy variants compact on every supported host.
+    // Limits remain uniquely owned and connections still receive value snapshots.
+    http: Box<super::HttpExchangeLimits>,
     http_access: Option<Box<super::HttpAccessPolicy>>,
     http_verifier: Option<super::http_authentication_v4::Verifier>,
     http_admission: Option<Box<super::http_admission_v4::HttpAdmission>>,
@@ -109,7 +111,7 @@ impl NetworkHostV4 {
             drain_deadline: None,
             owners: BTreeMap::new(),
             limits,
-            http: super::HttpExchangeLimits::DEFAULT,
+            http: Box::new(super::HttpExchangeLimits::DEFAULT),
             http_access: None,
             http_verifier: None,
             http_admission: None,
@@ -372,7 +374,7 @@ impl NetworkHostV4 {
                 "HTTP limits must be configured before socket creation",
             ));
         }
-        self.http = limits;
+        *self.http = limits;
         Ok(())
     }
     /// Configure trusted HTTP head admission before creating socket owners.
@@ -944,7 +946,7 @@ impl NetworkHostV4 {
                                 stream,
                                 accepted,
                                 self.limits,
-                                self.http,
+                                *self.http,
                             ) {
                                 Ok(pending) => pending,
                                 Err(e) => return Ok(Err(e)),
@@ -955,7 +957,7 @@ impl NetworkHostV4 {
                             stream,
                             accepted,
                             self.limits,
-                            self.http,
+                            *self.http,
                             checkpoint,
                         );
                     }
@@ -963,7 +965,7 @@ impl NetworkHostV4 {
                         stream,
                         accepted,
                         self.limits,
-                        self.http,
+                        *self.http,
                     ) {
                         Ok(pending) => pending,
                         Err(e) => return Ok(Err(e)),
