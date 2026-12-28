@@ -355,8 +355,28 @@ Implemented evidence:
 
 ## G14 — Resources, networking, HTTP and server lifecycle (active, partial)
 
-Current handoff (2026-12-04): resume the reusable Sovra HTTP client library above
-the constructed GET/response host API. The bounded Task Manager reviewability
+Current handoff (2026-12-09): the local Sovra HTTP client library now exposes
+GET/HEAD/DELETE/OPTIONS and bounded binary/JSON/UTF-8 text POST/PUT/PATCH start, poll/close and typed status/body/header/value checks above the host API. Explicit strict text/JSON response decoders and duplicate-preserving, ASCII-case-insensitive header lookup are now available in the library; these additions have focused evidence after the full checkpoint. Request/base-accessor and response-helper tests now live in separate consumer packages under the unchanged test budget, both included in qualification.
+The response reader also handles bounded informational prefixes and bodyless
+204/304 responses, bounded chunked GET bodies with empty trailers, and bounded
+close-delimited GET bodies that publish only at peer EOF. Constructed GET now
+permits explicit bounded trailer discard; defaults still reject nonempty trailers.
+Constructed methods also support a closed JSON/binary/plain-text Accept choice. DELETE and
+OPTIONS send no body and use ordinary response framing; OPTIONS * is unsupported.
+Constructed requests now support bounded explicit Origin metadata using the
+existing server validator, without changing transport or authority. Actual
+client/server integration covers exact admission, missing-Origin policy and
+403 refusal with cleanup; source/native reference-app acceptance is tracked in
+[the integration contract](design/G14_ORIGIN_ADMISSION_ACCEPTANCE.md).
+205 requires explicit zero-length framing. Continue broader
+response-protocol support (trailer retention/integrity, controlled headers and remaining methods/media types) and refresh
+restricted-profile qualification as capabilities change. The 2026-12-07 full
+frozen-source run passed all 16 stages: 854 Rust tests, 26 HTTP library tests,
+MSRV, security/language checks, all 37 example classifications and documentation.
+The prior timeout and catalog failure remain retained as historical evidence.
+See [qualification status](G14_QUALIFICATION.md). G14 remains active and partial;
+this result covers the documented Linux loopback profile. Library qualification now rejects empty or
+inconsistent successful-exit reports and retains named execution evidence. The bounded Task Manager reviewability
 pilot is closed locally with automated evidence retained in
 [its results](../benchmarks/review-pilot/RESULTS.md). Comparative reviewer speed
 and missed-bug rates remain unmeasured. Further benchmark expansion is deferred.
@@ -364,12 +384,30 @@ and missed-bug rates remain unmeasured. Further benchmark expansion is deferred.
 
 Master directive additions (proposed; see backlog IDs):
 
+- [ ] Clear current CI blockers before final G14 qualification: finish Windows execution and triage the 34 vendored-code CodeQL findings without blanket suppression. At `f1e82cf`, Windows Clippy and macOS CI passed, but the Windows TLS cancellation fixture failed on a connection-reset cleanup. Its focused fixture fix requires fresh CI; earlier successes do not qualify later revisions.
+
 - [x] A01 qualified authenticated SIGINT/SIGTERM shutdown with a pending verifier for Linux CLI and project-free native launches. See [signal evidence](reference/http-signal-launch-v4.md).
 - [x] Exercise the [loopback client](design/G14_LOOPBACK_CLIENT.md) against the Sovra HTTP server through both CLI and project-free native execution in the Linux G14 suite (A09).
 - [x] Implement the [bounded HTTP response reader and constructed GET host API](design/G14_HTTP_CLIENT.md), with checked Sovra access and Linux CLI/native health-client acceptance (A09).
-- [ ] Build a reusable Sovra client library above the host API and extend HTTP protocol support beyond the bounded loopback GET/Content-Length profile (A09).
+- [x] Build the bounded local Sovra HTTP client package above the host API, with typed response helpers and real health-probe integration (A09).
+- [ ] Extend HTTP protocol support beyond the bounded loopback GET/HEAD fixed-length/chunked profile and qualify additional hosts (A09).
+- [x] Add the [bounded exact-routing library foundation](../stdlib/http-routing/README.md) with generic payload selection and CLI/native consumer tests. The reference server now uses the package with compatibility-preserving target dispatch; middleware remains open.
+- [x] Add experimental [pure server request readers](../stdlib/http-server/README.md) with strict field errors, explicit body decoding and a separate CLI/native consumer. The reference server now uses these readers. Pure binary/text/JSON response constructors have separate CLI/native consumer coverage; the reference server now uses the JSON constructor. Middleware remains open.
+- [x] Add received-request header lookup with duplicate/raw-byte preservation, ASCII name matching, complete entry validation and a 64-header bound. See [server helpers](../stdlib/http-server/README.md); broader header-driven middleware remains open.
+- [x] Add a [post-receive body middleware foundation](../stdlib/http-middleware/README.md) with explicit continue/413/error results and CLI/native consumer coverage. The reference server now applies a 1,024-byte application limit after receive; general middleware composition remains open.
+- [x] Add an opt-in [exact Content-Type gate](../stdlib/http-middleware/README.md) with continue/415/duplicate-400 decisions and explicit short-circuit tests. The `/json` reference route now opts in while `/echo` stays compatible. Semantic media-type parsing remains open.
+- [x] Add reusable fixed-order `guard_json(request,max_bytes)` composition: body limit before JSON media policy, explicit short-circuit/error behavior and unchanged input. See [middleware contract](../stdlib/http-middleware/README.md). General callback composition remains open.
+- [x] Add a separate [restricted JSON media gate](../stdlib/http-middleware/README.md) for case-insensitive application/json and optional UTF-8 charset, with bounded full-value matching. The separate `/json-media` reference route now opts in; exact `/json` and legacy `/echo` policies are unchanged. General MIME parsing remains open.
+- [x] Add [explicit form-query decoding](../stdlib/http-server/README.md) with ordered duplicates, strict UTF-8, one-pass percent decoding and 256-byte/32-field limits. The query-inspection reference endpoint now consumes it under explicit raw-target grants; larger query support remains open.
+- [x] Requalify the expanded Linux loopback profile through `5ef4cf2`: all 24 stages and 857 Rust tests passed on 2026-12-12, including native consumers and signal/relocation tests. See [retained evidence](G14_QUALIFICATION.md). Broader G14 and platform gates remain open.
 - [ ] Add outbound TCP/UDP, HTTP clients, WebSockets, reusable routing/middleware, database/configuration/background-task services and distributed-service foundations through reviewed bounded APIs (A08/A09).
 - [ ] Approve structured task/channel/synchronization/async/supervision semantics; distinguish general concurrency from the current cooperative connection pool (A08).
+- [x] Complete the Linux dependency and offline-payload gate for the approved [Rustls/ring loopback TLS client strategy](design/G14_TLS_CLIENT_PLAN.md), with pinned closure/notices, Rust 1.74 and relocated offline payload acceptance. Additional-platform qualification remains open.
+- [x] Expose synchronous `get_https(endpoint,target)` in the reusable Sovra HTTP client package, preserving external authority and host errors; independent CLI/native library acceptance is part of `https_source_v4`. Full qualification remains tied to its recorded revision.
+- [x] Requalify the expanded Linux profile through `08566d1` (2026-12-24): all 24 stages and 903 Rust tests across 23 targets passed without skips, using the bounded four-hour Rust allowance. See [retained exact-revision evidence](G14_QUALIFICATION.md). Cross-machine and additional-platform gates remain open.
+- [x] Qualify the expanded [experimental loopback HTTPS GET](reference/https-client-v4.md) in the full Linux G14 suite: `74acd22`, 2026-12-19, 24 stages and 890 Rust tests across 23 targets, without failures or skips. See [exact-revision evidence](G14_QUALIFICATION.md). Additional-platform and production gates remain open.
+- [x] Approve and implement the [explicit-address remote HTTPS strategy](design/G14_REMOTE_HTTPS_PLAN.md), including controlled Linux non-loopback acceptance. Strategy approved; CLI/native namespace and neighboring address/port isolation passed at `a45d8cf` (twelve harness tests, eighteen execution cases). See the [namespace report](reference/https-namespace-acceptance.md). The prior full expanded Linux suite passed at `08566d1`; relocated-payload HTTPS and refreshed consolidated qualification remain open. DNS, other hosts and production support remain separate.
+- [ ] Complete explicit-address HTTPS qualification with an actual exchange from a relocated offline toolchain payload after installation/source removal, then refresh consolidated frozen-source Linux evidence. This is the remaining [remote strategy milestone 5](design/G14_REMOTE_HTTPS_PLAN.md); broader platform and production qualification stay separate.
 - [ ] Use audited TLS/crypto implementations; qualify remote grants, credential issuance/storage/rotation/revocation and deployment rather than treating verifier delegation as a complete identity system (A09).
 
 - [x] Add a trusted Rust loopback socket foundation with exact port grants, unique resource owners, nonblocking bounded I/O, deadlines/cancellation and independent TCP-client tests; see [socket scope](reference/loopback-network-v4.md).

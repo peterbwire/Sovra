@@ -64,7 +64,75 @@ A00 passed on Linux with all 77 CLI tests. The installed guide examples also
 passed using a locally extracted Linux compiler bundle. See the G checklist for
 the Windows qualification scope. G09 passed both installed Linux host modes.
 
-A01 passed its focused CLI/native acceptance. A02 is the next qualification step. At a G-task transition, push the completed task and
+A01 passed its focused CLI/native acceptance. A02 now has a full expanded Linux
+G14 pass through `08566d1` (2026-12-24): 24 stages and 903 Rust tests; later source changes require fresh evidence. At a G-task transition, push the completed task and
 open its PR before beginning the next G task. Push completed slices without
 waiting for CI, but do not report pending jobs as passed. Major architectural
 work above remains proposed for founder approval.
+
+## A09 transport decision prepared — 2026-12-13
+
+The [TLS client proposal](design/G14_TLS_CLIENT_PLAN.md) compares current dependency
+metadata against Rust 1.74 and relocated/offline native packaging. Recommended
+next scope is Rustls/ring with explicit loopback TLS client grants, independently
+verified trust and no plaintext fallback. Full dependency-closure/MSRV/advisory/
+license/provider review and offline packaging are mandatory before exposure.
+The founder approved proceeding with the bounded strategy. Packaging verifier
+support is tested and the reviewed closure is pinned and vendored. Linux payload
+qualification is recorded in the TLS plan; other-platform qualification remains
+open. The bounded `https.get` source operation is now implemented with explicit
+loopback endpoint/trust grants and VM controls. The full expanded Linux G14 run
+passed at `74acd22`; see [qualification](G14_QUALIFICATION.md). No remote network
+permissions have been added. DNS/remote grants, inbound TLS and production
+trust/revocation remain separate A09 decisions.
+
+## Next A09 decision: explicit-address HTTPS
+
+The [remote HTTPS proposal](design/G14_REMOTE_HTTPS_PLAN.md) specifies a separate
+opt-in IPv4 grant list, unchanged source API and trust verification, bounded
+connect-timeout tradeoff, no DNS/retries/proxies, and required actual non-loopback
+acceptance. The founder approved this bounded strategy. Policy snapshots and the owned exact-address connection path are implemented;
+source/native acceptance has loopback-address evidence. CLI non-loopback acceptance now includes the bounded hosted namespace result below;
+native namespace and neighboring address/port isolation acceptance now pass at
+`a45d8cf` (run 52105923966). Full expanded Linux qualification passed through
+`08566d1`; do not count policy parsing or
+loopback peers as remote qualification.
+
+A09 now has [same-host non-loopback CLI evidence](reference/https-local-interface-acceptance.md).
+Physical cross-machine acceptance remains open. The local
+workspace cannot create the topology; hosted execution supplies the separate
+namespace evidence below.
+
+An opt-in [isolated-network HTTPS workflow](reference/https-namespace-acceptance.md)
+passed on hosted Linux at `3e5dafc` (run 51883302593): four topology tests and six
+CLI cases. The retained report confirms distinct namespaces and a non-local
+private-link route. The later `1c6b6db` run 51963117836 additionally passed four native cases,
+with source removal and cleared environment. Run 52105923966 at `a45d8cf` subsequently passed twelve harness tests and
+eighteen CLI/native cases, closing bounded neighboring address/port isolation.
+Next: verify HTTPS execution from a relocated offline toolchain payload after
+installation/source removal, then refresh consolidated frozen-source qualification.
+A09 and G14 remain partial; this does not establish production readiness.
+
+
+## Immediate CI gate — 2026-12-27
+
+Before further G14 feature expansion, verify the focused private HTTP-limit boxing
+fix against Windows Clippy, triage the 34 CodeQL findings in vendored Rustls/cc,
+and obtain macOS runner evidence. The `67d2b81` Windows failure is a large policy
+enum variant; the change preserves public variant types and copied connection
+limits. Existing focused Linux policy/host/TLS/admission/exchange tests pass.
+Keep vendor files and scanner policy unchanged until findings are individually
+reviewed; alert severity alone does not establish exploitability. macOS cancellation
+was runner capacity, not a passing platform check. Recheck GitHub before each push.
+
+
+## Windows cancellation fixture follow-up — 2026-12-28
+
+Run 52148501734 at `f1e82cf` passed Windows Clippy, macOS CI and both G14 Linux
+jobs. Windows then failed `caller_checkpoint_error_discards_authenticated_partial_response`:
+the independent peer rejected the TCP reset following explicit caller cancellation.
+The fixture now admits that reset only during cleanup after verified request and
+sent-response progress markers. Runtime/TLS implementation and existing Rust
+assertions are unchanged. Four deterministic helper tests cover strict EOF/reset/
+timeout/error behavior, and all thirteen TLS transport tests pass locally. Verify
+this fix on Windows before closing the execution gate. CodeQL findings remain open.

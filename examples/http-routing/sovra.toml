@@ -1,0 +1,6 @@
+[project]
+name = "http-routing-consumer"
+entry = "main.svr"
+
+[dependencies.routing]
+path = "../../stdlib/http-routing"

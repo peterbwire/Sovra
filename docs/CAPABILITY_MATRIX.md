@@ -16,7 +16,7 @@ established by this assessment. None means universal target support.
 | JS/browser/Wasm | Legacy JS/Node backend | Experimental-profile JS parity, real browser host, Wasm backend | G08/G15/G18 |
 | Core standard library | Text/arrays; experimental Map/Set, bytes/codecs/JSON and structured errors | Broad mathematics, regex, logging, audited crypto APIs, database and portable environment/system APIs | G13 |
 | OS services | Explicit bounded filesystem/date/time/process hosts, mostly qualified Linux scope | Complete portable API and per-OS runtime acceptance | G13/G14/G18 |
-| Networking/server | Loopback TCP and bounded HTTP/JSON, access checks, verifier delegation, cooperative slots | Outbound TCP, UDP, HTTP client, WebSockets, production routing/middleware, streaming, TLS/remote deployments | G14 |
+| Networking/server | Loopback TCP and bounded HTTP/JSON clients/servers, experimental explicitly granted HTTPS GET, access checks, verifier delegation, cooperative slots | Remote TCP/UDP, WebSockets, production routing/middleware, streaming, production TLS/remote deployments | G14 |
 | Shutdown | Supervisor stop and explicit one-shot Linux SIGINT/SIGTERM; [scope](reference/http-signal-launch-v4.md) | Actual signal-time authenticated-verifier acceptance, arbitrary handler coexistence and other OS modes | G14 |
 | Concurrency/async | Host polling, bounded interleaving and child job ownership | General language tasks/channels/async runtime, synchronization, structured cancellation, supervision/distribution | G08/G14 |
 | FFI | Trusted Rust host adapters; internal OS library use | Public reviewed ABI/ownership/error model for C/C++ interoperability | G08/G13/G14 |

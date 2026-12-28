@@ -12431,3 +12431,2510 @@ packet, paired fixtures and reproducible automated evidence. Further benchmark
 expansion is deferred. G14 resumes at the reusable Sovra HTTP client library
 over the constructed GET host contract. Comparative review benefit remains
 unmeasured. The existing no-publication instruction remains active.
+
+2026-12-04 G14 library foundation: added stdlib/http-client as a local Sovra
+package exposing start_get, poll and close over the version-four host. Target
+JSON encoding uses the existing serializer. A separate package consumer passes
+experimental checked-data Check and Test (one denied-operation test). Successful
+network exchange through this package and health-probe migration remain pending.
+
+2026-12-04 G14 library integration: migrated the health probe to the local
+http-client dependency for start_get, poll and close. Temporary integration
+fixtures now copy the real package files and install its dependency path.
+Source Check passed. All three Linux health integration tests passed, including
+successful exchanges against the Sovra server and independent-peer CLI/native
+cases with varied headers, bad status/body, completion without EOF and oversized
+response refusal. Native launches remove the app source and clear PATH.
+Strict Clippy for the modified integration-test target and whitespace checks
+passed. Additional-platform qualification and higher-level typed responses
+remain open. Changes are local.
+
+2026-12-04 G14 typed client fields: added status and binary body helpers to the
+Sovra HTTP library. Four consumer tests pass, covering denied GET, status/binary
+body extraction and missing fields. Initial test syntax used direct call
+scrutinees unsupported by this profile; local result bindings corrected it.
+Whole-response validation, header helpers and broader malformed-field tests
+remain open. No compiler semantics changed.
+
+2026-12-04 G14 typed-field refusal coverage: the library consumer now has seven
+passing tests. Added wrong-type/missing status and body cases, status range
+refusal at 199/600, admission at 200/599, malformed/noncanonical Base64 refusal,
+empty-body success and binary 0xff preservation without UTF-8 decoding.
+Experimental checked-data source Check and Test pass. Header access and
+whole-response validation remain open.
+
+2026-12-04 G14 header accessor: added header_at returning Header<Bytes> with
+ordered duplicate-name and binary-value preservation. Nine consumer tests pass,
+including bounds, missing headers, malformed pairs, wrong types and Base64
+refusal. The exported record uses a generic value parameter accepted by the
+current package profile. Selected-entry shape/encoding validation does not
+revalidate complete response protocol semantics. Whole-response validation
+remains open. Changes are local.
+
+2026-12-04 G14 response-value validation: added a Sovra library validate helper
+checking status/body and every header pair, including malformed later entries.
+Experimental package Check passes and all ten consumer tests pass. Extra fields
+are accepted. Validation covers public value shape and Base64 encoding; host
+protocol validation and exchange limits retain their existing responsibility.
+Successful validation returns true and refusals propagate Result errors.
+Changes remain local.
+
+2026-12-04 G14 typed health consumer: replaced application-local field/text
+decoding with library validate/status/body calls. Source Check and all ten
+library consumer tests pass. The new independent TCP-peer CLI script passes
+success, wrong-status and wrong-body cases with a binary header and peer write
+half kept open. The client closes on complete framing. Native acceptance was
+previously qualified for the package transport but was not rerun for this typed
+consumer edit. Changes remain local.
+
+2026-12-04 G14 typed library qualification: all three health CLI/native
+integration tests passed after migration to validate/status/body. Native
+launches remove app source and clear PATH. All ten library consumer tests pass.
+Strict Clippy for the integration-test target passes. Updated the G14 checklist
+to close the bounded local library milestone while retaining broader protocol
+and additional-platform criteria. Changes remain local.
+
+2026-12-04 G14 qualification integration: added HTTP library Check/Test and the
+independent typed-client CLI script to the qualifier after its compiler build.
+Fixed Cargo source packaging to include stdlib, required by the new integration
+test include_str fixtures. Cargo package --list confirms library/consumer files.
+All ten source consumer tests, independent CLI checks and 18 qualifier harness
+tests pass. The complete frozen-source qualification was not rerun.
+
+2026-12-04 G14 source-archive verification: cargo package --offline --locked
+--allow-dirty --no-verify succeeded. Explicit cargo check of http_server_v4 from
+the extracted archive succeeded. The existing compiler checked the extracted
+health probe and passed all ten extracted client-library tests. This verifies
+relative dependency paths and include_str inputs from the distribution archive.
+Full archive runtime and other-platform qualification remain open.
+
+2026-12-04 G14 library checkpoint: strict offline all-target/all-feature Clippy
+and cargo fmt checks pass. The health probe Check and ten library source tests
+pass after a readability-only helper indentation cleanup. Consolidated the
+bounded library, consumer integration, qualification stages and source-packaging
+fix on local branch compiler/g14-http-client-library. Prior CLI/native and
+archive verification evidence is recorded above. Next protocol scope remains
+bounded informational response handling under the existing client design.
+
+2026-12-04 G14 informational-client preparation: reviewed the existing final-head
+parser and incremental accumulator. Recorded the next acceptance contract in
+docs/design/G14_INFORMATIONAL_CLIENT.md before changing parser behavior. It
+specifies eight informational heads, aggregate head/work admission, original
+error offsets, forbidden informational framing and persistent exchange custody.
+Implementation and tests remain pending. Current runtime behavior still refuses
+informational responses.
+
+2026-12-04 G14 informational-head implementation: incremental response buffering
+now admits up to eight informational heads under aggregate head/work limits
+and existing owner deadlines/poll budgets. Prefix bytes are retained within
+the bounded allocation, preserving wire error offsets. Only final headers/body
+are published. Informational framing fields and upgrades refuse. All ten
+http_client_v4 tests pass, including every split across 100/103/final binary
+frames, count/byte boundaries and truncation. Source/native informational
+acceptance remains pending.
+
+2026-12-04 G14 informational integration acceptance: the independent-peer
+CLI/native health test passes with 100 Continue and 103 Early Hints preceding
+each final response. Success, wrong status and wrong body cases execute through
+the typed Sovra library. Native launch removes app source and clears PATH;
+the peer write half remains open until client closure. The standalone Python
+peer CLI script also passes these cases. Targeted strict Clippy for both HTTP
+client and server integration targets passes. Wider platform and full
+qualification remain open.
+
+2026-12-04 G14 informational regression closure: all twelve http_client_v4 tests
+pass. New coverage feeds informational/final frames bytewise, asserts no early
+publication, checks original wire offsets after an informational prefix and
+for trailing bytes, verifies sticky error behavior, and proves informational
+heads consume one cumulative work allowance. No implementation change was
+needed for these cases.
+
+2026-12-04 G14 bodyless client responses: recorded acceptance in
+`docs/design/G14_BODYLESS_CLIENT.md` before implementation. GET 204/304 now
+complete with an empty body at the head terminator. 204 rejects Content-Length;
+304 retains an optional checked decimal length as metadata without charging
+body storage. Transfer encoding, duplicates, overflow and buffered trailing bytes
+still refuse. Every-split tests cover direct and informational-prefixed responses
+with a zero body allowance and original trailing-error offsets. Fourteen focused
+tests passed after granting socket access; the initial restricted run had 13
+passes and one OS permission failure. Independent CLI/native acceptance passed
+all eight response cases, including positive 204/304, metadata larger than the
+body limit, malformed lengths and completion while the peer remains open.
+The native test removes application source and clears PATH before execution.
+
+2026-12-04 G14 Reset Content framing correction: a new regression demonstrated
+that the client accepted Content-Length: 1 on status 205. The test failed before
+the fix. Nonzero 205 lengths now return framing errors, matching the server's
+existing no-content restriction; this profile requires explicit zero length.
+All 15 HTTP client tests pass after the fix. Final source/native integration and
+strict all-target/all-feature Clippy are being rerun. This adds no language
+syntax, dependency or network authority. HEAD, chunked/close-delimited responses,
+remote grants/DNS/TLS and broader platform qualification remain separate work.
+
+2026-12-04 G14 constructed HEAD implementation: added the acceptance contract
+`docs/design/G14_HEAD_CLIENT.md`, then implemented additive `http.head` and the
+Sovra package's `start_head`. The host constructs the method and retains it in
+response custody; raw response-only transfer stays GET-only. HEAD optional
+lengths are validated metadata, never body read sizes. Split-point tests prove
+empty-body completion, informational prefixes, trailing refusal and unchanged
+GET interpretation. Constructed GET/HEAD host tests cover exact request bytes,
+short writes, wrong-owner access, denied grants, invalid targets, exhausted
+budgets and drain refusal. All 16 client and 35 network-host tests pass; the
+Sovra package consumer passes 11 tests. Final strict all-target/all-feature
+Clippy and formatting pass. CLI/native method acceptance and Rust 1.74 checks
+are still running; their results will be recorded separately. The earlier
+bodyless/205 final-native session result was unavailable after the user turn,
+so the new integration run covers both GET and HEAD from the final implementation.
+
+2026-12-04 G14 bodyless/HEAD final validation: both independent-peer integration
+tests passed in 251.59 seconds. Each exercises CLI and standalone native launches;
+the peer verifies GET versus HEAD request bytes and stays open until client
+closure. Ten GET and seven HEAD cases run in each mode (34 launches total).
+Native application sources are removed and PATH cleared before launch; copied
+library files remain in the fixture, so this is not a dependency-tree deletion
+claim. Bodyless metadata, 205 framing, wrong application status/body and malformed
+lengths are covered. Final commands and results:
+
+- `cargo test --offline --locked --test http_client_v4 --test network_host_v4 --test http_request_v4 --test http_response_v4`: 76 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_ -- --test-threads=1 --nocapture`: 2 passed, 11 unrelated tests filtered out.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 11 passed.
+- `python3 scripts/test-http-client-library.py`: independent GET CLI peer checks passed.
+- `cargo fmt --all -- --check`: passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `node scripts/check-doc-links.mjs`: 352 Markdown files / 1,876 local links passed.
+
+Socket checks used explicit sandbox network access. Full G14 qualification,
+non-Linux execution, full repository regression and external URL/heading checks
+were not run in this slice. No new dependency, syntax or broader network grant
+was introduced. Next implementation priority is bounded chunked client responses
+using the existing decoder while preserving response custody and aggregate
+limits. Close-delimited responses, remote/DNS/TLS and broad G14 milestones remain
+open; these results do not establish production readiness.
+
+2026-12-04 G14 chunked client implementation: recorded acceptance in
+`docs/design/G14_CHUNKED_CLIENT.md` before editing. Incremental GET clients now
+admit a single chunked transfer coding and reuse HttpChunkedDecoder. Final
+headers retain wire order, while body() borrows only completely decoded bytes.
+Pure borrowed parsers retain transfer-encoding refusal. Conflicting lengths,
+duplicate/unsupported codings, nonempty trailers and transfer encoding on
+HEAD/informational/204/205/304 responses refuse. Existing server decoder behavior
+is unchanged; new internal methods expose completed bytes and narrow decoder
+work to the enclosing exchange's remaining allowance.
+
+Encoded bodies have a separate finite ceiling derived from existing HTTP
+limits; decoded bytes, chunk lines, count, deadlines and poll budgets remain
+bounded. Encoded fragments are consumed once; initial input-buffer capacity can
+remain allocated after logical truncation to headers. All failures remain
+sticky and offsets include informational prefixes and the final head.
+
+Focused validation passes: 20 client, 9 decoder, 6 trailer, 41 HTTP exchange and
+35 network host tests (111 total). Coverage includes every split, every
+incomplete prefix, binary and empty bodies, a bytewise 64 KiB body, conflicting
+framing, malformed chunks, trailer refusal, exact encoded and decoded limits,
+original offsets and one shared work allowance. Strict all-target/all-feature
+Clippy, formatting and Rust 1.74 all-target checking pass. The eleven Sovra
+library tests, independent GET peer script and local documentation link check
+also pass. Expanded final CLI/native GET/HEAD tests are still running; results
+will be recorded separately. No dependency or language syntax change.
+
+2026-12-04 G14 chunked client final acceptance: the two independent-peer
+CLI/native GET/HEAD integration tests passed in 223.11 seconds. Thirteen GET
+and seven HEAD cases run in each execution mode (40 launches). Chunked GET
+success, wrong decoded application content and a chunk exceeding the body limit
+are exercised after informational prefixes. The peer remains open until client
+closure. Native launches remove application source and clear PATH; copied
+library files remain in the fixture. Final commands/results:
+
+- `cargo test --offline --locked --test http_client_v4 --test http_chunked_v4 --test http_trailers_v4 --test http_exchange_v4 --test network_host_v4`: 111 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_ -- --test-threads=1 --nocapture`: 2 passed; 11 unrelated tests filtered out.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 11 passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+- `node scripts/check-doc-links.mjs`: 353 Markdown files / 1,877 local links passed.
+
+Socket checks used sandbox network access. Full repository/G14 qualification,
+other operating systems, external URLs and heading fragments were not checked
+in this slice. Next bounded protocol work is close-delimited responses;
+nonempty client trailers need an explicit metadata/discard contract. Remote
+transport, DNS/TLS, production credentials/concurrency and wider platform
+qualification remain open under G14. No production-readiness claim is made.
+
+2026-12-04 G14 close-delimited client implementation: recorded acceptance in
+`docs/design/G14_CLOSE_DELIMITED_CLIENT.md` before implementation. Incremental
+ordinary GET responses without length/transfer encoding now retain binary bytes
+until peer EOF. A private framing enum distinguishes fixed, chunked and close
+modes; pure borrowed parser APIs retain their previous requirements. HEAD,
+informational and bodyless-status precedence is unchanged, including explicit
+zero-length framing for GET 205. Invalid/ambiguous framing never selects a
+close-delimited fallback. Subsequent body fragments are checked against the
+body allowance before append. Work, deadline and poll custody are retained.
+
+All 23 client and 35 network-host tests pass. New coverage checks every split,
+empty/binary bodies, no publication before EOF, response-looking body text,
+HEAD precedence, exact limits, stable refusal offsets, partial-head truncation,
+sticky errors and work exhaustion at EOF. A real pending-reader test verifies
+timeout/cancellation releases socket usage without exposing its partial body.
+The eleven Sovra package tests, existing independent GET peer script and local
+link checks pass. Expanded CLI/native and compatibility checks are in progress.
+
+2026-12-04 G14 close-delimited final acceptance: both independent-peer integration
+tests passed in 229.03 seconds. Sixteen GET and seven HEAD cases run through
+both CLI and standalone native execution (46 launches). The three new GET cases
+verify success, wrong content and an empty body; each remains pending until the
+peer half-closes its write side. Explicit framing and HEAD still complete with
+the peer open. Native launches remove app source and clear PATH; copied library
+files remain in the fixture. Actual commands/results:
+
+- `cargo test --offline --locked --test http_client_v4 --test network_host_v4`: 58 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_ -- --test-threads=1 --nocapture`: 2 passed; 11 unrelated tests filtered out.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 11 passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+- `node scripts/check-doc-links.mjs`: 354 Markdown files / 1,878 local links passed.
+
+Socket checks used explicit sandbox network access. Full repository/G14
+qualification, other-OS execution, external links and heading fragments were
+not checked. EOF framing cannot detect an accidentally shortened peer body;
+this limitation is explicit in the reference/course and acceptance contract.
+Next response work is a bounded nonempty-trailer policy, followed by additional
+request capabilities. Remote/DNS/TLS and broader G14 requirements remain open.
+
+2026-12-04 G14 explicit client trailer-discard implementation: recorded acceptance
+in `docs/design/G14_CLIENT_TRAILER_DISCARD.md` before editing. Constructed GET
+accepts an optional strict Boolean discard_trailers; omitted/false preserves
+nonempty-trailer refusal. HEAD/raw-transfer schemas stay unchanged. The Sovra
+package exposes start_get_discarding_trailers as an explicit choice. Invalid
+option types reject before connection; selecting discard adds no authority.
+
+The incremental client opts into the existing bounded validated-discard decoder,
+using independent HTTP-derived trailer byte/line/field ceilings and existing
+encoded-byte/work/deadline/poll budgets. Trailer fields never merge into headers.
+Digests/signatures are discarded without verification. Optional declarations in
+discard mode use bounded token lists and the server's prohibited-name policy;
+malformed/duplicate declarations or declarations on non-chunked responses refuse.
+Declaration errors identify the final head start; trailer errors retain wire
+offsets. Default declaration behavior is preserved.
+
+Focused validation passes 26 client, 36 network-host and six existing trailer
+tests (68 total). Coverage includes all split points and incomplete prefixes,
+non-merging, default refusal, declarations, prohibited fields, strict option
+schema/authority, inherited exact byte/line/field/name-count limits and shared
+work. The Sovra library's twelve tests and the existing independent GET peer
+script pass. Clippy passes; final compatibility/native acceptance is pending.
+No dependency, language syntax or new network authority is introduced.
+
+2026-12-04 G14 client trailer-discard final acceptance: all three independent-peer
+CLI/native tests passed in 310.96 seconds. Default GET and explicit-discard GET
+run eighteen cases each; HEAD runs seven, in both execution modes (86 launches).
+Declared and undeclared trailers fail by default and succeed only with discard
+selected. HEAD, fixed/chunked/EOF framing and bodyless status regressions pass.
+Native launches remove app source and clear PATH; copied dependency files remain
+in the fixture. Actual commands/results:
+
+- `cargo test --offline --locked --test http_client_v4 --test network_host_v4 --test http_trailers_v4`: 68 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_ -- --test-threads=1 --nocapture`: 3 passed; 11 unrelated tests filtered out.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 12 passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+- `node scripts/check-doc-links.mjs`: 355 Markdown files / 1,880 local links passed.
+
+Socket checks used explicit sandbox network access. Full repository/G14
+qualification, other operating systems, external URLs and heading fragments
+were not checked. Trailer retention and integrity verification remain unsupported;
+this slice deliberately requires an explicit discard choice. Next bounded client
+work is additional request methods/bodies, with acceptance recorded before
+implementation. Remote/DNS/TLS and broader G14 milestones remain open.
+
+2026-12-04 G14 binary POST client: recorded the acceptance contract in
+`docs/design/G14_POST_CLIENT.md` before editing. Added strict http.post with
+version/op/port/target/body and the reusable Sovra start_post(port,target,Bytes)
+helper. Canonical Base64 body decoding is bounded before connection. The host
+constructs POST, Host, Connection: close, Content-Length and a fixed binary
+Content-Type; callers cannot inject framing or headers. Immutable queued bytes
+reuse the existing short-write path, pre-connect deadline and send/read poll
+budget. Empty bodies work with a zero body allowance. POST follows non-HEAD
+response rules and default trailer refusal; no automatic retry or redirect.
+
+Host tests independently compare all request bytes with seven-byte writes,
+including a ten-byte binary body at its exact limit and an empty body at zero.
+Malformed/noncanonical/oversized bodies, bad targets and ungranted ports fail
+before connection. POST shares the GET deadline/poll exhaustion tests and
+releases ownership on failure. Test development corrected a nonexistent default
+constructor and a mistakenly zero-valued binary-body fixture limit; final reruns
+pass. No product regression was identified by those fixture failures.
+
+The independent-peer POST integration test passed in 97.63 seconds. Eighteen
+response cases run through CLI and standalone native execution (36 launches).
+The peer reads and verifies POST, exact Content-Length/Content-Type and bytes
+0/255, then tests fixed/chunked/EOF/bodyless responses and default trailer refusal.
+Native startup removes app source and clears PATH; copied libraries remain in
+the fixture. Commands/results:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: final 63 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_binary_post_in_cli_and_native -- --nocapture`: 1 passed; 14 other tests filtered out.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 13 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `python3 scripts/test-http-client-library.py`: existing independent GET checks passed.
+
+Socket tests used explicit sandbox network access. Full repository/G14
+qualification and other-OS/native GET/HEAD reruns were not performed in this
+slice; focused Rust GET/HEAD wire regressions did run. Next bounded request work
+is controlled content types/JSON convenience, with arbitrary headers, streaming,
+remote/DNS/TLS and larger G14 goals remaining open.
+
+Final POST formatting check (`cargo fmt --all -- --check`) passed. Local link
+validation passed for 356 Markdown files and 1,881 local links; external URLs
+and heading fragments were not checked.
+
+2026-12-04 G14 controlled JSON POST implementation: recorded acceptance in
+`docs/design/G14_JSON_POST_CLIENT.md` before editing. Optional content_type on
+http.post now admits exactly application/octet-stream or application/json;
+omission preserves binary behavior. Host preflight and request construction
+both enforce the closed choice. Other operations reject the field. Parameters,
+case variants, non-Strings and controls cannot become generated header text.
+
+The Sovra start_post_json(port,target,JsonValue) helper uses the existing JSON
+serializer, UTF-8 Bytes conversion and bounded Base64 transport. Raw host calls
+only label content type, not validate arbitrary bytes as JSON. No schema
+validation or additional headers are implied. Existing framing/limits, authority,
+partial writes, deadline/poll custody and no-retry behavior remain unchanged.
+
+Focused Rust validation passes 26 client and 38 host tests (64 total), including
+explicit binary media type wire compatibility, omitted binary defaults, strict
+JSON option validation and no connection on malformed input. All fourteen
+Sovra package tests and the independent GET peer script pass. Strict all-target/
+all-feature Clippy passes. Binary/JSON CLI/native and Rust 1.74 checks are still
+running; final results will be recorded separately. No dependency or language
+semantics change was introduced.
+
+2026-12-04 G14 JSON POST final acceptance: binary and JSON independent-peer
+CLI/native tests both passed in 208.08 seconds. Each runs eighteen response cases
+in both execution modes (72 launches). The JSON peer verifies application/json,
+Content-Length: 4 and exact UTF-8 bytes for the serialized string "λ". Binary POST
+still sends bytes 0/255 and application/octet-stream. Native launches remove app
+source and clear PATH; copied dependencies remain in the fixture. Results:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 64 passed.
+- `cargo test --offline --locked --test http_server_v4 post_in_cli_and_native -- --test-threads=1 --nocapture`: 2 passed; 14 other tests filtered out.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 14 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+- `node scripts/check-doc-links.mjs`: 357 Markdown files / 1,882 local links passed.
+
+Socket checks used explicit sandbox network access. Full repository/G14
+qualification, other operating systems and other native client modes were not
+rerun; focused Rust GET/HEAD wire regressions did run. External URLs and heading
+fragments were not checked. Additional methods/header capabilities, streaming,
+trailer integrity/retention, remote/DNS/TLS and broader G14 requirements remain
+open. The controlled JSON POST slice does not establish full HTTP or production
+qualification.
+
+2026-12-04 G14 PUT/PATCH implementation: recorded acceptance in
+`docs/design/G14_PUT_PATCH_CLIENT.md` before editing. Added strict http.put and
+http.patch using POST's required bounded Base64 body and optional closed binary/
+JSON content-type choice. Request construction now receives and validates the
+actual method/body combination rather than inferring POST from body presence.
+Existing GET/HEAD/POST wire behavior is preserved. No arbitrary method string or
+caller-defined headers are exposed at the host boundary.
+
+The local Sovra package adds start_put/start_patch and JSON counterparts. JSON
+PATCH means ordinary application/json; JSON Patch/Merge Patch formats are not
+implemented. Immutable writes, grants, target/body/head checks, response framing,
+deadline/poll custody, drain refusal and no-retry behavior reuse the existing
+implementation. The body is required even when empty; default trailer refusal
+is unchanged for these methods.
+
+Focused tests pass 26 client and 38 host cases (64 tests), now parameterized over
+PUT/PATCH for exact binary and zero-length wire output, seven-byte writes,
+preflight rejection, content-type closure, denied authority, drain refusal and
+shared deadline/poll exhaustion. All eighteen Sovra library tests and the
+independent GET script pass. Strict all-target/all-feature Clippy passes.
+Independent binary PUT CLI/native acceptance passed in 106.60 seconds; JSON
+PATCH and final compatibility checks are still running. No dependency or
+language semantics change was introduced.
+
+2026-12-05 G14 PUT/PATCH final acceptance: the earlier PATCH process result was
+not retained across the session change, so it was rerun and passed in 116.65
+seconds. Binary PUT previously passed in 106.60 seconds on the same code. Each
+independent peer exercises eighteen response cases in CLI and native execution,
+verifying PUT binary bytes or PATCH UTF-8 JSON, method spelling, framing and
+content type. Native launches remove app source and clear PATH; copied libraries
+remain in the fixture. Recorded validation:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 64 passed, including expanded PUT/PATCH parameter cases and drain checks.
+- `cargo test --offline --locked --test http_server_v4 typed_client_put_in_cli_and_native -- --nocapture`: 1 passed, 17 filtered out.
+- `cargo test --offline --locked --test http_server_v4 typed_client_patch_in_cli_and_native -- --nocapture`: rerun 1 passed, 17 filtered out.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 18 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+
+Socket checks used sandbox network access. Full repository/G14 qualification,
+other operating systems and other native request combinations were not rerun.
+Native acceptance specifically covers binary PUT and JSON PATCH; focused Rust
+wire tests cover binary/empty bodies for both, while source tests cover all four
+new helpers. No JSON Patch/Merge Patch interpretation is claimed. Next bounded
+work is controlled request headers; wider G14 goals remain open.
+
+2026-12-05 G14 controlled Accept implementation: recorded acceptance in
+`docs/design/G14_ACCEPT_HEADER.md` before editing. Constructed GET/HEAD/POST/PUT/
+PATCH optionally accept a closed application/json or application/octet-stream
+choice; omission emits no Accept line. Host request objects now have a seven-
+field ceiling to accommodate body/content_type/accept together, while exact
+per-operation schemas and duplicate checks remain. Accept composes with GET
+trailer discard; other operations reject it. Preflight and request construction
+both validate the choice, and the generated line consumes the head-byte limit.
+
+The Sovra library exposes start_get_with_accept and start_post_json_with_accept.
+Both JSON-encode the choice before host validation. No framing, credential or
+arbitrary header map is introduced. Accept is advisory; response type/body are
+returned without conversion or automatic rejection based on the requested type.
+
+Focused tests pass 26 client and 39 host tests (65 total), parameterizing omitted
+Accept and both choices across all five methods and binary/empty body cases.
+They verify exact short-write wire output, opposite response Content-Type
+acceptance, strict invalid/duplicate-field refusal, authority isolation, option
+composition and header-byte preflight limits. A duplicate-field test initially
+hit the strict JSON parser before the host; it was corrected to construct a
+JsonValue object directly so host rejection is independently exercised.
+All twenty Sovra package tests, strict Clippy, Rust 1.74 all-target checking,
+formatting, independent GET checks and local links pass. Final CLI/native
+Accept-specific consumer checks are still running. No dependency, language
+syntax or network authority change was introduced.
+
+2026-12-05 G14 Accept final acceptance: independent GET and JSON POST CLI/native
+checks both passed in 267.34 seconds, each running eighteen response cases in
+both execution modes (72 launches). Peers verify exactly one Accept header,
+method/body framing and JSON UTF-8 bytes. GET requests application/json; JSON
+POST requests application/octet-stream while retaining application/json request
+Content-Type. Focused host wire tests explicitly return the opposite response
+Content-Type and verify it is preserved. Native startup removes app source and
+clears PATH; copied dependencies remain in the fixture. Validation:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 65 passed; host target rerun after the advisory-response assertions: 39 passed.
+- `cargo test --offline --locked --test http_server_v4 typed_client_accept_ -- --test-threads=1 --nocapture`: 2 passed, 18 filtered out.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 20 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed; final changed host-test target also passed targeted all-feature Clippy.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/test-http-client-library.py`: passed.
+- `node scripts/check-doc-links.mjs`: 359 Markdown files / 1,884 local links passed.
+
+Socket checks used sandbox network access. Full repository/G14 qualification,
+other operating systems and other native Accept combinations were not rerun.
+All five methods and both media choices have focused Rust wire coverage; native
+coverage specifically exercises GET and JSON POST helpers. External links and
+heading fragments were not checked. Arbitrary/authentication headers, remaining
+methods, streaming, remote/DNS/TLS and wider G14 requirements remain open.
+
+2026-12-05 G14 bounded DELETE/OPTIONS: acceptance recorded in
+`docs/design/G14_DELETE_OPTIONS_CLIENT.md` before implementation. Added exact
+http.delete/http.options schemas and start_delete/start_options Sovra helpers.
+Both construct bodyless origin-form requests with optional closed Accept and
+reuse non-HEAD response handling, port grants, partial writes, shared deadlines,
+poll budgets, drain refusal and terminal cleanup. Bodies, content_type,
+discard_trailers and OPTIONS * refuse before connection. No automatic retry,
+redirect, Allow/CORS interpretation, dependency or language-semantic change.
+Reference, package, course and G14 handoff documentation now describe the limits.
+
+Validation completed:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 40 host and 26 client tests passed. Coverage includes exact wire methods, omitted/both Accept choices, short writes, strict schemas, preflight limits, authority, drain, timeout and consumed-owner cleanup.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 22 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/test-http-client-library.py`: independent GET regression passed.
+- `node scripts/check-doc-links.mjs`: 360 Markdown files / 1,885 local links passed; external URLs and heading fragments not checked.
+- `cargo test --offline --locked --test http_server_v4 typed_client_delete_in_cli_and_native -- --nocapture`: 1 passed, 21 filtered out (105.61 seconds).
+
+Socket tests used sandbox network access. Native fixtures remove the application
+source and clear PATH; the copied library dependency remains. Full repository,
+full G14 qualification and other OS runs were not repeated. G14 remains partial;
+controlled additional headers/media, trailer retention/integrity, streaming,
+remote networking/DNS/TLS and wider server requirements remain open. Next bounded
+work should address the remaining client capability gaps under the existing G14
+completion contract.
+
+Final OPTIONS acceptance also passed:
+`cargo test --offline --locked --test http_server_v4 typed_client_options_in_cli_and_native -- --nocapture`
+(1 passed, 21 filtered out). Together DELETE and OPTIONS exercised eighteen
+response cases in each of CLI and native modes, totaling 72 launches. Peers
+check the actual method; cases include body-bearing fixed/chunked/EOF responses,
+bodyless statuses, informational prefixes and rejected framing/trailers.
+`git diff --check` passed. Changes remain local; nothing was pushed or merged.
+
+2026-12-05 G14 plain-text Accept: acceptance was recorded before implementation
+in `docs/design/G14_TEXT_ACCEPT.md`. Extended both host preflight and constructed
+request validation to accept exact text/plain alongside JSON and binary. Existing
+helpers and omission behavior remain unchanged. Accept remains advisory; response
+bytes/metadata are preserved without text decoding. Request content_type still
+rejects text/plain. No dependencies, authority or language semantics changed.
+
+Validation:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 40 host and 26 client tests passed. Exact text/plain wire output is covered across seven methods, including short writes, conflicting response Content-Type preservation, invalid values, head capacity and GET trailer-discard composition.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 22 passed.
+- `node scripts/check-doc-links.mjs`: 361 Markdown files and 1,887 local links passed. External URLs and heading fragments were not checked.
+
+`cargo test --offline --locked --test http_server_v4 typed_client_accept_text_in_cli_and_native -- --nocapture`
+passed (1 test, 22 filtered out). It exercises eighteen response cases in each
+of CLI and native execution (36 launches), checking the exact Accept header.
+Native execution removes the app source and clears PATH; copied dependencies
+remain. `git diff --check` passed. Changes are local and unpushed.
+
+Full repository/G14
+qualification and other platforms were not rerun. Socket checks use sandbox
+network access. G14 remains partial: broader controlled headers, request media,
+streaming, trailer retention/integrity, remote/DNS/TLS and server requirements
+remain open. Next work should address bounded request media without introducing
+arbitrary header injection or implicit response conversion.
+
+2026-12-05 G14 UTF-8 text requests: recorded acceptance before code in
+`docs/design/G14_TEXT_REQUESTS.md`. POST/PUT/PATCH now accept exact
+text/plain; charset=utf-8 with bounded canonical Base64 bytes. Request construction
+validates UTF-8 before connecting. New start_post_text/start_put_text/
+start_patch_text helpers encode String bytes without JSON quoting. Empty bodies,
+Unicode and newlines are preserved; framing and limits use byte counts. Existing
+JSON/binary behavior, independent Accept, grants and owned lifecycle are retained.
+No dependencies or language-semantic changes were introduced.
+
+The first focused run exposed a stale test expecting the newly supported charset
+value to fail. It was changed to an unsupported ASCII charset; the revised run
+passed 26 client and 41 host tests. The new real-peer test covers all three
+methods, empty and Unicode/CRLF bodies, seven-byte writes, exact wire output,
+byte-limit refusal, invalid UTF-8 without connection and explicit owner cleanup.
+
+Validation completed:
+
+- `cargo test --offline --locked --test network_host_v4 --test http_client_v4`: 67 passed after the expectation update.
+- `cargo test --offline --locked --test http_server_v4 typed_client_text_post_in_cli_and_native -- --nocapture`: 1 passed, 23 filtered out, 103.33 seconds. Eighteen response cases per mode (36 launches) verify text POST's two-byte lambda body, exact charset and Content-Length, plus existing response success/refusal paths.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+
+Native fixtures remove app source and clear PATH; copied library dependencies
+remain. Native success specifically covers POST; all three methods have Rust
+wire coverage. Full repository/G14 qualification and other OS runs were not
+repeated. Socket tests used sandbox network access. G14 remains partial; next
+work is additional controlled client headers, with streaming, trailer retention,
+remote/DNS/TLS and wider server requirements still open.
+
+Remaining focused checks passed:
+
+- `cargo +1.74.0 check --offline --locked --all-targets`.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 25 passed, including all three new helper calls without authority.
+- `cargo fmt --all -- --check` and `git diff --check`.
+- `node scripts/check-doc-links.mjs`: 362 Markdown files / 1,889 local links; external URLs and heading fragments excluded.
+
+Changes are committed locally; nothing was pushed or merged.
+
+2026-12-05 G14 explicit client Origin: acceptance recorded before implementation
+in `docs/design/G14_CLIENT_ORIGIN.md`. All constructed methods now accept optional
+bounded Origin metadata using the unchanged server validator. Omission remains
+header-free. The object ceiling is eight fields to compose Origin with Accept
+and body content_type; exact schemas and duplicate checks remain. The request
+builder independently validates Origin and charges its line to the head limit.
+The Sovra package adds start_get_with_origin. No dependencies, language semantics,
+transport, grants, credentials or automatic CORS behavior were introduced.
+
+`cargo test --offline --locked --test network_host_v4 --test http_client_v4`
+passed 42 host and 26 client tests. Wire cases cover omitted/explicit Origin on
+all seven methods, all Accept choices and binary/empty bodies under short writes.
+Additional tests reject malformed/mistyped/oversized/duplicate Origin, enforce
+head capacity and authority, and compose GET trailer discard without connecting
+on refusal. Course, package, reference and G14 handoff documentation are updated.
+
+Final verification passed:
+
+- `cargo test --offline --locked --test http_server_v4 typed_client_origin_in_cli_and_native -- --nocapture`: 1 passed, 24 filtered out; eighteen response cases in each mode (36 launches), checking exactly one Origin header. Native startup removes app source and clears PATH; copied dependencies remain.
+- `cargo test --offline --locked --test http_access_v4`: 10 passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 26 passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check` and `git diff --check`: passed.
+- `node scripts/check-doc-links.mjs`: 363 Markdown files / 1,891 local links passed; external URLs and heading fragments excluded.
+
+Socket tests used sandbox network access. Native coverage specifically exercises
+the GET helper; the other methods have focused Rust wire coverage. Work remains
+local and unpushed.
+
+Full repository/G14
+qualification and other OS runs are not repeated. G14 remains partial; broader
+headers, streaming, trailer retention/integrity, remote networking/DNS/TLS and
+wider server capabilities remain open. Next bounded work should exercise these
+client headers against configured server admission, keeping Origin distinct from
+authentication and transport security.
+
+2026-12-05 G14 Origin admission integration: acceptance recorded before editing
+in `docs/design/G14_ORIGIN_ADMISSION_ACCEPTANCE.md`. Added actual constructed
+client/server host coverage for eight cases: exact Origin success, explicitly
+allowed absence, denied absence, mismatched origin/scheme/case/default port and
+wrong destination Host. Denials return 403 without application request publication;
+success returns the expected body. Server/client resource usage returns to zero.
+No runtime/compiler or policy behavior changes were needed.
+
+The reference-app fixture now has a separate Origin-enabled test using the real
+Sovra library helper and server admission policy, alongside the original no-Origin
+test. Both exercise CLI and native clients against the CLI Sovra HTTP application.
+Course, reference and G14 checklist documentation explain exact policy matching.
+
+Completed validation:
+
+- `cargo test --offline --locked --test network_host_v4 constructed_origin_client_obeys_actual_server_admission`: 1 passed, 42 filtered out (eight scenarios).
+- `cargo test --offline --locked --test network_host_v4 --test http_access_v4 --test http_client_v4`: 43 host, 10 access and 26 client tests passed (79 total).
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --all-targets`: passed.
+- `cargo fmt --all -- --check` and `git diff --check`: passed.
+- `node scripts/check-doc-links.mjs`: 364 Markdown files / 1,893 local links passed. External URLs and heading fragments excluded.
+
+CLI/native reference checks are running. Socket checks use sandbox network
+access. Full repository/G14 qualification and other OS checks are not repeated.
+Native client execution removes client app source and clears PATH, but copied
+library dependencies and the server application remain. These checks do not
+qualify a native server or production authentication/TLS. G14 remains partial;
+next work is remaining controlled client capabilities and restricted-profile
+qualification, with streaming, remote/DNS/TLS and wider server requirements open.
+
+The first Origin reference-app run failed because the new fixture inserted a
+second http_access object into a policy that already contained one. The strict
+JSON parser rejected the duplicate before startup (E3125). Fixed only the fixture:
+assert the expected existing Origin/missing-Origin configuration, then change
+allow_missing_origin from true to false. The original no-Origin CLI/native test
+passed (1 test, 25 filtered out, 104.74 seconds). The corrected Origin test is
+being rerun; no parser relaxation or runtime workaround was introduced.
+
+Corrected final acceptance passed:
+`cargo test --offline --locked --test http_server_v4 sovra_origin_client_passes_server_admission_as_source_and_standalone -- --nocapture`
+(1 passed, 25 filtered out). Both Origin-enabled and original no-Origin reference
+cases now pass in CLI/native client modes. Focused final Clippy and Rust 1.74
+checks of http_server_v4, formatting, documentation links and diff whitespace
+also passed after the fixture correction. No runs are pending for this slice.
+Work is committed locally, not pushed or merged.
+
+2026-12-05 G14 library qualification evidence: recorded acceptance in
+`docs/design/G14_LIBRARY_QUALIFICATION.md`. The runner already executed the real
+HTTP package tests but previously accepted a zero exit code with zero tests.
+A new regression demonstrated that false success before the fix (19 tests run,
+one expected regression failure). The runner now requires a positive summary,
+zero failures, equal passed/total counts and matching unique PASS names. Missing,
+duplicate, contradictory and unknown output refuses; evidence and coverage_valid
+are retained, and later stages stop on invalid output. No fixed test-count
+threshold or independent source-inventory guarantee is introduced.
+
+Validation:
+
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 21 passed after the fix, including persisted evidence, zero-test rejection and malformed-output cases. The final regression also verifies coverage_valid:false and the retained failure reason.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 26 passed. The new library_results parser accepted this actual log and returned the same 26 unique names and counts.
+- `node scripts/check-doc-links.mjs`: 365 Markdown files / 1,894 local links passed; external URLs and heading fragments excluded.
+- `git diff --check`: passed.
+
+Only Python runner/tests and documentation changed. Rust/native regressions and
+full frozen-source G14 qualification were not rerun; this is qualification-runner
+hardening, not a new full acceptance result. G14 remains partial. Next work is
+refreshing restricted-profile evidence and prioritizing remaining client/server
+capabilities (streaming, remote/DNS/TLS and wider server requirements remain open).
+
+2026-12-06 G14 frozen-source qualification attempt: ran
+`CARGO_NET_OFFLINE=true python3 scripts/qualify-g14.py` with sandbox loopback
+network access and the workspace Rust toolchains. Evidence retained under
+`target/checked-evidence/g14-qualification/20261206T100740.750821Z` for source
+SHA-256 2c295c9a9273ee149c2b8b14ac8475890ca0813578ed6fad603925d0dc67c2e7.
+Formatting, all-target checking and strict Clippy passed. The aggregate Rust
+stage timed out after 1200.003 seconds with exit 124 while running the expanded
+http_server_v4 suite. No individual test failure was reported. Thirteen complete
+target summaries contain 764 passes; partial http_server_v4 results are not
+counted as a completed target. The runner correctly retained success:false and
+stopped later MSRV/build/library/Node stages. No source changed during this run.
+
+Corrected the runner's execution-budget limitation: --rust-timeout now accepts
+1..14400 whole seconds and defaults to 7200 for the aggregate Rust suite only.
+Other stages retain 1200 seconds. Each stage records timeout_seconds. Timeout
+still terminates the process group and fails qualification; coverage, source
+fingerprints and application deadlines are unchanged. The failed report was
+not rewritten or promoted to success.
+
+Validation after the runner change:
+
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 23 passed, including per-stage timeout forwarding/retention and CLI bounds.
+- `python3 scripts/qualify-g14.py --help`: passed; documents scope, bounds and default.
+- `node scripts/check-doc-links.mjs`: 365 Markdown files / 1,895 local links passed; external URLs and heading fragments excluded. `git diff --check` passed.
+
+A fresh full run with the corrected budget remains the next task. No full-pass,
+production or other-platform claim is made. G14 remains partial. Only runner,
+tests and documentation changed after the retained attempt; work stays local.
+
+2026-12-07 recovered G14 qualification: the prior background run finished at
+2026-12-06 12:18 UTC. Retained evidence is
+`target/checked-evidence/g14-qualification/20261206T114135.487616Z`.
+All 854 required Rust tests passed across 19 targets in 2177.837 seconds, with
+no ignored/filtered tests. MSRV, fresh CLI build, package check, 26 named library
+tests, independent CLI peer, compiler security and language tests also passed.
+The source fingerprint stayed c5269c78c1be75df1b0b6cef355b0ed26c30b5ac869d6aad51a6b39b500bd232.
+
+Overall qualification failed on the catalog's existing exhaustive-directory
+regression: http-client-library had no classification. Added its experimental
+Linux data-profile test entry, preserving all existing catalog assertions and
+adding example guidance. No language/compiler/runtime change was needed.
+The failure log establishes the before-fix regression; the original report is
+unchanged and still success:false.
+
+Validation after correction:
+
+- `node scripts/test-example-catalog.mjs`: 37 classified directories passed, including actual execution of the HTTP library tests. Initial restricted invocation failed spawning svr with EPERM; rerun under qualification's additional sandbox network permissions passed.
+- `node scripts/check-doc-links.mjs`: 365 Markdown files / 1,896 local links passed before final status notes; final link check repeated below.
+- `git diff --check`: passed.
+
+The final link stage had not run inside the failed qualifier and is now checked
+separately. Full Rust/native tests were not repeated for this catalog/docs-only
+fix. A single green frozen-source run remains outstanding; combined evidence is
+not relabeled as one. G14 remains partial. Next: retain/review qualification
+closure and continue the open client/server capability backlog. Work stays local.
+
+2026-12-07 G14 full restricted-profile qualification passed. Ran
+`CARGO_NET_OFFLINE=true python3 scripts/qualify-g14.py` against clean commit
+f1b0d6e with sandbox loopback access, workspace Rust toolchains and the corrected
+Rust-stage budget. Evidence:
+`target/checked-evidence/g14-qualification/20261207T112046.192305Z`.
+All 16 stages passed and verification.json reports success:true. Start/end source
+SHA-256: 330b2948e3db057bb5717909fd3819d887e582b9f71f8cf35c28f271ba441923.
+CLI SHA-256: 2d54a873a1420dd97705d60c7003be092f97dec4376273d6957e86f82f4c727b.
+
+Evidence includes 854 passing Rust tests over all 19 required targets, no
+failures/ignored/filtering, 26 passing named Sovra HTTP library tests, independent
+CLI peer, exact Rust 1.74 checking, fresh CLI build, formatting, all-target check,
+strict Clippy and Node security/language/catalog/link checks. All 37 example
+directories were classified. Rust stage: 2197.866 seconds; complete run:
+2026-12-07 11:20:46–11:57:32 UTC. The earlier failed reports remain unchanged.
+
+Updated the qualification summary and G14 checklist only after the run finished.
+No compiler/runtime/test source changed after qualification. Documentation links
+and diff whitespace are rechecked for these evidence notes. No Windows compile
+option or other-host runtime qualification was run. This closes the outstanding
+Linux loopback rerun, not G14's broader remote/DNS/TLS, streaming, concurrency or
+production requirements. Next: review/push the qualified checkpoint and continue
+prioritized G14 capability work. These evidence notes remain local until pushed.
+
+2026-12-08 G14 explicit response decoding: recorded acceptance before editing
+in `docs/design/G14_RESPONSE_DECODING.md`. The Sovra HTTP library now exposes
+body_text and body_json, composing existing body/Base64 decoding, strict UTF-8
+and strict JSON. Errors propagate without replacement, normalization or implicit
+status/media approval. Raw bytes remain available and repeated reads preserve
+response values. No Rust/compiler/language semantics or dependencies changed.
+The health probe remains unchanged.
+
+Added consumer tests for Unicode/CRLF byte preservation, empty text, structured
+and scalar JSON, repeated reads, schema/Base64/UTF-8 failures, empty/malformed
+JSON and duplicate keys. The first test fixture used syntax unsupported by the
+current profile (bare Boolean condition and direct qualified-call match); it was
+rewritten using the established explicit condition/local-result pattern. No
+parser relaxation was made.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 30 passed (26 existing, four new).
+- `python3 scripts/test-http-client-decoding.py`: passed CLI and standalone native execution of all four new test functions. This dedicated fixture removes both copied application and library source before native startup, clears PATH and grants no network authority. Build used workspace Rust, offline dependencies and sandbox network permissions.
+- `node scripts/test-example-catalog.mjs`: all 37 classifications passed, including the expanded library tests.
+- `node scripts/check-doc-links.mjs`: 366 Markdown files / 1,897 local links passed; external URLs and heading fragments excluded.
+- `git diff --check`: passed.
+
+The 2026-12-07 full checkpoint remains evidence for f1b0d6e; this library-only
+extension has the focused evidence above, not a fresh full qualification. Other
+OS runs and Rust suites were not repeated for unchanged Rust code. G14 remains
+partial. Next: continue the remaining reusable client/server capability backlog;
+remote/DNS/TLS, streaming and general concurrency remain open. Work is local,
+not pushed or merged.
+
+2026-12-08 G14 duplicate-preserving header lookup: acceptance recorded before
+implementation in `docs/design/G14_HEADER_LOOKUP.md`. Added header_values to the
+Sovra client package using existing byte/array primitives. It matches ASCII HTTP
+token names without case sensitivity, returns all raw values in original order,
+and preserves empty/binary/duplicate entries. It never joins values or interprets
+status, media or credentials. Invalid query tokens return http_header_name.
+Every stored pair/name/Base64 value is checked before publication, including
+unmatched/later entries. Existing indexed access remains unchanged; protocol
+validation of header values remains the host parser's responsibility.
+
+Added valid/invalid source tests covering mixed case, duplicate Set-Cookie values,
+0xff, empty values/lists, no matches, allowed token punctuation, invalid query
+names, malformed later/unmatched entries and repeated-read preservation. Initial
+fixture checks exposed identifier-before-brace parsing ambiguity; explicit
+parentheses preserve existing syntax. Four new top-level tests exceeded the
+existing 32-test package budget, so assertions were grouped into two valid/invalid
+test functions without dropping cases or raising compiler limits.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 32 passed.
+- `python3 scripts/test-http-client-decoding.py`: passed all six selected response-decoding/header-lookup functions in CLI and native execution. Both copied app and library sources were removed, and PATH cleared before native launch. The script's displayed success label was clarified afterward; test behavior was unchanged.
+- `node scripts/test-example-catalog.mjs`: all 37 example classifications passed.
+- `node scripts/check-doc-links.mjs`: 367 Markdown files / 1,898 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No Rust/compiler/network or language-semantic changes. Full qualification and
+other OS tests were not rerun for this library extension; the prior frozen-source
+checkpoint remains separate from these focused results. G14 remains partial.
+Next: continue remaining reusable client/server work, preserving explicit limits
+and authority. Changes are local, unpushed and unmerged.
+
+2026-12-08 G14 client test-package separation: acceptance recorded before edits
+in `docs/design/G14_CLIENT_TEST_PACKAGES.md`. The original consumer had reached
+the 32-test compiler allowance. Moved all six response-decoding/header-lookup
+tests and their assertion helpers into examples/http-client-responses, leaving
+26 request/authority/base-accessor tests in the original package. A comparison
+against the committed source verified the moved response-test block is unchanged.
+Neither compiler limits nor library behavior changed.
+
+The example catalog now executes both consumers. Qualification adds explicit
+response check/test/native stages; the existing positive named-evidence validator
+applies to both package test stages. Added runner regressions proving zero-test
+response evidence refuses and valid named evidence is retained. The native script
+now uses the actual response consumer main rather than rewriting the original
+request consumer. It still removes both copied app and library source before
+launch and clears PATH.
+
+Validation:
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-client-library` and the same command for examples/http-client-responses: passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-library`: 26 passed.
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-client-responses`: 6 passed; all previous 32 tests remain covered.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 25 passed.
+- `python3 scripts/test-http-client-decoding.py`: CLI/native execution of all six response tests passed after removal of copied app/library source and clearing PATH.
+- `node scripts/test-example-catalog.mjs`: all 38 classifications passed.
+- `node scripts/check-doc-links.mjs`: 369 Markdown files / 1,899 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+Native/catalog checks used sandbox network permissions and the workspace offline
+Rust toolchain. Rust/compiler suites and the full 19-stage qualification were
+not rerun for this package/test-runner organization change. The historical full
+16-stage checkpoint remains separately scoped. G14 is partial; next work returns
+to the open reusable client/server capability backlog with room for more tests.
+Changes remain local, unpushed and unmerged.
+
+2026-12-09 G14 exact-routing library foundation: acceptance recorded before
+implementation in `docs/design/G14_EXACT_ROUTING.md`. Added stdlib/http-routing
+with generic Route<T> payload records and select<T> returning Result<Option<T>,
+Error>. Tables are bounded to 64 entries; empty query/table keys and duplicate
+method/target pairs reject. Whole-table validation precedes successful return,
+including malformed entries after an otherwise matching route. Dispatch is exact
+and preserves query/case/percent-escape/slash/HEAD distinctions. Keys are opaque;
+actual HTTP syntax validation and authority remain the transport's responsibility.
+No normalization, callable handler model, middleware or server integration is
+implied. The existing HTTP app and all compiler/runtime behavior are unchanged.
+
+The new independent consumer runs five tests for mixed/empty tables, generic
+String payloads, exact distinctions, repeated reads, late invalid/duplicate keys
+and 64/65 boundaries. The native script executes the same tests through the CLI
+and standalone executable, then removes both copied app/library source and clears
+PATH before native startup. The catalog classifies the example; qualification
+adds routing check/test/native stages with strict named execution evidence.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data examples/http-routing`: 5 passed.
+- `python3 scripts/test-http-routing.py`: CLI/native consumer passed after source removal/PATH clearing.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed, including refusal of empty successful-exit routing test evidence.
+- `node scripts/test-example-catalog.mjs`: all 39 classifications passed.
+- `node scripts/check-doc-links.mjs`: 372 Markdown files / 1,903 local links passed; external URLs and heading fragments excluded.
+- `git diff --check`: passed.
+
+Native/catalog execution used sandbox network permissions and workspace offline
+Rust tools. No dependencies or language semantics were introduced. Rust/compiler
+suites, other OS runs and the expanded 22-stage full qualification were not
+repeated for this new source-library foundation. G14 remains partial. Next is
+reference-server integration preserving existing dispatch semantics, then broader
+routing/middleware work. Changes are local, unpushed and unmerged.
+
+2026-12-09 G14 reference-server routing integration: acceptance recorded in
+`docs/design/G14_ROUTING_SERVER_INTEGRATION.md` before editing. The HTTP example
+now imports the local routing package and selects existing health/echo/failure
+handler IDs through its bounded table. Entries use the current validated request
+method, preserving the example's target-only handler behavior for every admitted
+method. External HTTP access policy remains responsible for method restrictions.
+No target normalization, new authority, middleware or compiler/runtime changes.
+
+Both server integration fixtures now copy the real routing package and rewrite
+the dependency to their local fixture path. The authentication fixture's existing
+test-only identity handler injection now anchors on the routed health branch.
+A source-level compatibility test exercises six methods (including PUT, DELETE,
+OPTIONS) on health/echo and exact-query misses without transport policy narrowing.
+Existing independent peers retain GET/HEAD, JSON body framing, admission refusal,
+route miss and handler-error expectations.
+
+Validation:
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures -- --nocapture`: passed.
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: passed (91.79 seconds).
+- `cargo test --offline --locked --test http_server_v4 routing_integration_preserves_target_only_handler_selection`: passed; one source test covers 18 dispatch assertions.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: passed.
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials`: passed (92.23 seconds).
+- `cargo test --offline --locked --test http_server_v4 cli_runs_bounded_one_and_eight_slot_pools` and `cli_drives_graceful_completion_and_forced_shutdown`: both passed.
+- `cargo clippy --offline --locked --all-targets --all-features -- -D warnings`, `cargo +1.74.0 check --offline --locked --all-targets`, and `cargo fmt --all -- --check`: passed.
+- `node scripts/test-example-catalog.mjs`: 39 classifications passed.
+- `node scripts/check-doc-links.mjs`: 373 Markdown files / 1,903 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+Socket tests used sandbox network permissions. Native server fixtures delete app
+source and clear PATH; their copied routing dependency remains in the fixture,
+so these runs do not prove removal of the complete dependency tree. The separate
+routing-consumer native test from the preceding slice covers that property for
+its consumer. Full qualification, relocated/signal-native variants and other OS
+runs were not repeated. G14 remains partial; next is reusable server request/
+response handling and middleware planning under explicit behavior contracts.
+Changes remain local, unpushed and unmerged.
+
+2026-12-09 G14 native routing dependency-source removal: strengthened the two
+existing ordinary/authenticated native HTTP tests under the acceptance recorded
+in `docs/design/G14_ROUTING_SERVER_INTEGRATION.md`. Both now delete the copied
+routing dependency as well as the application before launching with PATH cleared.
+Existing independent peer assertions remain unchanged. Runtime policy, external
+Python authentication verifier and credential fixtures remain available. No
+compiler, runtime, application behavior or language semantics changed.
+
+Validation (workspace offline Rust tools; socket tests granted sandbox network access):
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 26 filtered out (95.88 seconds).
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (96.19 seconds).
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+
+These results close source-dependency availability for these two native paths
+only. Full qualification, native signal/relocation/pool variants and other OS
+runs were not repeated. The earlier full qualification checkpoint does not cover
+this change. G14 remains partial; reusable server request/response handling and
+middleware planning remain next under explicit behavior contracts. Local work;
+not pushed or merged.
+
+Documentation verification: `node scripts/check-doc-links.mjs` passed (373 Markdown
+files / 1,903 local links; external URLs and fragments excluded); `git diff --check`
+passed.
+
+2026-12-10 G14 pure server request readers: acceptance recorded first in
+`docs/design/G14_SERVER_REQUEST_LIBRARY.md`. Added `stdlib/http-server` with
+method/target and explicit bytes/text/JSON body readers. Selected missing/null/
+wrongly typed fields refuse with `http_request_value`; empty dispatch keys refuse.
+Raw method/target strings remain exact. Existing strict decoder errors propagate
+with their codes/messages/offsets. No HTTP syntax validation, authentication,
+whole-envelope validation, media inference or authority is implied.
+
+A separate fixture package imports the library. Five named tests cover repeated
+immutable reads, exact dispatch keys, Unicode/CRLF, binary and empty bodies,
+invalid field/container types, decoder error preservation and JSON values.
+The reusable Python harness requires all five named passes, runs the CLI and
+builds a native consumer that executes the same assertions after both copied
+source trees are removed and PATH is cleared. Qualification now includes that
+harness as a 23rd stage; no new full frozen-source run is claimed.
+
+Initial fixture checks exposed unsupported shortened imported calls and standalone
+statement blocks; corrected the fixture to established qualified calls and flat
+statements. No compiler or language semantics were changed. Reference-server
+integration and response construction remain next; existing app behavior is
+unchanged. G14 remains partial.
+
+Validation:
+
+- `target/debug/svr check --experimental-generics --experimental-data tests/fixtures/http-server-library`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-server-library`: 5 passed, 0 failed.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 375 Markdown files / 1,905 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+Full Rust/compiler suites, live HTTP regression suites, expanded frozen-source
+qualification and other operating systems were not rerun for this pure-library
+addition. No dependencies or host operations were added. Work remains local,
+unpushed and unmerged.
+
+Native consumer result: `python3 scripts/test-http-server-library.py` passed all
+five named source tests, CLI execution and native execution after app/library
+source deletion and PATH clearing, using offline workspace Rust tools. A later
+fixture indentation-only cleanup also passed the source check and all five tests.
+
+2026-12-10 G14 server request-reader integration: recorded acceptance in
+`docs/design/G14_SERVER_REQUEST_LIBRARY.md` before editing. The HTTP reference
+app now imports the reusable request package for method, target and JSON echo
+body decoding. Removed the app's permissive field/text helpers. Valid host request
+behavior remains the same; direct malformed handler inputs now return explicit
+field errors. The existing serving loop still converts handler failures to its
+JSON 500 reply. Routing, framing, access policy and authentication are unchanged.
+
+Ordinary/authenticated fixtures copy the new dependency and remove it alongside
+the app and routing library before their source-free native launches. A new
+source-level handler test covers null/missing/wrongly typed fields. Inspection
+also found operator lifecycle fixtures compiling the real app as a standalone
+source without its declared dependencies: the idle-stop test reproduced E3124
+before the fixture fix. These two tests now compile a copied real package graph,
+without weakening their stop/drain/expiry assertions.
+
+Validation:
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 request_readers_refuse_malformed_handler_inputs`: 1 passed (five malformed input cases).
+- `cargo test --offline --locked --test http_server_v4 routing_integration_preserves_target_only_handler_selection`: 1 passed (18 dispatch assertions).
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: 1 passed.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed after the package fixture repair.
+- `cargo clippy --offline --locked --test network_host_v4 --test http_server_v4 --test http_authenticated_server_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test network_host_v4 --test http_server_v4 --test http_authenticated_server_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/test-example-catalog.mjs`: 39 classifications passed.
+- `node scripts/check-doc-links.mjs`: 375 Markdown files / 1,906 local links passed (external URLs and fragments excluded).
+- `git diff --check`: passed.
+
+Initial socket runs were blocked by sandbox EPERM and rerun with network access.
+Initial native attempts exposed a copied library directory colliding with the
+existing executable name; renamed the fixture directory to `http-server-library`.
+External runtime policy and the authentication Python verifier/credentials remain
+required. Full frozen-source qualification, native signal/relocation/pool variants
+and other OS runs were not repeated. G14 remains partial; reusable response
+construction is next. No compiler/runtime/language changes. Local, unpushed work.
+
+Native results after correcting the fixture directory:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 27 filtered out (102.23 seconds).
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (102.60 seconds).
+
+Both ran after deleting the app, routing library and request-reader library,
+with PATH cleared; external policy/authentication fixtures stayed available.
+
+2026-12-10 G14 pure response construction: acceptance recorded before editing in
+`docs/design/G14_SERVER_RESPONSE_LIBRARY.md`. Added the registered response module
+to `stdlib/http-server`, exposing bytes/text/JSON constructors with fixed media
+types and status/headers/Base64-body descriptors. No host call or network authority
+is introduced. Final statuses outside 200..599 refuse; 204/205/304 reject nonempty
+bodies without discarding data. The host still independently validates responses
+and owns framing, HEAD handling, limits and I/O. Server response integration is
+not included in this slice.
+
+The separate consumer now has ten named tests: five existing request tests plus
+exact binary/text/JSON descriptors, repeated immutable construction, invalid
+statuses and bodyless acceptance/refusal. The native entry point calls all ten.
+Copied server/operator fixtures now include the newly registered module. The
+qualification harness checks the complete ten-name result and count; its stage
+count remains 23. Initial fixture syntax used an unsupported unary negative
+literal; changed it to established subtraction syntax, without compiler changes.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-server-library`: 10 passed, 0 failed.
+- `cargo test --offline --locked --test http_server_v4 routing_integration_preserves_target_only_handler_selection`: 1 passed.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test network_host_v4 --test http_server_v4 --test http_authenticated_server_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test network_host_v4 --test http_server_v4 --test http_authenticated_server_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 376 Markdown files / 1,907 local links passed; external URLs and heading fragments excluded.
+- `git diff --check`: passed.
+
+Socket tests used sandbox network access; compiler/native tools use the offline
+workspace Rust installation. No new dependency, compiler/runtime, language or
+reference-server response behavior changes. Full frozen-source qualification,
+live native server suites and other OS runs were not repeated. G14 remains
+partial; response integration is next. Local, unpushed and unmerged work.
+
+`python3 scripts/test-http-server-library.py` passed: ten named source tests,
+CLI execution and all ten behaviors in native execution after deleting app and
+library source and clearing PATH. A subsequent edit corrected only the harness's
+final success-message spelling.
+
+2026-12-12 G14 reference-server response integration: completed the slice begun
+2026-12-11 under acceptance recorded in `docs/design/G14_SERVER_RESPONSE_LIBRARY.md`.
+The app now uses `server::response::json` for outgoing descriptors and adds
+version/op/handle through JSON map operations. The application retains its
+Reply<String> interface, explicitly parses its JSON payload, and performs the
+host call itself. Removed duplicated status/header/Base64 construction. Trusted
+host framing, handle validation, resource limits and I/O remain unchanged.
+
+A new pure command test checks exact descriptor/command fields, repeated reads,
+unchanged reply input, invalid JSON/status/bodyless rejection and malformed handle
+JSON refusal. Valid independent HTTP cases preserve Content-Type, HEAD lengths,
+JSON echo, route misses and handler-error recovery. Authentication and operator
+lifecycle tests retain their prior expectations. No new authority, dependencies,
+compiler/runtime behavior or language semantics.
+
+Validation (offline workspace Rust tools; network permission for socket fixtures):
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed before integration tests.
+- `cargo test --offline --locked --test http_server_v4 response_constructor_builds_commands_and_refuses_invalid_payloads`: 1 passed, containing two executed source tests.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: 1 passed.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/check-doc-links.mjs`: 376 Markdown files / 1,907 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+Full frozen-source qualification, native signal/relocation/pool variants and
+other OS runs were not repeated. External runtime policy and authentication
+Python verifier/credential fixtures remain required. G14 remains partial;
+next is a bounded middleware design using existing language capabilities and
+explicit authority boundaries. Work remains local, unpushed and unmerged.
+
+Native integration results:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 28 filtered out (77.00 seconds).
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (77.27 seconds).
+
+Both executed after deleting app and both library sources and clearing PATH;
+external runtime policy and authentication fixtures stayed available.
+
+2026-12-12 G14 middleware foundation: inspected the language's named-call limits
+and recorded acceptance before implementation in `docs/design/G14_MIDDLEWARE.md`.
+Added a local pure Sovra `http-middleware` package depending on existing server
+helpers. `limit_body` returns None to continue or a JSON 413 descriptor to stop;
+negative configuration and malformed request/codec inputs return errors. It counts
+decoded bytes inclusively, preserving input and existing resource errors.
+
+This is an application gate after receive: the host already admitted/read the
+body. It provides no transport allocation protection, authentication, pre-body
+admission, streaming, new authority or callback semantics. Application code must
+sequence stages and return early explicitly. Reference-server behavior is unchanged.
+The design records remaining live integration/composition work and governance
+requirements for any future first-class callable semantics.
+
+A separate consumer tests byte/Unicode/binary boundaries, zero/negative limits,
+exact 413 descriptors, repeated immutable reads, malformed fields/Base64 and
+short-circuit behavior. An oversized malformed JSON payload skips handler parsing;
+a small malformed payload reaches the handler and fails, while valid small JSON
+produces 200. The qualification runner includes this harness as stage 24 without
+claiming a new frozen-source checkpoint.
+
+Validation:
+
+- `target/debug/svr check --experimental-generics --experimental-data tests/fixtures/http-middleware`: passed.
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-middleware`: 5 passed, 0 failed.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 378 Markdown files / 1,911 local links passed; external URLs and heading fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/host changes or external dependency were introduced. Rust
+suites, live server regressions, full qualification and other operating systems
+were not rerun for this isolated pure package. G14 remains partial; next is an
+explicit reference-app body policy with independent HTTP integration acceptance.
+Changes are local, unpushed and unmerged.
+
+`python3 scripts/test-http-middleware.py`: passed all five named source tests,
+CLI execution and the same five behaviors through the native executable after
+removing the app and both dependency source trees and clearing PATH. Native
+compilation used the offline workspace Rust tools.
+
+2026-12-12 G14 application middleware integration: recorded acceptance before
+editing in `docs/design/G14_MIDDLEWARE.md`. The reference server now explicitly
+applies a 1,024-byte decoded-body limit after host receive/authentication and
+before handlers. Inclusive accepted bodies retain prior routing; oversized bodies
+use the middleware's JSON 413 descriptor without parsing the handler payload.
+Small malformed echo payloads retain the existing JSON 500 response. This is a
+post-receive demo application policy, not upload-allocation protection or a host
+limit change. The policy applies to all admitted requests.
+
+The app now separates descriptor-to-host-command composition so middleware and
+handler descriptors share the same trusted host call. Server/authentication/
+operator fixtures include the transitive middleware package, rewriting its local
+server dependency to the existing copied server library. Source-free native tests
+also delete the middleware package. The independent peer adds exact-limit Unicode
+JSON (1,024 bytes, 200), oversized malformed JSON (1,025 bytes, 413) and small
+malformed JSON (500). Fixture request count increases by those three cases only;
+the app's demonstration count stays unchanged.
+
+Validation (offline workspace Rust tools; socket fixtures granted network access):
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: 1 passed, including all new peer cases.
+- `cargo test --offline --locked --test http_server_v4 response_constructor_builds_commands_and_refuses_invalid_payloads`: 1 passed (two source tests).
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/check-doc-links.mjs`: 378 Markdown files / 1,911 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/host/language changes or external dependencies. Full
+frozen-source qualification, native signal/relocation/pool variants and other OS
+runs were not repeated. External runtime policy and Python authentication verifier/
+credential fixtures remain required. G14 remains partial. Next is the expanded
+frozen-source G14 qualification checkpoint before further API expansion. Changes
+remain local, unpushed and unmerged.
+
+Native integration results:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 28 filtered out (80.72 seconds), including the three new independent payload cases.
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (80.71 seconds).
+
+Both native paths remove the app, routing, server-helper and middleware sources
+and clear PATH before startup; external policy/authentication fixtures remain.
+
+2026-12-12 expanded G14 qualification: `python3 scripts/qualify-g14.py` passed
+all 24 stages against clean source commit `5ef4cf2`, with offline workspace Rust
+tools and sandbox network access for loopback tests. Evidence retained under
+`target/checked-evidence/g14-qualification/20261212T081917.401269Z`.
+Source SHA-256 at start, every stage and finish:
+`7894e2cd7fdef14ecaa4c8c22a503ac0095583e4820649b23cad4c609ae58bc9`.
+CLI SHA-256: `2d54a873a1420dd97705d60c7003be092f97dec4376273d6957e86f82f4c727b`.
+Run time 08:19:17–08:58:35 UTC; Rust stage 2,045.697 seconds.
+
+All 857 Rust tests across 19 mandatory targets passed; none failed, ignored or
+filtered. All-target check, strict Clippy, formatting, exact Rust 1.74 check and
+fresh CLI build passed. Client26/response6/routing5/server-helper10/middleware5
+source tests and their configured CLI/native consumers passed. Native lifecycle,
+signal and relocated-offline paths passed. Node compiler-security, language tests,
+39-directory catalog and 378-Markdown/1,911-local-link checks passed.
+The harness's 26 unit tests also passed before the full run:
+`python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`.
+
+No implementation fix was needed during this run; source remained unchanged.
+Updated qualification/checklist evidence afterward only. This qualifies the
+experimental Linux subset, not all G14 or production/multiplatform readiness.
+Windows compile/runtime, macOS, mobile/browser, remote/DNS/TLS and broader server
+capabilities remain open. External auth verifier/runtime policy requirements
+remain. Next: choose the next unmet G14 capability from the completion contract.
+Local documentation commit only; no push or merge.
+
+2026-12-12 G14 received-request header lookup: reviewed the remaining A09
+middleware gap and recorded acceptance first in `docs/design/G14_REQUEST_HEADERS.md`.
+Added `server::request::header_values` for the host's name/value object arrays,
+not response header pairs. It matches ASCII HTTP token names case-insensitively,
+preserves duplicate order and raw/empty/binary values, and validates every entry
+before returning matches. Invalid query names use `http_header_name`; malformed
+fields/names use `http_request_value`; Base64 errors propagate. The 64-header
+ceiling matches the current host parser maximum and uses `http_request_headers`
+for excess. Unrelated object fields are ignored; whole-envelope and field-value
+protocol validation remain host responsibilities.
+
+This introduces no host call or authority, trailer merging, authentication or
+redaction change. Published headers cannot restore redacted credentials; synthetic
+JSON is not trusted identity metadata. Existing private ASCII token/folding logic
+was adapted from the client helper to retain matching conventions without adding
+a client-library dependency to the server package. Live server behavior is unchanged.
+
+Five new consumer tests cover mixed/duplicate/empty/binary values, misses,
+repeated unchanged inputs, invalid query names/entry shapes, late unmatched codec
+errors and 64/65 limits. The existing server harness now requires and executes
+fifteen named tests. Qualification remains 24 stages; the full `5ef4cf2` checkpoint
+is historical evidence for its exact source, not this later addition.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-server-library`: 15 passed, 0 failed.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 379 Markdown files / 1,914 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+Rust/compiler suites, live HTTP regressions, full qualification and other OS
+runs were not repeated for this pure-library addition. G14 remains partial;
+next is an explicit header-driven middleware consumer under its own behavior
+contract. Work remains local, unpushed and unmerged.
+
+`python3 scripts/test-http-server-library.py`: passed all fifteen named source
+tests, CLI execution and native execution after deleting app/library sources and
+clearing PATH. Native compilation used offline workspace Rust tools.
+
+2026-12-12 G14 exact Content-Type middleware: recorded acceptance first in
+`docs/design/G14_CONTENT_TYPE_GATE.md`. Added `require_content_type_exact` using
+the request header lookup. One byte-exact value continues, missing/mismatched
+values return JSON 415, and duplicate values return JSON 400 even when identical.
+Empty expected configuration returns `http_middleware_type`; malformed metadata
+and codec errors propagate before any decision. Inputs remain unchanged.
+
+This is opt-in application policy, not media-type parsing: header-name case is
+ignored but value case/parameters/whitespace are exact. Documented that valid
+alternative media-type spellings may be refused. The helper performs no host
+call, body parsing, sniffing, authentication or pre-body admission. The reference
+server does not enable it, preserving clients that omit Content-Type. General
+media-type matching and explicit route integration remain separate tasks.
+
+Five new source tests extend the consumer to ten, covering exact/repeated reads,
+missing/empty/binary/mismatched values, casing/parameters, duplicates, invalid
+configuration, malformed/late headers, complete codec-error propagation and
+short-circuit sequencing. Rejected media avoids JSON handler parsing; matching
+media with malformed JSON still fails in the handler; matching valid JSON succeeds.
+The existing native harness requires all ten named passes and executes all ten
+through the CLI/native entry point.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-middleware`: 10 passed, 0 failed; the harness subsequently reran all ten with the added late-codec assertion.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 380 Markdown files / 1,916 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/language/authority changes or new external dependencies.
+Rust suites, live server regressions, full qualification and other OS runs were
+not repeated for this pure helper. The 24-stage `5ef4cf2` qualification remains
+valid for its original snapshot only. G14 remains partial; next is an explicit
+opt-in route consumer with independent HTTP acceptance. Local, unpushed work.
+
+`python3 scripts/test-http-middleware.py`: passed all ten named source tests,
+CLI execution and native execution after deleting app and both dependency source
+trees and clearing PATH. Native compilation used offline workspace Rust tools.
+
+2026-12-12 G14 explicit Content-Type route integration: acceptance recorded before
+editing in `docs/design/G14_CONTENT_TYPE_GATE.md`. Added exact `/json` as an echo
+route with the media gate, after the existing 1,024-byte application body gate and
+host receive/authentication. The external example target allowlist now explicitly
+includes `/json`; no grants are embedded. `/echo` retains omitted-Content-Type
+compatibility. This is exact application policy, not semantic MIME parsing.
+
+The independent ordinary-server peer now covers eight new cases: mixed-case
+header-name success, missing/mismatched media, identical duplicate headers,
+value-case/parameter distinctions, matching malformed JSON and oversized missing-
+media payloads. It verifies JSON status/body/framing; 413 precedes media refusal,
+415/400 precede handler parsing, and matching malformed JSON yields the existing
+500. The test fixture handles eight more connections; the app's demo count is
+unchanged. Existing legacy routes/authentication/lifecycle assertions remain.
+
+Validation (offline workspace Rust; socket tests granted network access):
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: 1 passed, including eight new independent cases.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/check-doc-links.mjs`: 380 Markdown files / 1,916 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/language changes, new dependencies or implicit authority.
+Full qualification, native signal/relocation/pool variants and other OS runs were
+not repeated. External policy and Python authentication verifier/credentials
+remain required. G14 remains partial; semantic media-type matching and broader
+A09 capabilities remain open. The previous full checkpoint covers `5ef4cf2`, not
+these later edits. Local work, unpushed and unmerged.
+
+Native results:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 28 filtered out (78.49 seconds), including all eight new `/json` peer cases.
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (79.14 seconds).
+
+Both remove app/routing/server-helper/middleware sources and clear PATH before
+startup; external runtime policy and authentication fixtures stay available.
+
+2026-12-12 G14 restricted JSON media gate: reviewed primary RFC 9110 media-type,
+parameter and whitespace rules and RFC 8259 JSON registration. Recorded acceptance
+before editing in `docs/design/G14_JSON_MEDIA_GATE.md`. Added separate opt-in
+`require_json_content_type`, accepting case-insensitive application/json and one
+optional unescaped token/quoted UTF-8 charset parameter, with SP/HTAB only at
+explicit boundaries. The scanner requires the entire value and caps it at 256
+bytes. Missing/unsupported values produce 415; duplicate headers produce 400;
+header metadata/codec errors propagate. Existing exact gate and live `/json`
+route behavior are unchanged.
+
+RFC 8259 defines no JSON charset parameter: the helper is restricted compatibility
+policy, not charset negotiation/transcoding or a complete MIME parser. Other
+parameters, repeated parameters, quoted escapes and suffix types remain outside
+its documented profile. No host call, body parsing or authority is introduced.
+
+Five new named tests extend the independent middleware consumer to fifteen. They
+cover casing, whitespace, token/quoted charset, malformed/trailing/parameter
+confusion, binary values, 256/257 boundaries, duplicate/malformed headers, late
+codec-error propagation, input preservation and explicit short-circuiting.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-middleware`: 15 passed, 0 failed; the harness reran all fifteen after adding duplicate/malformed-header assertions.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed.
+- `node scripts/check-doc-links.mjs`: 381 Markdown files / 1,918 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/language changes or external dependency. Rust suites, live
+HTTP regressions, full qualification and other OS runs were not repeated for
+this isolated opt-in helper. G14 remains partial; explicit route adoption and
+broader A09 capabilities remain open. Historical `5ef4cf2` full evidence does not
+cover these later edits. Changes remain local, unpushed and unmerged.
+
+`python3 scripts/test-http-middleware.py`: passed all fifteen named source tests,
+CLI execution and native execution after deleting app/dependency source trees
+and clearing PATH. Native compilation used offline workspace Rust tools.
+
+2026-12-12 G14 restricted media route adoption: recorded acceptance before edits
+in `docs/design/G14_JSON_MEDIA_GATE.md`. Added `/json-media` as a separate echo
+alias using the JSON media gate after the existing 1,024-byte body gate. External
+example target policy explicitly grants the new route; no embedded grants or
+host changes. Byte-exact `/json` and legacy `/echo` remain unchanged.
+
+The independent ordinary HTTP peer retains all prior cases and adds ten profile
+cases: type casing, quoted UTF-8, unsupported charset, duplicate parameters,
+duplicate headers, absent media, valid media with malformed JSON, 413 precedence,
+and exact 256/257-byte media values with internal whitespace. Fixture connection
+count increases by ten; the app's demonstration count is unchanged. General MIME
+parsing, charset negotiation and transcoding are not implied.
+
+Validation (offline Rust tools; socket fixtures granted network access):
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: 1 passed, including all ten new peer cases and prior route cases.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4 --all-features -- -D warnings`: passed.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/check-doc-links.mjs`: 381 Markdown files / 1,918 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/language changes or new dependencies. Full qualification,
+native signal/relocation/pool variants and other OS runs were not repeated.
+External runtime policy and Python authentication verifier/credential fixtures
+remain required. G14 remains partial; broader A09 protocol/transport and production
+capabilities remain open. The full `5ef4cf2` checkpoint does not cover later edits.
+Local work, unpushed and unmerged.
+
+Native results:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: 1 passed, 28 filtered out (82.17 seconds), including all ten new media-route cases.
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (82.68 seconds).
+
+Both native paths delete app/routing/server-helper/middleware sources and clear
+PATH before startup, retaining external runtime policy and authentication fixtures.
+
+2026-12-13 G14 form-query reader completion: collected the successful native
+result from the slice started 2026-12-12. Acceptance was recorded before editing
+in `docs/design/G14_FORM_QUERY.md`. Added `server::request::form_query` with typed
+ordered name/value records. It splits the raw query before decoding, ignores
+empty segments, preserves duplicate/empty fields, decodes percent escapes once,
+explicitly treats plus as space, and requires strict UTF-8. Path routing remains
+raw and unchanged. Invalid escapes/raw fragments report original target byte
+offsets; UTF-8 errors retain decoded-component offsets. Late errors publish no
+partial result. This is not URL validation, sanitization or authorization.
+
+The initial 1,024-byte proposal failed its real boundary test with VM
+Materialization(NodeLimit), including an array-scan variant. Narrowed the new
+helper to 256 complete UTF-8 target bytes and 32 nonempty query fields rather
+than changing compiler budgets. Both accepted/exceeded boundaries and a full
+256-byte target with a long decoded value now pass. Larger-query support remains
+open; narrower caller budgets can still refuse. No existing helper behavior changed.
+
+Six new named consumer tests bring the server-library suite to twenty-one:
+absent/empty queries, ordered duplicates and empty fields, plus/encoded delimiter/
+Unicode/single decoding, malformed escapes/fragments, UTF-8/field errors and
+resource boundaries. The harness requires all twenty-one named passes and invokes
+the same tests through CLI and native entry points.
+
+Validation:
+
+- `target/debug/svr test --experimental-generics --experimental-data tests/fixtures/http-server-library`: 21 passed, 0 failed after the cap revision and maximum-value assertion.
+- `python3 scripts/test-http-server-library.py`: all 21 named tests, CLI execution and native execution passed after app/library source removal and PATH clearing; retained log `/tmp/sovra-form-query.log`. Native compilation used offline workspace Rust tools.
+- `python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py`: 26 passed during the slice.
+- `node scripts/check-doc-links.mjs`: 382 Markdown files / 1,920 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No new dependencies, host operations or compiler/runtime/language semantics.
+Rust suites, live server integration, full qualification and other OS runs were
+not repeated for the pure helper. The historical full `5ef4cf2` checkpoint does
+not cover this addition. G14 remains partial; next is a deliberate query-consuming
+application example while preserving exact routing/authority boundaries. Local,
+unpushed and unmerged work.
+
+2026-12-13 G14 query-inspection endpoint: recorded acceptance before editing in
+`docs/design/G14_FORM_QUERY.md`. Added `/query` and the explicit raw `/query?`
+prefix to application dispatch, without path decoding/normalization. The handler
+returns ordered JSON [name,value] arrays. Known query-encoding/UTF-8 errors map to
+fixed JSON 400, query-limit errors to 414, and other recoverable errors propagate
+to existing handler recovery. External policy still admits the complete raw target
+before decoding; the example grants only `/query` and a duplicate-tag sample.
+
+Independent fixtures explicitly grant test query strings and retain a denied
+equivalent lowercase-percent spelling. Eight new peer cases cover empty fields,
+duplicates, plus/escaped delimiters, Unicode, raw-authority distinction, invalid
+decoded UTF-8 and a 33-field limit. Prior routes/authentication/lifecycle assertions
+remain. The test connection count changes; app demonstration count stays unchanged.
+
+Initial CLI/native attempts correctly refused an invalid fixture policy: malformed
+percent escapes and target grants above 256 bytes are already forbidden by the
+host. Replaced those grants with valid escapes producing invalid UTF-8 and a
+33-field target inside the host bound; no host policy was weakened. Clippy also
+caught nested formatting in the test grant construction; fixed it and reran lint
+and the CLI peer. Initial failed logs remain in /tmp/sovra-query-route-*.
+
+Validation (offline workspace Rust; network permission for socket fixtures):
+
+- `target/debug/svr check --experimental-generics --experimental-data examples/http-loopback/app`: passed.
+- `cargo test --offline --locked --test http_server_v4 sovra_cli_dispatches_http_json_routes_and_handler_failures`: passed after fixture correction and again after the lint-only formatting correction.
+- `cargo test --offline --locked --test http_server_v4 routing_integration_preserves_target_only_handler_selection`: 1 passed.
+- `cargo test --offline --locked --test http_authenticated_server_v4 cli_delegates_authentication_and_recovers_after_credential_and_permission_refusal`: 1 passed.
+- `cargo test --offline --locked --test network_host_v4 operator_source`: 2 passed.
+- `cargo clippy --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4 --all-features -- -D warnings`: passed after formatting correction.
+- `cargo +1.74.0 check --offline --locked --test http_server_v4 --test http_authenticated_server_v4 --test network_host_v4`: passed.
+- `cargo fmt --all -- --check`: passed.
+- `node scripts/check-doc-links.mjs`: 382 Markdown files / 1,920 local links passed; external URLs and fragments excluded.
+- `git diff --check`: passed.
+
+No compiler/runtime/language changes or new external dependencies. Full
+qualification, native signal/relocation/pool variants and other OS runs were not
+repeated. External runtime policy and Python auth verifier/credentials remain
+required. G14 remains partial; the full `5ef4cf2` evidence covers its original
+snapshot only. Local, unpushed and unmerged work.
+
+Native results:
+
+- `cargo test --offline --locked --test http_server_v4 native_http_handlers_run_without_project_or_node -- --nocapture`: corrected fixture passed (1 passed, 28 filtered out, 98.05 seconds); all eight query peer cases and previous route cases ran. The subsequent lint-only string-construction edit produces the same grants and passed the CLI peer again.
+- `cargo test --offline --locked --test http_authenticated_server_v4 native_delegates_authentication_without_project_node_or_embedded_credentials -- --nocapture`: 1 passed, 2 filtered out (103.18 seconds).
+
+Native launches delete app/routing/server-helper/middleware source and clear PATH,
+retaining external policy/authentication fixtures.
+
+2026-12-13 G14 TLS/remote transport assessment: reviewed Cargo/MSRV/unsafe policy,
+existing 50-ms loopback connect/grant handling, external v4 policy, native offline
+payload/vendor verification and the approved signal dependency precedent.
+Prepared `docs/design/G14_TLS_CLIENT_PLAN.md` with alternatives, authority model,
+implementation sequence, affected files, failure tests and acceptance gates.
+
+Read current crates.io metadata: rustls 0.23.49 declares Rust 1.71, ring 0.17.14
+Rust 1.66, native-tls 0.2.18 Rust 1.80, and webpki-roots 1.0.12 Rust 1.71. Read
+Rustls/ring dependency metadata too. This is metadata evidence only, not a resolved
+closure, build, security audit, license-completeness finding or production claim.
+Recommended candidate is pinned Rustls with default features disabled, std/ring
+selected and TLS 1.3 only; no public roots dependency for the initial local test
+trust boundary. Rust 1.74, vendored offline payload, no own unsafe code and old
+plaintext authority remain required. Provider C/assembly build requirements and
+transitive unsafe/MSRV/advisory review must be measured, not assumed away.
+
+The first proposed scope is explicitly granted loopback TLS clients. Remote/DNS,
+inbound TLS, public trust lifecycle and production revocation/deployment stay
+separate. The repository roadmap explicitly requires founder approval for major
+dependency changes; therefore no Cargo/lock/vendor/runtime/host changes were made.
+Updated the existing G14 checklist and A09 backlog with the pending decision.
+No compiler or runtime tests were rerun for this documentation-only proposal.
+Next action after approval is complete dependency/offline-payload qualification,
+not remote deployment. Changes remain local, unpushed and unmerged.
+
+Documentation validation: `node scripts/check-doc-links.mjs` passed (383 Markdown
+files / 1,922 local links; external URLs and fragments excluded), and
+`git diff --check` passed.
+
+
+## 2026-12-14 — G14 TLS dependency packaging preparation
+
+Extended vendor verification for simultaneous crate versions, underscore crate
+names and explicit license files, preserving existing checksum, source identity,
+file inventory, symlink and notice checks. Existing MIT inventory output remains
+unchanged. Regression fixtures cover versioned directories, two versions of one
+crate, malformed identities, duplicate entries, unsafe/missing/duplicate license
+paths and changed checksums. The second-version fixture is synthetic verifier
+data, not a claimed released crate or Cargo resolution test.
+
+Validation: `node scripts/test-vendored-dependencies.mjs` and
+`python3 scripts/test-source-vendor-package.py` passed. The isolated vendored Rust
+1.74 TLS constructor probe passed with the ring post-quantum deprecation warning;
+see the TLS plan for limitations. No compiler/runtime source or dependencies
+changed, so full Rust/G14 and Windows payload runs were not repeated. Next is
+retained closure/license evidence and reproducible offline payload qualification,
+then the bounded TLS host. G14 is partial; nothing pushed or merged.
+
+
+## 2026-12-14 — G14 reproducible TLS closure probe
+
+Retained candidate lock, source-manifest hashes and license paths under
+`toolchain/tls-probe`. Ring's license index references nested once_cell notices,
+so vendor verification now supports safe relative license paths. Added nested
+license acceptance and absolute/traversal/empty/dot/backslash rejection tests.
+The isolated probe script checks the pinned closure, builds offline with an empty
+Cargo cache and executes a copied binary after deleting source/build directories
+and clearing PATH. No root dependency, host authority or language change.
+
+Passed on Linux: `python3 scripts/test-tls-dependency-probe.py /tmp/sovra-tls-vendor`
+with Rust 1.74.0 (ring post-quantum warning retained),
+`node scripts/test-vendored-dependencies.mjs`,
+`python3 scripts/test-source-vendor-package.py`, documentation links and diff checks.
+Full Rust/G14 and other OS checks were not run for this isolated packaging work.
+Next: review provider feature/advisory evidence and import the reviewed closure,
+then qualify the complete Sovra runtime payload before implementing TLS handshakes.
+G14 remains partial. No push or merge.
+
+## 2026-12-14 — G14 pinned TLS dependencies in the root toolchain
+
+Integrated the approved Rustls/ring closure without TLS host operations or new
+network grants. Retained all published license-named files, including nested
+ring notices, and source integrity metadata. Updated vendor regressions for
+explicit multi-license inventories and simultaneous versions. Added native
+executable notice assertions. Recorded feature resolution (including transitive
+ring defaults), build-tool requirements and a fresh timestamped OSV query with
+no matching advisories; this is not an exhaustive security audit.
+
+Passed: `cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, `node scripts/test-vendored-dependencies.mjs`,
+`node scripts/verify-vendored-dependencies.mjs`,
+`python3 scripts/test-source-vendor-package.py` and documentation link checks.
+All 1,896 vendor files are tracked, including files excluded by generic ignore
+patterns. No full G14 suite or Windows/macOS execution was performed.
+
+The initial relocated server test was blocked at loopback bind by sandbox
+permissions before testing the payload; it was rerun with network access.
+The permitted rerun passed:
+`cargo test --locked --test http_server_v4 relocated_offline_native_signal_server_runs_without_project_or_node -- --exact`.
+It built offline with an empty Cargo cache from the relocated payload, then
+executed existing server/signal cases and checked embedded notices after deleting
+project/installed files with PATH cleared. This verifies Linux payload admission
+without raising limits; it does not exercise a TLS handshake. Next is the bounded
+TLS owner and independent certificate/handshake tests. G14 remains partial.
+
+## 2026-12-14 — G14 explicit TLS configuration and certificate checks
+
+Added a trusted Rust configuration helper with bounded explicit DER roots and
+ASCII DNS identity, TLS 1.3/HTTP/1.1 selection and disabled resumption/early data/
+key logging/secret extraction. No socket, external policy or source operation was
+added. Provider selection is per configuration, with a narrow documented allowance
+for the approved classical ring provider's post-quantum deprecation warning.
+
+Independent Python cryptography-generated public certificate fixtures test the
+standard verifier at fixed times; private keys are discarded. Boundary tests
+cover name lengths and per-anchor/aggregate input caps before parsing. No Python
+or cryptography installation is needed to run the committed Rust tests. This is
+certificate verification, not an independent peer handshake or a claim of HTTPS
+readiness. Next is the bounded transport owner and independent handshake/failure
+fixtures; G14 remains partial.
+
+Validation passed: `cargo test --locked --lib tls_client_v4` (4 passed, 606
+filtered out), `cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, documentation links and diff checks.
+The full G14 suite, native payload rebuild and other OS execution were not rerun
+for this configuration-only change. Changes remain local, unpushed and unmerged.
+
+## 2026-12-14 — G14 bounded owned TLS handshake
+
+Added a trusted handshake owner consuming an already-admitted 127.0.0.1 TCP
+stream with original deadline, cancellation, combined ciphertext/work ceilings,
+nonblocking I/O and drop cleanup. Success requires TLS 1.3 and HTTP/1.1 ALPN.
+No source authority, connection operation, plaintext fallback or application I/O
+API was added. Limits are cooperative around non-preemptible provider calls.
+
+Added an independent Python/OpenSSL peer with public test-only leaf key and
+fragmented MemoryBIO output. Four integration tests cover success/fragmentation,
+wrong name/root, protocol/ALPN refusal, truncation, timeout, cancellation and
+byte/work limits; peer cleanup and absence of application plaintext are checked.
+Initial tests exposed peer fixture errors: session tickets sent after client drop
+and unflushed TLS failure alerts. Disabling peer tickets and flushing failure
+alerts fixed the fixtures; the rerun passed all four tests.
+
+Next: authenticated application I/O, shared lifetime budgets/stream custody,
+further hostile-peer bounds and explicit policy integration. G14 remains partial;
+this is not production HTTPS or cross-platform qualification.
+
+Validation passed on Linux: `cargo test --locked --test tls_transport_v4`
+(4 passed, loopback network permission enabled),
+`cargo test --locked --lib tls_client_v4` (4 passed, 606 filtered),
+`cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, Python fixture syntax, documentation links and diff
+checks. Full G14, native payload rebuild and Windows/macOS runtime tests were not
+run for this slice. No push or merge.
+
+## 2026-12-14 — G14 authenticated one-shot TLS application exchange
+
+Retained the handshake's deadline, remaining ciphertext and pump-step budgets in
+the owned TLS stream. Added a consuming one-shot exchange with 64 KiB request/
+response ceilings, cancellation checks and clean close_notify requirement before
+publishing the response. Every error discards partial output and drops the owner.
+Refactored the existing handshake pump for shared accounting rather than adding
+independent application budgets. No source authority or HTTP interpretation added.
+
+Extended the independent Python/OpenSSL peer for fragmented authenticated
+application exchange, clean empty output, response overflow, missing close_notify,
+application stall and ciphertext exhaustion. Additional tests cover expired
+original deadline after handshake, cancellation and oversized admission before
+any application write. Earlier handshake cases remain in the same suite.
+Next: shared host stream-slot custody and explicit policy/HTTP integration.
+G14 remains partial; close-delimited transport is not general HTTPS readiness.
+
+Validation passed on Linux: `cargo test --locked --test tls_transport_v4`
+(8 passed with loopback network permission),
+`cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, documentation links and diff checks. Full G14,
+native payload and Windows/macOS execution were not rerun for this slice.
+Changes remain local, unpushed and unmerged.
+
+## 2026-12-14 — G14 shared network/TLS stream reservation
+
+Transferred the existing network slot into TLS ownership without cloning the
+socket or releasing/reacquiring the reservation. Added the trusted reserved-stream
+adapter and inherited narrower network byte/time limits. Kept socket-before-slot
+drop order on pre-authentication failures and authenticated-owner destruction.
+No VM/source operation or TLS policy grant was added; plaintext source grants
+still do not expose a TLS operation.
+
+Extended independent-peer tests for one-slot exhaustion before and after TLS,
+release/reuse on success, explicit drop, certificate/truncation failures and
+small/zero network byte ceilings. A stalled handshake exposes ClientHello bytes
+before asserting pending slot custody and cancellation cleanup. Additional cases
+exercise narrowed network deadlines and invalid-name rejection before bytes.
+Next: strict external TLS endpoint/trust-file policy, HTTP integration and source/
+native acceptance. G14 remains partial.
+
+Validation passed on Linux: `cargo test --locked --test tls_transport_v4`
+(11 passed), `cargo test --locked --test network_v4` (10 passed), both with
+loopback network permission; `cargo +1.74.0 check --locked --all-targets`;
+`cargo clippy --locked --all-targets --all-features -- -D warnings`;
+`cargo fmt --all -- --check`; documentation links and diff checks. The initial
+`cargo test --locked --lib network_v4` matched zero tests (610 filtered out),
+so it was replaced by the integration target and is not counted as coverage.
+Full G14, native payload and Windows/macOS execution were not rerun.
+Changes remain local, unpushed and unmerged.
+
+## 2026-12-14 — G14 explicit TLS endpoint/trust policy snapshots
+
+Documented the exact bounded optional `tls_clients` schema before implementation.
+Added immutable endpoint records and a version-four policy loader with complete
+structural validation before trust-file opens, guarded regular-file capture and
+Rustls DER validation before host publication. Trust snapshots survive file
+replacement/removal. Endpoint records do not populate listen/connect port grants;
+HTTPS source operations remain unsupported pending explicit host integration.
+
+Tests exercise schema and duplicate rejection, bounded positive cases, denial
+separation, snapshot lifetime, regular/no-follow/nonblocking trust handling and
+all-entry validation before I/O. No dependencies or language semantics changed.
+Next is separately granted endpoint connection and HTTP/source integration.
+G14 remains partial; Windows runtime validation and other-platform trust loading
+remain open.
+
+Validation passed on Linux: `cargo test --locked --test tls_policy_v4 --test
+network_policy_v4` (5 TLS policy tests and 3 existing policy regressions), then
+`cargo test --locked --test tls_policy_v4` after strengthening the symlink fixture
+to reference a valid DER target; `cargo +1.74.0 check --locked --all-targets`;
+`cargo clippy --locked --all-targets --all-features -- -D warnings`;
+formatting, documentation links and diff checks. Full G14, native payload and
+Windows/macOS execution were not rerun. No push or merge.
+
+## 2026-12-14 — G14 trusted host TLS exchange via explicit endpoint grants
+
+Added an alias-only trusted host exchange path using captured endpoint identity
+and trust, the shared network stream counter and the execution scope's sticky
+stop flag. Plaintext authority remains separate. Reused bounded TCP connection
+logic behind separate admission paths; preserved the existing plaintext API.
+One deadline spans connection, handshake and exchange. Preflight rejects absent
+TLS grants, stopped/draining hosts and invalid limits before socket effects.
+No HTTPS source operation or HTTP framing behavior was added.
+
+New host tests cover no-grant/plaintext-only/listen-only denial before connection,
+invalid inputs/stop before connection, snapshot-only trust, valid TLS with no
+plaintext grant, verification/truncation cleanup and stop after an independently
+observed authenticated request. The initial stop test closed its stdout reader
+too early, causing the peer's final acknowledgement to fail with BrokenPipe;
+the fixture controller now reads that acknowledgement before exiting.
+Next: bounded HTTP GET construction/parsing and exact source/native integration.
+G14 remains partial.
+
+Validation passed on Linux: `cargo test --locked --test tls_host_v4 --test
+tls_transport_v4 --test network_v4` (4 host, 11 TLS transport, 10 network tests;
+loopback permission enabled), `cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, documentation links and diff checks. Full G14,
+native payload and Windows/macOS execution were not rerun. No push or merge.
+
+## 2026-12-14 — G14 trusted HTTPS GET using shared HTTP framing
+
+Added a trusted alias/target GET helper with grant-derived Host/SNI/trust, shared
+request validation, the existing bounded HTTP response accumulator and shared
+Base64 response encoding. Kept plaintext request behavior and descriptors intact.
+A single deadline spans construction through result publication; HTTP I/O budget
+narrows TLS pumping and stop/deadline are rechecked before returning metadata.
+No source operation or VM execution integration was added.
+
+Independent peer cases check exact request identity, fixed/chunked/informational
+responses, binary headers, redirects without following, framing failures, body
+limits and missing TLS closure. The initial fixture's exactly-one-SNI-callback
+assertion was too strict for the observed handshake; it now checks that every
+observed SNI value matches the grant. Target and zero-I/O rejection are checked
+before connection. Existing HTTP client and TLS transport suites were retained.
+Next: source operation, VM checkpoint/materialization integration and native
+acceptance. G14 remains partial.
+
+Validation passed on Linux: `cargo test --locked --test tls_host_v4 --test
+http_client_v4 --test tls_transport_v4` (6 host, 26 HTTP client, 11 TLS transport
+tests, loopback permission enabled), `cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`, formatting,
+documentation links and diff checks. Full G14, standalone native HTTPS and other-OS
+execution were not run. Changes remain local, unpushed and unmerged.
+
+## 2026-12-14 — G14 cooperative caller checkpoints through TLS transport
+
+Added checkpoint-aware reserved authentication and application exchange APIs,
+preserving caller errors as outer results and transport failures as inner results.
+Kept old APIs through infallible wrappers. Checkpoints cover admission, I/O,
+packet processing, waits and result publication with stop/deadline rechecks;
+cryptographic provider calls remain non-preemptible.
+
+Tests prove unchanged caller error allocation identity, no ClientHello on
+preflight failure, cancellation during an observed pending handshake with slot
+release, and discarded output after an independent peer sends a partial TLS
+application response. Existing HTTPS host behavior is included in the rerun.
+This is transport support for VM integration, not a newly enabled source operation.
+Next: thread the VM callback through the host helper, admit the exact HTTPS source
+schema and validate VM result bounds/native execution. G14 remains partial.
+
+Validation passed on Linux: `cargo test --locked --test tls_transport_v4 --test
+tls_host_v4` (13 transport and 6 host tests, loopback permission enabled),
+`cargo +1.74.0 check --locked --all-targets`,
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo fmt --all -- --check`, documentation links and diff checks. Full G14,
+source/native HTTPS and other-OS runtime execution were not run. No push or merge.
+
+## 2026-12-14 — G14 HTTPS source/VM operation and standalone acceptance
+
+Registered exact `https.get` endpoint/target requests and threaded caller
+checkpoints through host preflight, connection, TLS, parsing and publication.
+Preserved outer VM/caller failures and the existing host-call JSON/materialization
+admission. No destination/trust/header overrides or plaintext authority fallback
+are accepted. Added the source reference and course exercise; updated capability
+status and the G14 checklist without closing full qualification.
+
+Actual Sovra execution proves explicit-grant success and default denial. VM
+cancellation is triggered only after the independent peer verifies the HTTPS
+request, and peer EOF proves cleanup. A 4096-byte authenticated body triggers an
+actual materialization diagnostic under a 4096-byte VM text allowance. Request
+schema override tests prove refusal before socket effects. CLI and native tests
+passed; native execution uses external policy/trust after project deletion with
+PATH cleared, and refuses without policy. The source/native test target completed
+five cases in 101.02 seconds.
+
+Added four TLS/source targets to the G14 qualification runner (23 Rust targets
+including lib). Its 26 regression tests and unchanged source-capture bounds pass.
+This is not a new full G14 qualification result. General Internet HTTPS, other OS
+runtime qualification, production trust lifecycle and remaining G14 work stay open.
+
+Validation commands: `cargo test --locked --test https_source_v4` (5 passed,
+including CLI/native); the focused materialization test passed again after its
+assertion was strengthened to require a materialization diagnostic;
+`cargo test --locked --test network_host_v4 --test tls_host_v4 --test
+tls_transport_v4 --test tls_policy_v4` (43/6/13/5 passed);
+`cargo +1.74.0 check --locked --all-targets`;
+`cargo clippy --locked --all-targets --all-features -- -D warnings`;
+`cargo fmt --all -- --check`; `python3 -m unittest discover -s scripts/tests -p
+test_qualify_g14.py` (26 passed); documentation links and diff checks. Socket tests
+ran with loopback permission. Full frozen G14 and Windows/macOS runtime runs were
+not performed. Changes remain local, unpushed and unmerged.
+
+## 2026-12-19 — Record full expanded Linux G14 qualification
+
+Completed `python3 scripts/qualify-g14.py` with offline Cargo and loopback network
+permission on source commit `74acd22`. All 24 stages passed. The Rust suite passed
+890 tests across 23 required targets (610 library tests), with zero failures,
+ignored or filtered tests. TLS policy/transport/host and HTTPS source/VM/CLI/native
+coverage are included. Formatting, strict Clippy, all-target checking, Rust 1.74,
+CLI build, Sovra library/native consumers and security/language/catalog/link
+scripts passed. Total run was 09:00:37–09:55:23 UTC, about 55 minutes.
+
+Retained logs/report: `target/checked-evidence/g14-qualification/20261219T090037.235094Z`.
+All stage hashes and the final source hash match the starting hash; the checkout
+fingerprint was verified again before documentation edits. Exact source/compiler
+hashes and tool versions are recorded in `docs/G14_QUALIFICATION.md`. Updated the
+checklist, implementation status, backlog and TLS/completion documents to close
+only this bounded Linux gate. No executable code changed; these documentation
+edits are outside the tested hash and do not transfer results to future source.
+
+Windows compile/runtime, macOS, browser/mobile and production deployment were
+not run. G14 remains active; remote/DNS, inbound TLS, trust/identity lifecycle and
+broader protocol/concurrency work remain open. Next: a reusable Sovra HTTPS
+client-library helper above the now-qualified host operation, with independent
+consumer tests and unchanged authority boundaries. Documentation link validation passed (387 Markdown files, 1,935 local links);
+`git diff --check` passed. External URLs and heading fragments were not checked.
+Nothing pushed or merged.
+
+## 2026-12-19 — Reusable Sovra HTTPS client helper
+
+Acceptance criteria recorded before editing: expose synchronous completed HTTPS
+responses in the existing client package; JSON-encode both arguments; preserve
+host errors and external endpoint/trust authority; leave plaintext helpers and
+language semantics unchanged; exercise a separate CLI/native consumer with its
+copied application/library removed before native launch.
+
+Added `http::client::get_https(endpoint,target)`, delegating to the existing
+`https.get` operation. Extended `https_source_v4` with copied-library consumers
+and argument-encoding/error tests. The native consumer retains the independent
+Python/OpenSSL peer, external policy/trust, cleared PATH and no-policy refusal.
+Raw host-call VM cancellation/materialization coverage remains intact. Updated
+package/API documentation and the G14 checklist; the last full qualification
+continues to describe `74acd22`, not these subsequent edits.
+
+During test development the first compile rejected an unavailable serde_json
+reference; it was removed without adding dependencies. The next focused run
+caught an unsupported direct call in a match subject; binding the result first
+fixed the test source. The focused library test then passed. Existing Sovra
+client tests (26) and response tests (6), Rust formatting, strict target Clippy,
+and documentation links (387 files, 1,936 local links) passed. External links and
+heading fragments were not checked. Full G14 and additional OS runs are not
+repeated for this slice. Native/source acceptance results follow below.
+
+`cargo test --locked --test https_source_v4 -- --test-threads=1` passed all six
+tests with zero failures/ignored/filtered cases in 109.42 seconds, with loopback
+permission. This includes the copied-library CLI and source-free native consumer.
+`cargo clippy --locked --test https_source_v4 -- -D warnings`,
+`cargo fmt --all -- --check`, both documented `svr test` consumer commands,
+`node scripts/check-doc-links.mjs` and `git diff --check` passed. Next: exercise
+library-level HTTPS failure/response-decoding paths against the independent peer.
+Changes are local; nothing pushed or merged.
+
+## 2026-12-19 — HTTPS library response and failure acceptance
+
+Acceptance criteria before editing: decode authenticated HTTPS responses with the
+existing text/bytes/header helpers, retain redirects as response data, preserve
+host failures without partial responses, and leave compiler/network behavior
+unchanged. Added two library-boundary tests to `https_source_v4`, using copied
+Sovra packages and the existing independent Python/OpenSSL peer. Four scenarios
+cover fixed-length, chunked, informational and redirect responses; five cover
+conflicting lengths, extra bytes, short bodies, missing TLS close_notify and a
+lower body allowance. Text/hex bytes, binary header lookup, status and strict JSON
+decoder refusal are asserted through actual Sovra execution.
+
+The first focused run passed two tests and rejected a new test's assignment to
+an immutable local. Declaring that test local mutable fixed it; no language change
+was needed. `cargo test --locked --test https_source_v4 library_https --
+--test-threads=1` then passed all three matching tests in 1.59 seconds, with five
+existing tests intentionally filtered out. Loopback network permission was used.
+No product implementation changed. Full G14, native rebuild and other-platform
+runs were not repeated; previous native evidence remains tied to its own revision.
+Next: extend the independent library consumer to valid JSON and invalid UTF-8
+payloads, keeping decoder and transport errors distinguishable. Nothing pushed
+or merged.
+
+Validation also passed: `cargo fmt --all -- --check`,
+`cargo clippy --locked --test https_source_v4 -- -D warnings`,
+`node scripts/check-doc-links.mjs` (387 files, 1,936 local links), and
+`git diff --check`. External URLs and heading fragments were not checked.
+
+## 2026-12-19 — HTTPS JSON and UTF-8 decoder acceptance
+
+Acceptance criteria: preserve Unicode/exact JSON integers; distinguish successful
+transport followed by UTF-8 or duplicate-key decoding errors; preserve raw bytes
+and the response across repeated decoding. Added three independent Python/OpenSSL
+peer payloads and a copied-package Sovra consumer test. The valid JSON contains
+λ and 9007199254740993; error cases assert `utf8` and `json_duplicate` rather than
+transport errors. Serialized descriptors and raw hex bytes match before/after
+repeated decoding. No compiler, library, policy or transport implementation changed.
+
+The first focused run rejected the new test's unparenthesized compound condition;
+parenthesizing it fixed the test source without changing language semantics.
+`cargo test --locked --test https_source_v4 library_https -- --test-threads=1`
+passed four tests in 2.16 seconds with five existing cases intentionally filtered.
+Loopback permission was enabled. Full G14, native rebuild and other OS runs were
+not repeated. The nine-test target remains part of future G14 qualification.
+Nothing pushed or merged. Next: return to the remaining G14 checklist gates;
+this bounded HTTPS library decoder slice is complete.
+
+Shared-fixture regression validation passed: `cargo test --locked --test
+tls_host_v4 --test tls_transport_v4 -- --test-threads=1` (6 host and 13 transport
+tests, no filtered cases). Formatting, strict Clippy for `https_source_v4`,
+documentation links (387 files, 1,936 local links) and `git diff --check` passed.
+External URLs and heading fragments were not checked.
+
+## 2026-12-19 — Fixed-order JSON middleware composition
+
+Reviewed the remaining G14 checklist after the HTTPS decoder slice. Selected a
+bounded part of the open composition gate: `guard_json(request,max_bytes)` in
+`stdlib/http-middleware`. Acceptance criteria before editing: body limit first;
+return errors/413 without evaluating headers; otherwise preserve JSON media
+400/415/None/errors; leave input unchanged and body parsing to the handler.
+No compiler semantics, host authority, callbacks or concurrency changes.
+
+Implemented the helper using existing named calls and Result/Option propagation.
+Added independent consumer tests for malformed/missing headers hidden by a prior
+413, inclusive body limit, media refusal/duplicates, configuration/field errors,
+repeated calls and unchanged request serialization. Invalid JSON bytes deliberately
+pass the media/body guard so later parsing retains its own error boundary.
+Updated the CLI/native harness to require all 17 named tests and documented scope.
+Direct `svr test --experimental-generics --experimental-data
+tests/fixtures/http-middleware` passed all 17 tests. Native acceptance follows.
+
+`python3 scripts/test-http-middleware.py` passed all 17 named tests, CLI execution,
+and standalone native execution after copied app/library removal with PATH
+cleared. Documentation-link validation passed (387 files, 1,937 local links),
+as did `git diff --check`; external URLs and heading fragments were not checked.
+Full G14 and additional-platform qualification were not rerun. Next: integrate
+this explicit guard into the JSON-media reference route while preserving the
+existing global body-limit ordering and other routes. Nothing pushed or merged.
+
+## 2026-12-19 — Reference server consumes the JSON guard
+
+Integrated `guard_json(request,1024)` into `/json-media`, preserving the global
+body gate before target extraction. The route intentionally repeats bounded body
+decoding to keep previous error precedence; other routes and host grants stay
+unchanged. Acceptance: preserve existing media/handler behavior, accept exactly
+1,024 UTF-8 body bytes and return 413 before duplicate Content-Type handling for
+an oversized body. Added those two independent HTTP-client cases to the shared
+CLI/native harness.
+
+The initial CLI run failed because its fixture still stopped after 44 requests;
+the expanded sequence requires 46. Corrected the fixture count, then
+`cargo test --locked --test http_server_v4
+sovra_cli_dispatches_http_json_routes_and_handler_failures -- --exact` passed
+(1 test; 28 intentionally filtered). The initially launched native test also used
+the older fixture and must be superseded by a run after that correction.
+
+The old native run failed with the same request-count mismatch (109.58 seconds).
+After correction, `cargo test --locked --test http_server_v4
+native_http_handlers_run_without_project_or_node -- --exact` passed in 114.83
+seconds (1 test; 28 intentionally filtered), including source-free native launch.
+Both socket runs used loopback permission. Rust formatting, strict Clippy for
+`http_server_v4`, documentation links (387 files, 1,937 local links) and diff
+checks passed. External URLs and fragments were not checked. Full G14 and
+additional-platform runs were not repeated. Nothing pushed or merged.
+
+## 2026-12-19 — Prepare next substantive G14 authority decision
+
+Reviewed current TLS policy snapshots, admitted connect path and open A09 gates.
+Prepared G14_REMOTE_HTTPS_PLAN.md: separate exact IPv4 grants, existing certificate
+identity/trust, global alias and grant bounds, one bounded connect attempt and
+unchanged source API. Proposed max 250 ms connect timeout explicitly acknowledges
+non-interruptible syscall latency. DNS, IPv6, proxies, retries and inbound TLS are
+outside this proposal. Controlled non-loopback evidence is required separately
+from local peer tests. Updated backlog/checklist and corrected the TLS plan's
+stale top-level status while preserving its historical assessment.
+
+No executable changes, dependencies or grants added. Founder approval is required
+under the master directive's architectural-change review requirement before
+implementation; current authorization covers the loopback strategy only. Next:
+obtain approval for the concrete proposal, then implement policy snapshots first.
+
+Validation: documentation link checker passed (388 files, 1,941 local links);
+`git diff --check` passed. External URLs/fragments were not checked. Runtime tests
+were not rerun for this documentation-only proposal. Nothing pushed or merged.
+
+## 2026-12-19 — Approved remote HTTPS policy snapshots
+
+Founder continuation after the explicit proposal approves its bounded strategy.
+Implemented only milestone 1: separate `remote_tls_clients` metadata, strict IPv4
+and 1–250 ms cap validation, combined 16-grant ceiling/global alias uniqueness and
+address-aware identity deduplication. Both lists validate before trust I/O; trust
+is captured using the existing guarded loader. New immutable getters expose the
+address and optional remote cap. Local grants keep 127.0.0.1 and existing behavior.
+A guard in the private TLS connect path returns `unsupported` for all remote-list
+grants, including loopback addresses, before any socket attempt. No remote network
+execution, dependencies or language changes were introduced.
+
+Acceptance tests cover boundaries and malformed metadata, duplicate identities,
+shared limits, missing-trust versus structural-error precedence, immutable trust
+and no socket/slot/plaintext-authority effects. Existing five TLS policy tests
+passed before adding four new cases. Then `cargo test --locked --test tls_policy_v4
+--test network_policy_v4 --test tls_host_v4` passed 9/3/6 tests with loopback
+permission. Milestones 2–5, actual non-loopback evidence, native remote execution,
+DNS and additional platforms remain open. Full G14/native rebuild not rerun.
+
+`cargo clippy --locked --all-targets --all-features -- -D warnings`,
+`cargo +1.74.0 check --locked --all-targets`, formatting and documentation-link
+checks passed (388 files, 1,942 local links; external URLs/fragments not checked).
+An additional `cargo test --locked --lib data_host_policy` filter matched zero
+unit tests (610 filtered), so it provides no coverage; the complete library suite
+was run instead. Next implementation step: the owned remote connection path under
+the approved timeout/deadline contract. Nothing pushed or merged.
+
+`cargo test --locked --lib --quiet` completed with 609 passes and one failure:
+`process_poll_retains_partial_streams_and_publishes_one_complete_result` reported
+`Operation not permitted` under the default sandbox. An exact rerun of that test
+with network-enabled additional permissions passed (1 pass, 609 filtered). These
+are distinct results, not a fully green aggregate run. The integration tests above
+all passed with those permissions. No unrelated process implementation was changed.
+
+## 2026-12-19 — Owned exact-address TLS connections
+
+Implemented milestone 2 of the approved remote HTTPS strategy. The private
+admitted connection selects the captured IPv4 address/port with one attempt and
+the minimum of grant cap (1–250 ms), network time allowance and remaining aggregate
+deadline. Existing local calls keep 127.0.0.1 and the 50 ms cap. Time spent in the
+pre-connect checkpoint consumes the attempt budget. Existing slot custody and
+before/after callback error propagation remain; blocking connect cannot provide
+a hard cancellation wall-clock guarantee.
+
+The first independent 127.0.0.2 peer test correctly failed at the old transport's
+127.0.0.1-only check. Added a private granted-peer adapter that compares both
+address and port before TLS authentication. Public loopback adapters retain the
+old restriction, names and signatures. No verification bypass, DNS, retries,
+plaintext fallback, new dependency or language change was introduced. The owned
+stream's historical public name remains for compatibility, with clarified docs.
+
+`cargo test --locked --test tls_host_v4 --test tls_policy_v4 --test network_v4
+--test tls_transport_v4` passed 8/9/11/13 tests after the adapter correction
+(41 total). Tests cover independent matching/wrong-name/truncated TLS exchanges,
+a distinct same-port 127.0.0.1 listener untouched by the 127.0.0.2 grant, resource
+cleanup, zero stream/time limits, stop/caller error preservation and checkpoint
+budget exhaustion before socket effects. The initial failed run did not complete
+all targets and is superseded by this completed run. One additional public-adapter
+compatibility case was added afterward and is checked separately.
+
+This is loopback-host evidence for exact-address plumbing, not actual non-loopback
+qualification. Source/native execution with remote policies, controlled remote
+infrastructure, full frozen G14, and additional OS acceptance remain open. Next:
+exercise the unchanged source/library API with explicit-address policies in CLI
+and source-free native consumers. Nothing pushed or merged.
+
+The additional public-loopback compatibility test passed (1 test, 8 filtered),
+for 42 passing focused tests across the completed runs. All-target/all-feature
+strict Clippy, Rust 1.74 all-target checking, formatting and documentation links
+passed (388 files, 1,943 local links). External URLs/fragments were not checked;
+`git diff --check` passed. Socket tests ran with network-enabled permissions.
+
+## 2026-12-19 — Explicit-address source and native acceptance
+
+Acceptance criteria: run the unchanged Sovra HTTPS library API under explicit
+address grants; preserve successful descriptors and certificate/truncation errors;
+reuse one standalone native binary under local and explicit-address policies after
+project/library removal, with external trust and PATH cleared; refuse without
+policy. No compiler, runtime, library implementation or dependency change.
+
+Extended the existing HTTPS native harness to run both policy types and added
+source-level success, wrong certificate name, truncated TLS response and absent
+authority cases. The independent explicit-address peer binds 127.0.0.2. The target
+now has ten tests and retains VM cancellation/materialization and decoder coverage.
+Updated the course, references, plan and checklist to distinguish loopback-address
+source/native acceptance from actual non-loopback and full qualification gates.
+
+The environment restarted before the prior test result could be collected. No
+success is inferred from that interrupted session. Reran the complete target with
+output retained at `/tmp/sovra-explicit-https-source.log`. Formatting, strict
+Clippy for `https_source_v4`, documentation links (388 files, 1,945 local links)
+and diff checks passed. External URLs and heading fragments were not checked.
+
+`cargo test --locked --test https_source_v4 -- --test-threads=1` passed all ten
+tests in 117.24 seconds, with no failures, ignored or filtered cases, under
+network-enabled permissions. This includes both policy types in CLI and in the
+same source-free native binary, plus source-level TLS/authority failures. Full
+G14, actual non-loopback and additional-platform qualification were not rerun.
+Next: controlled non-loopback acceptance without treating 127.0.0.2 as remote
+infrastructure. Nothing pushed or merged.
+
+## 2026-12-23 — Controlled local-interface HTTPS evidence
+
+Inspected Linux interfaces/routes and attempted an isolated user/network namespace.
+`unshare --user --map-root-user --net ip -brief address` failed because
+`/proc/self/uid_map` is read-only. Did not modify host networking or infer remote
+acceptance. Added an opt-in runner requiring an explicit address assigned to a
+local non-loopback interface, with bounded subprocess waits, independent TLS peer,
+strict expected outcomes and retained failure/success reports.
+
+`python3 scripts/test-https-local-interface.py --address 172.26.91.238` passed six
+CLI cases: successful HTTP descriptor, wrong certificate identity, truncated TLS,
+missing grants, destination override refusal and no inherited plaintext authority.
+A watched listener received no connection from rejected requests. Reran after
+adding compiler/platform/timestamp report metadata; final evidence is
+`target/checked-evidence/https-local-interface/20261223T202601.545725Z` with identical
+start/end source hashes. Six malformed/disallowed CLI address arguments all exited
+2 before execution. The route was kernel-local: no cross-machine traffic, native
+build or full qualification is claimed. The reference documents exact hashes and
+limits. No runtime/compiler source changed. Next: obtain controlled routed/second-
+host infrastructure for the remaining remote gate; full G14/packaging remains
+independent work. Nothing pushed or merged.
+
+Documentation links passed (389 files, 1,949 local links), as did
+`git diff --check`. External URLs and heading fragments were not checked.
+
+## 2026-12-23 — Record current Linux offline packaging acceptance
+
+Recovered the completed retained report after workspace restart. Both
+`python3 scripts/test-source-vendor-package.py` and `cargo test --locked --test
+http_server_v4 relocated_offline_native_signal_server_runs_without_project_or_node
+-- --exact` passed at `797329a`. The native test passed one case, 28 intentionally
+filtered, in 114.38 seconds. Build used a relocated compiler/runtime payload,
+empty Cargo home and offline Cargo. Native startup, embedded notices and signal
+behavior passed after app/installation removal and PATH clearing. No HTTPS exchange
+from that particular payload or cross-machine traffic was tested.
+
+Evidence: `target/checked-evidence/g14-offline-packaging/20261223T211957.803493Z`.
+Verified both stage exit codes, source start/stage-end/final hashes and current
+checkout fingerprint before editing documentation. No source changed during the
+run; no runtime/compiler code changed in this turn. Updated qualification, remote
+plan and implementation status without promoting focused results to full G14.
+Full expanded qualification remains next independent work; cross-machine testing
+still needs a controlled second host or routed namespace. Nothing pushed or merged.
+
+Documentation links passed (389 files, 1,951 local links) and `git diff --check`
+passed. External URLs and heading fragments were not checked. No runtime tests
+were repeated merely for the documentation-only evidence update.
+
+## 2026-12-24 — Preserve timed-out expanded qualification and retry
+
+Recovered the full qualification report at `206a481`. Six initial stages passed;
+the Rust stage exited 124 at its configured 7,200-second limit, during a native
+HTTP PATCH client case. Thirteen completed targets reported 768 passes and zero
+failures; incomplete target output is not counted as full acceptance. All later
+stages remained unrun. Source start/stage-end hash and current pre-edit checkout
+matched. Retained evidence is `target/checked-evidence/g14-qualification/20261224T122458.162715Z`.
+The runner killed its process group; listed descendants were defunct, not active.
+
+Record failure without changing compiler/runtime semantics or masking coverage.
+Retry using the runner's already supported `--rust-timeout 14400`, justified by
+observed slower native compilation. Other stage limits, exact target coverage and
+source freezing remain unchanged. No success claim is made for this retry until
+its report completes. Nothing pushed or merged.
+
+## 2026-12-24 — Complete expanded Linux G14 qualification
+
+Recovered the completed four-hour-allowance retry at `08566d1` after workspace
+restart. `python3 scripts/qualify-g14.py --rust-timeout 14400` passed all 24 stages,
+903 Rust tests across 23 targets, with zero failures/ignored/filtered cases.
+Rust took 7,259.409 seconds; the complete run finished at 20:43:03 UTC after about
+2 hours 20 minutes. Verified start/stage-end/final source hashes and the current
+checkout fingerprint before editing docs. Exact hashes, tool versions, commands
+and scope are recorded in G14_QUALIFICATION.md. Evidence remains under
+`target/checked-evidence/g14-qualification/20261224T182256.218189Z`.
+
+Sovra library/helper suites and source-free native consumers, MSRV, strict Clippy,
+formatting, security/language/catalog/link checks all passed. The earlier 7,200-
+second timeout remains a failed attempt; the retry did not relax coverage/source
+requirements. Updated current status/checklist/backlog/references while preserving
+historical evidence. No executable changes in this turn. Cross-machine/routed-
+network acceptance, other platforms and broader G14 features remain open; the
+full Linux pass does not close G14. Nothing pushed or merged.
+
+Documentation links passed (389 files, 1,956 local links), and `git diff --check`
+passed. External URLs/fragments were not checked. Updated the course's current
+qualification note; no runtime tests were repeated for this documentation-only
+record. Next: arrange the controlled cross-machine/routed-network acceptance
+without reopening completed Linux library work.
+
+## 2026-12-25 — Align G14 hosted CI with observed qualification duration
+
+While checking where routed-network acceptance could run, found the existing G14
+Linux matrix still capped at 45 minutes despite the latest full pass requiring
+about 140 minutes. Corrected that pre-existing qualification blocker first:
+use the supported 14,400-second Rust stage option and a bounded 300-minute outer
+job, retaining time for setup/remaining stages/artifact upload. Updated the label
+to HTTP/HTTPS. No test, source-drift, failure or artifact requirements were relaxed;
+no new dependency, runtime behavior or network authority was added.
+
+`python3 -m unittest discover -s scripts/tests -p test_qualify_g14.py` passed all
+26 tests. PyYAML parsed the workflow; checked the job/runner budgets and retained
+always-upload artifact step. actionlint is unavailable, so it was not run.
+No hosted CI execution, full Rust rerun or cross-machine acceptance is claimed.
+The prior `08566d1` full-run evidence remains exact-revision evidence. Next: add
+controlled routed-namespace acceptance on a capable hosted runner, keeping its
+execution result open until that runner actually passes. Nothing pushed or merged.
+
+Documentation-link validation passed (389 files, 1,956 local links), as did
+`git diff --check`. External URLs and heading fragments were not checked.
+
+## 2026-12-25 — Prepare isolated-network HTTPS acceptance
+
+Added a manual Ubuntu workflow and temporary two-namespace/veth fixture for the
+remaining routed-network gate. No host routes/default gateway are changed. Setup
+uses sudo; the peer runner and Sovra client run as the invoking non-root user.
+Cleanup handles partial setup and remaining namespace processes. Extended the
+existing runner with an opt-in distinct-client namespace, validated names, namespace
+identity and route checks, and separate evidence scope. Default local-interface
+mode is retained. No compiler/runtime/network policy semantics changed.
+
+`python3 -m unittest discover -s scripts/tests -p test_https_namespace.py` passed
+four topology-admission tests. `bash -n scripts/test-https-namespaces.sh` and workflow
+YAML parsing passed. The existing six local-interface CLI cases passed, retained at
+`target/checked-evidence/https-local-interface/20261225T183319.554407Z`. No privileged
+namespace execution occurred: this workspace lacks sudo and earlier namespace
+setup was blocked. actionlint and shellcheck are unavailable. Hosted topology,
+cleanup and native/destination isolation acceptance remain unverified; the manual
+workflow was not triggered. Nothing pushed or merged.
+
+Documentation links passed (390 files, 1,962 local links), and `git diff --check`
+passed. External URLs and heading fragments were not checked. The prior full
+G14 result remains tied to its recorded revision; no new full pass is implied.
+
+## 2026-12-25 — Push and dispatch isolated-network acceptance
+
+Pushed G14 through `23ddbda`; existing draft PR #19 remains open. Direct dispatch
+of the new workflow returned GitHub 404 because it is not registered on the default
+branch. Added a boolean opt-in to the existing registered release-candidate
+workflow that calls the same reusable HTTPS workflow on the selected branch.
+Default false preserves ordinary release-candidate verification; true disables
+those jobs and runs only isolated HTTPS. No merge, publication or broadened token
+permissions. YAML checks confirm mutually exclusive modes and reusable wiring.
+
+## 2026-12-26 — Hosted isolated-network CLI acceptance passed
+
+Pushed through `3e5dafc` and dispatched `release-candidate.yml` on
+`compiler/g14-http-client-library` with `g14_isolated_https=true`. Run 51883302593
+succeeded: CLI build, four topology tests, six HTTPS cases and retained artifact.
+The normal candidate/MSRV jobs were intentionally skipped. Downloaded artifact
+17885859739 and verified its ZIP SHA-256 against GitHub's digest. Its report has
+six zero exit codes, distinct namespaces, a private non-local client route and
+matching start/end source fingerprints. See the [acceptance record](reference/https-namespace-acceptance.md)
+for hashes, scope and retention. This closes the bounded hosted CLI gate only;
+native non-loopback, additional destination/port isolation and broader production
+qualification remain open. G14 stays active. No merge or release was performed.
+
+Documentation validation: `node scripts/check-doc-links.mjs` passed (390 Markdown
+files, 1,964 local links); `git diff --check` passed. An initial attempt used the
+nonexistent `scripts/check-doc-links.py` and failed before running any check;
+the existing JavaScript checker above was then used. External URLs and heading
+fragments were not checked. No full Rust suite was rerun for this documentation-only
+result update; hosted evidence remains tied to `3e5dafc`.
+
+
+## 2026-12-26 — Native HTTPS across isolated namespaces
+
+Acceptance criteria: preserve the existing six CLI cases; run standalone native
+HTTPS after source removal with external policy/trust and a cleared environment;
+assert the exact successful response or expected TLS/I/O/authority error; retain
+failure evidence rather than skip unavailable topology, build or launch steps.
+No language semantics, compiler/runtime implementation or dependency changed.
+
+Added `--native` and enabled it in the namespace wrapper. Four release-mode
+executables contain case-specific Sovra assertions; three harness unit tests
+cover build failure, launch status/output refusal and environment clearing after
+namespace entry. A first local fixture incorrectly used bare `print`, which this
+generic package check rejected with E3123. Replaced that fixture with assertions,
+without changing language behavior. The failed report remains at
+`target/checked-evidence/https-local-interface/20261226T143526.378001Z`.
+
+Validation:
+
+- `python3 -m unittest discover -s scripts/tests -p test_https_namespace.py`: seven passed locally and in hosted CI.
+- `python3 scripts/test-https-local-interface.py --address 172.26.91.240`: original six cases passed, evidence `20261226T143655.869418Z`.
+- The same command with `--native`: ten cases passed, evidence `20261226T143620.876186Z`; source projects removed, native output/status assertions passed and start/end source hashes matched.
+- Pushed `1c6b6db` to the existing G14 branch and dispatched `release-candidate.yml` with `g14_isolated_https=true`. Hosted run 51963117836 passed seven harness tests and ten HTTPS cases across distinct namespaces. Normal candidate/MSRV jobs were intentionally skipped.
+- Downloaded artifact 17918540243, verified its SHA-256 against GitHub, and checked all ten case outcomes, four native executable hashes, source removal, distinct namespaces, private-link route and matching source fingerprints. See the [acceptance record](reference/https-namespace-acceptance.md).
+
+The initial local interface query required network-enabled sandbox access; it
+succeeded once that access was supplied. This workspace still lacks sudo, so
+hosted CI supplied actual namespace execution. Full Rust/MSRV/other-OS suites were
+not rerun for this harness-only change. Native namespace acceptance is complete
+for this scope; neighboring address/port isolation is next. G14 remains partial.
+No merge or release was performed.
+
+Final documentation/shell checks: `bash -n scripts/test-https-namespaces.sh`,
+`node scripts/check-doc-links.mjs` (390 Markdown files, 1,967 local links), and
+`git diff --check` passed. External URLs and heading fragments were not checked.
+The documentation update follows the tested `1c6b6db` source fingerprint.
+
+## 2026-12-26 — Add neighboring endpoint isolation acceptance
+
+Acceptance criteria: preserve the existing HTTPS cases; an unavailable requested
+endpoint must not fall back to a reachable neighbor at another address or port;
+a grant under another alias must not authorize `api`. Observe CLI and native
+connections using calibrated TCP listeners, retain failures and preserve language/
+network-policy semantics. Native checks reuse existing assertion executables.
+
+Added opt-in isolation observations and client-context reachability probes before
+and after each fixture. The private namespace link now uses `/29` with an additional
+peer address `192.0.2.3`. No host/default routes or external destinations are added.
+The wrapper enables both address and port checks; direct runner defaults are unchanged.
+
+Local validation: `python3 -m unittest discover -s scripts/tests -p test_https_namespace.py`
+passed twelve tests. These include a real unexpected connection that must fail the
+observer, consumed positive probes, failed-probe refusal and invalid option refusal.
+`python3 scripts/test-https-local-interface.py --address 172.26.91.240 --isolation --neighbor-address 172.31.5.190`
+passed ten CLI cases with both probes and zero observed connections for both
+neighbors; evidence `20261226T145613.908272Z`, source start/end SHA-256
+`61d5ef88e87788c5e4ce88af427ae5fc85c3a232709ebccf4f17d430b1576f99` (before the final
+option-validation unit test and documentation edits). The default CLI command
+without isolation passed its original six cases, evidence `20261226T145654.498354Z`.
+Shell syntax, Python syntax and `git diff --check` passed. Native/isolation namespace
+acceptance remains pending the hosted run; local interface checks do not establish it.
+
+
+## 2026-12-27 — Hosted neighboring endpoint isolation verified
+
+Resumed with `a45d8cf` already pushed and a clean checkout. No manual run existed
+for that revision, so dispatched `release-candidate.yml` on the G14 branch with
+`g14_isolated_https=true`. Run 52105923966 passed its CLI build, all twelve harness
+tests and eighteen execution cases (ten CLI, eight native). Normal candidate/MSRV
+jobs were intentionally skipped. No compiler/runtime source changed this turn.
+
+Downloaded artifact 17975261507 and verified its ZIP digest against GitHub. Checked
+all eighteen unique successful cases, native source removal, four native executable
+hashes, matching start/end source hashes, distinct client/peer namespaces and
+non-local routes to both peer addresses. Both isolation fixtures contain four
+successful cases with zero unexpected connections and successful before/after
+TCP probes. See the [acceptance record](reference/https-namespace-acceptance.md)
+for exact tuples, hashes, times and artifact retention.
+
+Marked the bounded explicit-address HTTPS/non-loopback checklist item complete.
+Remote strategy milestone 4 is complete for controlled Linux namespaces; G14 is
+still partial. Next verify actual HTTPS from the relocated offline toolchain
+payload after installation and application removal, then refresh consolidated
+qualification. The prior packaging check covered signal-server behavior, and the
+full Rust/MSRV suite was not rerun here. Other hosts, physical cross-machine and
+production acceptance remain separate. No merge or release was performed.
+
+
+Kept milestone 5 as an explicit unchecked G14 checklist item. Documentation
+validation passed: `node scripts/check-doc-links.mjs` (390 Markdown files, 1,971
+local links) and `git diff --check`. External URLs and heading fragments were not
+checked. These documentation edits follow the tested `a45d8cf` source fingerprint.
+
+## 2026-12-27 — Preserve policy API while reducing Windows enum size
+
+GitHub review before further work found the latest `67d2b81` CI run's Windows
+Clippy failure at `DataHostPolicy`: its network variant was at least 336 bytes
+versus 112 bytes for v3, triggering `large_enum_variant` under `-D warnings`.
+The failing baseline is job 161121414154 in run 52107136657. Both G14 Linux jobs,
+the Linux Rust job, Rust 1.74 and both G13 Linux jobs subsequently passed on that
+revision. macOS was cancelled because a hosted runner could not be acquired.
+CodeQL separately reported 34 findings in vendored Rustls/cc sources; those remain
+untriaged findings, not confirmed vulnerabilities or dismissed false positives.
+
+Moved only the private `NetworkHostV4.http` configuration into an owned Box.
+Public `DataHostPolicy::Network(NetworkHostV4)` construction and extraction remain
+unchanged. Limit validation and update ordering are unchanged, and each connection
+still receives copied limit values, not shared mutable configuration. This adds
+one allocation per host while reducing its inline size. No language semantics,
+policy schema, dependency sources or lint settings changed.
+
+Local validation retained at `target/checked-evidence/windows-policy-layout/`:
+`cargo fmt --all -- --check` and
+`cargo clippy --locked --all-targets --all-features -- -D warnings` passed.
+The focused command below passed 111 tests across six targets, with no failures,
+ignored or filtered tests:
+
+```sh
+cargo test --locked --test network_policy_v4 --test network_host_v4 --test tls_policy_v4 --test tls_host_v4 --test http_exchange_v4 --test http_admission_v4
+```
+
+Its initial sandboxed attempt failed five admission tests because socket creation
+returned `Operation not permitted`; that log is retained as `tests.log`. The
+network-enabled retry is retained separately as `tests-network-enabled.log`.
+A local Windows GNU Clippy attempt could not reach Sovra checking because the
+MinGW C compiler required by ring is absent (`target/windows-clippy-before.log`).
+The actual Windows MSVC CI failure above is the regression baseline; hosted CI
+must verify the fix. No local Windows pass is claimed. The earlier interrupted
+validation session had no retained completion result and was not counted.
+
+`cargo +1.74.0 check --locked --all-targets` passed, as did documentation links
+(390 Markdown files, 1,971 local links) and `git diff --check`. External URLs and
+heading fragments were not checked. Rechecked GitHub before pushing: the previous
+Windows failure and macOS cancellation remain; both previous G14 Linux jobs passed.
+This focused change requires fresh CI and does not transfer those earlier full-run
+results to its new source revision.
+
+
+## 2026-12-28 — Windows TLS cancellation peer cleanup
+
+Checked GitHub before continuing. On `f1e82cf`, Windows Clippy passed; macOS, Linux,
+both G13 profiles, both G14 profiles and Rust 1.74 jobs passed. Windows job
+161253688216 in run 52148501734 failed its existing
+`caller_checkpoint_error_discards_authenticated_partial_response` test: the peer
+printed the verified request and partial-response markers, then rejected a TCP
+reset while awaiting cancellation cleanup. The observer consequently received EOF
+instead of the final peer verification marker. This is the before-fix CI regression.
+
+Added a small independent-peer I/O helper. Only the `app-partial` cancellation path
+opts into accepting ConnectionResetError, after successful response writes and its
+progress marker. Other modes retain strict reset handling; timeout, TLS, broken-pipe
+and other I/O errors still propagate. Handshake/request/response assertions, caller
+error identity assertions and runtime implementation are unchanged. No test skip,
+lint suppression or cryptographic behavior change was introduced.
+
+Validation: `python3 -m unittest discover -s scripts/tests -p test_tls_peer_io.py`
+passed four deterministic tests. `cargo test --locked --test tls_transport_v4`
+passed all thirteen tests with no failures, ignored or filtered cases; retained log:
+`target/tls-transport-peer-cleanup.log`. The focused helper suite is now included in
+all three CI Rust-check matrix jobs. Parsed CI YAML and verified its test step.
+Windows execution of the fix requires the subsequent hosted run; no local Windows
+pass or new full qualification is claimed. CodeQL triage remains open.
+
+Documentation target validation passed (390 Markdown files, 1,971 local links),
+as did `git diff --check`; external URLs and fragments were not checked. Rechecked
+GitHub before pushing: the prior run remains failed only in Windows execution,
+with the other completed platform/profile jobs successful. No merge performed.

@@ -1,0 +1,7 @@
+[project]
+name = "sovra-http-server"
+entry = "main.svr"
+
+[modules]
+request = "request.svr"
+response = "response.svr"

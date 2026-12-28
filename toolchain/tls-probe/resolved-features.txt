@@ -1,0 +1,79 @@
+sovra v1.0.0 (/workspace/Sovra)
+├── signal-hook v0.4.6
+│   ├── libc feature "default"
+│   │   ├── libc v0.2.191
+│   │   └── libc feature "std"
+│   │       └── libc v0.2.191
+│   └── signal-hook-registry feature "default"
+│       └── signal-hook-registry v1.4.8
+│           ├── libc feature "default" (*)
+│           └── errno feature "default"
+│               ├── errno v0.3.15
+│               │   └── libc v0.2.191
+│               └── errno feature "std"
+│                   ├── errno v0.3.15 (*)
+│                   └── libc feature "std" (*)
+├── ring feature "std"
+│   ├── ring v0.17.14
+│   │   ├── cfg-if v1.0.5
+│   │   ├── getrandom feature "default"
+│   │   │   └── getrandom v0.2.17
+│   │   │       ├── libc v0.2.191
+│   │   │       └── cfg-if feature "default"
+│   │   │           └── cfg-if v1.0.5
+│   │   └── untrusted feature "default"
+│   │       └── untrusted v0.9.0
+│   │   [build-dependencies]
+│   │   └── cc v1.14.0
+│   │       ├── find-msvc-tools feature "default"
+│   │       │   └── find-msvc-tools v0.1.18
+│   │       └── shlex feature "default"
+│   │           ├── shlex v2.0.1
+│   │           └── shlex feature "std"
+│   │               └── shlex v2.0.1
+│   └── ring feature "alloc"
+│       └── ring v0.17.14 (*)
+├── rustls feature "ring"
+│   ├── rustls v0.23.49
+│   │   ├── subtle v2.6.1
+│   │   ├── ring feature "default"
+│   │   │   ├── ring v0.17.14 (*)
+│   │   │   ├── ring feature "alloc" (*)
+│   │   │   └── ring feature "dev_urandom_fallback"
+│   │   │       └── ring v0.17.14 (*)
+│   │   ├── once_cell feature "alloc"
+│   │   │   ├── once_cell v1.21.4
+│   │   │   └── once_cell feature "race"
+│   │   │       └── once_cell v1.21.4
+│   │   ├── once_cell feature "race" (*)
+│   │   ├── rustls-pki-types feature "alloc"
+│   │   │   └── rustls-pki-types v1.16.0
+│   │   │       └── zeroize feature "default"
+│   │   │           ├── zeroize v1.8.2
+│   │   │           └── zeroize feature "alloc"
+│   │   │               └── zeroize v1.8.2
+│   │   ├── rustls-pki-types feature "default"
+│   │   │   ├── rustls-pki-types v1.16.0 (*)
+│   │   │   └── rustls-pki-types feature "alloc" (*)
+│   │   ├── zeroize feature "default" (*)
+│   │   └── rustls-webpki feature "alloc"
+│   │       ├── rustls-webpki v0.103.17
+│   │       │   ├── ring v0.17.14 (*)
+│   │       │   ├── rustls-pki-types v1.16.0 (*)
+│   │       │   └── untrusted feature "default" (*)
+│   │       ├── ring feature "alloc" (*)
+│   │       └── rustls-pki-types feature "alloc" (*)
+│   └── rustls-webpki feature "ring"
+│       └── rustls-webpki v0.103.17 (*)
+└── rustls feature "std"
+    ├── rustls v0.23.49 (*)
+    ├── once_cell feature "std"
+    │   ├── once_cell v1.21.4
+    │   └── once_cell feature "alloc" (*)
+    ├── rustls-pki-types feature "std"
+    │   ├── rustls-pki-types v1.16.0 (*)
+    │   └── rustls-pki-types feature "alloc" (*)
+    └── rustls-webpki feature "std"
+        ├── rustls-webpki v0.103.17 (*)
+        ├── rustls-pki-types feature "std" (*)
+        └── rustls-webpki feature "alloc" (*)

@@ -144,6 +144,24 @@ impl HttpChunkedDecoder {
         }
         result
     }
+    // Narrow to the enclosing exchange's remaining allowance before each feed.
+    pub(super) fn feed_budgeted(
+        &mut self,
+        bytes: &[u8],
+        work: &mut usize,
+    ) -> Result<bool, HttpRequestError> {
+        self.work = self.work.min(*work);
+        let result = self.feed(bytes);
+        *work = self.work;
+        result
+    }
+    pub(super) fn completed_body(&self) -> Option<&[u8]> {
+        if self.failure.is_none() && matches!(self.state, State::Done) {
+            Some(&self.body)
+        } else {
+            None
+        }
+    }
     fn charge(&mut self, n: usize, at: usize) -> Result<(), HttpRequestError> {
         self.work = self
             .work

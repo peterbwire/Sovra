@@ -1,0 +1,35 @@
+mod routes {
+    export struct Route<T> { method: String, target: String, value: T }
+    fn invalid(code: String, message: String) -> std::Error {
+        return std::Error { code: code, message: message, offset: std::Option::<Int>::None() };
+    }
+    export fn select<T>(routes: [Route<T>], method: String, target: String) -> std::Result<std::Option<T>,std::Error> {
+        if std::array_len(routes) > 64 {
+            return std::Result::<std::Option<T>,std::Error>::Err(invalid("http_route_limit","at most 64 routes required"));
+        }
+        if method == "" || target == "" {
+            return std::Result::<std::Option<T>,std::Error>::Err(invalid("http_route_key","nonempty dispatch keys required"));
+        }
+        let mut selected: std::Option<T> = std::Option::<T>::None();
+        let mut index = 0;
+        while index < std::array_len(routes) {
+            let route = routes[index];
+            if route.method == "" || route.target == "" {
+                return std::Result::<std::Option<T>,std::Error>::Err(invalid("http_route_key","nonempty route keys required"));
+            }
+            let mut previous = 0;
+            while (previous < index) {
+                let other = routes[previous];
+                if (route.method == other.method && route.target == other.target) {
+                    return std::Result::<std::Option<T>,std::Error>::Err(invalid("http_route_duplicate","duplicate method and target"));
+                }
+                previous = previous + 1;
+            }
+            if (route.method == method && route.target == target) {
+                selected = std::Option::<T>::Some(route.value);
+            }
+            index = index + 1;
+        }
+        return std::Result::<std::Option<T>,std::Error>::Ok(selected);
+    }
+}

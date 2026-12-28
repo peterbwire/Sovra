@@ -2,6 +2,11 @@ name: Release candidate verification
 
 on:
   workflow_dispatch:
+    inputs:
+      g14_isolated_https:
+        description: Run only the isolated-network HTTPS acceptance job
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,6 +17,7 @@ env:
 
 jobs:
   msrv:
+    if: ${{ !inputs.g14_isolated_https }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +25,7 @@ jobs:
       - run: cargo check --locked --all-targets
 
   candidate:
+    if: ${{ !inputs.g14_isolated_https }}
     needs: msrv
     strategy:
       fail-fast: false
@@ -158,3 +165,7 @@ jobs:
           $sourcePackage = Join-Path $download "sovra-$version.crate"
           node scripts/verify-source-package.mjs --crate $sourcePackage --version $version
           if ($LASTEXITCODE -ne 0) { throw 'Downloaded Cargo source package verification failed' }
+
+  g14-isolated-https:
+    if: ${{ inputs.g14_isolated_https }}
+    uses: ./.github/workflows/g14-routed-https.yml

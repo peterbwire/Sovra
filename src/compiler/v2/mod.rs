@@ -710,3 +710,16 @@ pub use http_client_v4::{
     parse_http_client_head, parse_http_client_response, HttpClientBuffer, HttpClientHead,
     HttpClientReader, HttpClientResponse,
 };
+
+mod tls_client_v4;
+pub use tls_client_v4::{configure_tls_client, TlsClientConfigError};
+
+mod tls_transport_v4;
+pub use tls_transport_v4::{
+    authenticate_loopback_tls, authenticate_reserved_loopback_tls,
+    authenticate_reserved_loopback_tls_with_checkpoint, AuthenticatedTlsStream, TlsHandshakeError,
+    TlsHandshakeLimits,
+};
+
+mod tls_policy_v4;
+pub use tls_policy_v4::TlsClientGrant;

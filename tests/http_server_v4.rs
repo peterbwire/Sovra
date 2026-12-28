@@ -23,25 +23,81 @@ impl Fixture {
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         std::fs::create_dir_all(root.join("app")).unwrap();
+        let routing = root.join("http-routing");
+        std::fs::create_dir(&routing).unwrap();
+        for (name, source) in [
+            (
+                "sovra.toml",
+                include_str!("../stdlib/http-routing/sovra.toml"),
+            ),
+            ("main.svr", include_str!("../stdlib/http-routing/main.svr")),
+            (
+                "routes.svr",
+                include_str!("../stdlib/http-routing/routes.svr"),
+            ),
+        ] {
+            std::fs::write(routing.join(name), source).unwrap();
+        }
+        let readers = root.join("http-server-library");
+        std::fs::create_dir(&readers).unwrap();
+        for (name, source) in [
+            (
+                "sovra.toml",
+                include_str!("../stdlib/http-server/sovra.toml"),
+            ),
+            ("main.svr", include_str!("../stdlib/http-server/main.svr")),
+            (
+                "request.svr",
+                include_str!("../stdlib/http-server/request.svr"),
+            ),
+            (
+                "response.svr",
+                include_str!("../stdlib/http-server/response.svr"),
+            ),
+        ] {
+            std::fs::write(readers.join(name), source).unwrap();
+        }
+        let middleware = root.join("http-middleware");
+        std::fs::create_dir(&middleware).unwrap();
+        std::fs::write(
+            middleware.join("sovra.toml"),
+            include_str!("../stdlib/http-middleware/sovra.toml")
+                .replace("../http-server", "../http-server-library"),
+        )
+        .unwrap();
+        std::fs::write(
+            middleware.join("main.svr"),
+            include_str!("../stdlib/http-middleware/main.svr"),
+        )
+        .unwrap();
+        std::fs::write(
+            middleware.join("middleware.svr"),
+            include_str!("../stdlib/http-middleware/middleware.svr"),
+        )
+        .unwrap();
         let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = probe.local_addr().unwrap().port();
         drop(probe);
         std::fs::write(
             root.join("app/sovra.toml"),
-            include_str!("../examples/http-loopback/app/sovra.toml"),
+            include_str!("../examples/http-loopback/app/sovra.toml")
+                .replace("../../../stdlib/http-routing", "../http-routing")
+                .replace("../../../stdlib/http-server", "../http-server-library")
+                .replace("../../../stdlib/http-middleware", "../http-middleware"),
         )
         .unwrap();
         std::fs::write(
             root.join("app/main.svr"),
             include_str!("../examples/http-loopback/app/main.svr")
                 .replace("47123", &port.to_string())
-                .replace("serve(13)", "serve(15)"),
+                .replace("serve(13)", "serve(46)"),
         )
         .unwrap();
         std::fs::write(
             root.join("policy.json"),
             include_str!("../examples/http-loopback/policy.json")
-                .replace("47123", &port.to_string()),
+                .replace("47123", &port.to_string())
+                .replace("\"/query\",", &format!("\"/query\", \"/query?name=a+b&x=%26%3D\", \"/query?u=%CE%BB\", \"/query?bad=%C0%AF\", \"/query?bad=%FF\", \"/query?{}\",", ("x=&".repeat(32) + "x="))),
         )
         .unwrap();
         Self { root, port }
@@ -81,6 +137,32 @@ fn client_and_wait(mut server: Command, port: u16) {
 import http.client,json,sys,time,socket
 port=int(sys.argv[1]);deadline=time.monotonic()+8
 cases=[('GET','/health',None,200,{'ok':True}),('HEAD','/health',None,200,None),('POST','/echo','{"n":7,"message":"λ😀"}'.encode('utf-8'),200,{'n':7,'message':'λ😀'}),('POST','/echo',[b'{"chunked":"', 'λ😀'.encode('utf-8')[:1], 'λ😀'.encode('utf-8')[1:], b'"}'],200,{'chunked':'λ😀'}),('POST','/echo',{'trailers':'{"trailers":"λ😀"}'.encode('utf-8')},200,{'trailers':'λ😀'}),('POST','/echo',{'expect':'100-continue','payload':b'{"continue":true}'},200,{'continue':True}),('POST','/echo',{'expect':'unrecognized','payload':b'{"never":true}'},417,None),('POST','/echo',{'access':'origin','payload':b'{"never":true}'},403,None),('POST','/echo',{'access':'host','payload':b'{"never":true}'},403,None),('DELETE','/health',{'access':'method','payload':b'{"never":true}'},403,None),('POST','/health?x=1',{'access':'target','payload':b'{"never":true}'},403,None),('GET','/missing',None,404,{'error':'not_found'}),('GET','/failure',None,500,{'error':'handler'})]
+cases += [('POST','/echo',('"' + 'λ'*511 + '"').encode('utf-8'),200,'λ'*511),('POST','/echo',b'{'*1025,413,{'error':'payload_too_large'}),('POST','/echo',b'{',500,{'error':'handler'})]
+for fields,payload,status,expected in [
+ ([('cOnTeNt-TyPe','application/json')],b'{"strict":true}',200,{'strict':True}),
+ ([],b'{',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','text/plain')],b'{',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','application/json'),('content-type','application/json')],b'{}',400,{'error':'ambiguous_content_type'}),
+ ([('Content-Type','Application/JSON')],b'{}',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','application/json; charset=utf-8')],b'{}',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','application/json')],b'{',500,{'error':'handler'}),
+ ([],b'{'*1025,413,{'error':'payload_too_large'})]:
+ cases.append(('POST','/json',{'media':fields,'payload':payload},status,expected))
+for fields,payload,status,expected in [
+ ([('Content-Type','Application/JSON')],b'{}',200,{}),
+ ([('Content-Type','application/json ; Charset="UTF-8"')],b'{"media":true}',200,{'media':True}),
+ ([('Content-Type','application/json;charset=latin1')],b'{',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','application/json'),('content-type','Application/JSON')],b'{'*1025,413,{'error':'payload_too_large'}),
+ ([('Content-Type','Application/JSON')],('\"'+'λ'*511+'\"').encode('utf-8'),200,'λ'*511),
+ ([('Content-Type','application/json;charset=utf-8;charset=utf-8')],b'{}',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','application/json'),('content-type','Application/JSON')],b'{}',400,{'error':'ambiguous_content_type'}),
+ ([],b'{',415,{'error':'unsupported_media_type'}),
+ ([('Content-Type','Application/JSON')],b'{',500,{'error':'handler'}),
+ ([],b'{'*1025,413,{'error':'payload_too_large'}),
+ ([('Content-Type','application/json'+' '*226+';charset=utf-8')],b'{}',200,{}),
+ ([('Content-Type','application/json'+' '*227+';charset=utf-8')],b'{}',415,{'error':'unsupported_media_type'})]:
+ cases.append(('POST','/json-media',{'media':fields,'payload':payload},status,expected))
+cases += [('GET','/query',None,200,[]),('GET','/query?tag=one&tag=two',None,200,[['tag','one'],['tag','two']]),('GET','/query?name=a+b&x=%26%3D',None,200,[['name','a b'],['x','&=']]),('GET','/query?u=%CE%BB',None,200,[['u','λ']]),('GET','/query?u=%ce%bb',None,403,None),('GET','/query?bad=%C0%AF',None,400,{'error':'invalid_query'}),('GET','/query?bad=%FF',None,400,{'error':'invalid_query'}),('GET','/query?'+'x=&'*32+'x=',None,414,{'error':'query_limit'})]
 slow=None
 for index,(method,target,body,status,expected) in enumerate(cases):
  if index in (0,1):
@@ -101,6 +183,11 @@ for index,(method,target,body,status,expected) in enumerate(cases):
     connection.putheader('Content-Length',str(len(body['payload'])))
     connection.putheader('Expect','100-continue')
     connection.endheaders()
+   elif isinstance(body,dict) and 'media' in body:
+    connection.putrequest(method,target)
+    connection.putheader('Content-Length',str(len(body['payload'])))
+    for name,value in body['media']:connection.putheader(name,value)
+    connection.endheaders(body['payload'])
    elif isinstance(body,dict) and 'expect' in body:
     payload=body['payload']
     connection.putrequest(method,target)
@@ -230,6 +317,10 @@ fn native_http_handlers_run_without_project_or_node() {
         String::from_utf8_lossy(&built.stderr)
     );
     std::fs::remove_dir_all(f.root.join("app")).unwrap();
+    // The executable must also run without its local routing dependency source.
+    std::fs::remove_dir_all(f.root.join("http-routing")).unwrap();
+    std::fs::remove_dir_all(f.root.join("http-server-library")).unwrap();
+    std::fs::remove_dir_all(f.root.join("http-middleware")).unwrap();
     let mut server = Command::new(exe);
     server
         .arg("--host-policy")
@@ -826,6 +917,9 @@ for file in sorted(out.rglob('*')):
         .unwrap();
     assert!(notices.status.success());
     assert!(String::from_utf8_lossy(&notices.stdout).contains("signal-hook 0.4.6"));
+    assert!(String::from_utf8_lossy(&notices.stdout).contains("rustls 0.23.49"));
+    assert!(String::from_utf8_lossy(&notices.stdout).contains("ring 0.17.14"));
+    assert!(String::from_utf8_lossy(&notices.stdout).contains("src/polyfill/once_cell/LICENSE-MIT"));
     for (signal, mode) in [
         (15, "default"),
         (2, "idle"),
@@ -848,12 +942,21 @@ for file in sorted(out.rglob('*')):
 
 #[test]
 fn sovra_health_client_runs_as_source_and_standalone() {
+    health_client_against_sovra_server(false);
+}
+#[test]
+fn sovra_origin_client_passes_server_admission_as_source_and_standalone() {
+    health_client_against_sovra_server(true);
+}
+fn health_client_against_sovra_server(with_origin: bool) {
     let f = Fixture::new();
+    install_client_library(&f);
     let client = f.root.join("client");
     std::fs::create_dir(&client).unwrap();
     std::fs::write(
         client.join("sovra.toml"),
-        include_str!("../examples/http-loopback/client/sovra.toml"),
+        include_str!("../examples/http-loopback/client/sovra.toml")
+            .replace("../../../stdlib/http-client", "../http-library"),
     )
     .unwrap();
     for (path, template) in [
@@ -867,6 +970,30 @@ fn sovra_health_client_runs_as_source_and_standalone() {
         ),
     ] {
         std::fs::write(path, template.replace("47123", &f.port.to_string())).unwrap();
+    }
+    if with_origin {
+        let source = std::fs::read_to_string(client.join("main.svr")).unwrap();
+        assert!(source.contains("start_get("));
+        std::fs::write(
+            client.join("main.svr"),
+            source.replace(
+                &format!("start_get({}, \"/health\")", f.port),
+                &format!(
+                    "start_get_with_origin({}, \"/health\", \"https://client.example\")",
+                    f.port
+                ),
+            ),
+        )
+        .unwrap();
+        let path = f.root.join("policy.json");
+        let policy = std::fs::read_to_string(&path).unwrap();
+        assert!(policy.contains("\"https://client.example\""));
+        assert!(policy.contains("\"allow_missing_origin\": true"));
+        let policy = policy.replace(
+            "\"allow_missing_origin\": true",
+            "\"allow_missing_origin\": false",
+        );
+        std::fs::write(path, policy).unwrap();
     }
     let exe = f.root.join("health-client");
     assert!(f
@@ -952,7 +1079,15 @@ fn oversized_health_response_is_refused_before_peer_eof() {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
     let f = Fixture::new();
+    install_client_library(&f);
     let app = f.root.join("app");
+    std::fs::write(
+        app.join("sovra.toml"),
+        include_str!("../examples/http-loopback/client/sovra.toml")
+            .replace("../../../stdlib/http-client", "../http-library"),
+    )
+    .unwrap();
+
     std::fs::write(
         app.join("main.svr"),
         include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port),
@@ -1010,16 +1145,205 @@ fn oversized_health_response_is_refused_before_peer_eof() {
 }
 
 #[test]
-fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
+fn typed_client_accepts_fixed_and_bodyless_responses_without_eof_in_cli_and_native() {
+    typed_client_response_cases(false, false, false, false, "POST", None);
+}
+#[test]
+fn typed_client_head_preserves_method_without_eof_in_cli_and_native() {
+    typed_client_response_cases(true, false, false, false, "POST", None);
+}
+#[test]
+fn typed_client_explicit_trailer_discard_in_cli_and_native() {
+    typed_client_response_cases(false, true, false, false, "POST", None);
+}
+#[test]
+fn typed_client_binary_post_in_cli_and_native() {
+    typed_client_response_cases(false, false, true, false, "POST", None);
+}
+#[test]
+fn typed_client_json_post_in_cli_and_native() {
+    typed_client_response_cases(false, false, true, true, "POST", None);
+}
+#[test]
+fn typed_client_put_in_cli_and_native() {
+    typed_client_response_cases(false, false, true, false, "PUT", None);
+}
+#[test]
+fn typed_client_patch_in_cli_and_native() {
+    typed_client_response_cases(false, false, true, true, "PATCH", None);
+}
+#[test]
+fn typed_client_accept_get_in_cli_and_native() {
+    typed_client_response_cases(false, false, false, false, "POST", Some("application/json"));
+}
+#[test]
+fn typed_client_accept_json_post_in_cli_and_native() {
+    typed_client_response_cases(
+        false,
+        false,
+        true,
+        true,
+        "POST",
+        Some("application/octet-stream"),
+    );
+}
+#[test]
+fn typed_client_accept_text_in_cli_and_native() {
+    typed_client_response_cases(false, false, false, false, "GET", Some("text/plain"));
+}
+#[test]
+fn typed_client_delete_in_cli_and_native() {
+    typed_client_response_cases(false, false, false, false, "DELETE", None);
+}
+#[test]
+fn typed_client_options_in_cli_and_native() {
+    typed_client_response_cases(false, false, false, false, "OPTIONS", None);
+}
+#[test]
+fn typed_client_text_post_in_cli_and_native() {
+    typed_client_response_cases_with_text(false, false, true, false, "POST", (None, None), true);
+}
+#[test]
+fn typed_client_origin_in_cli_and_native() {
+    typed_client_response_cases_with_text(
+        false,
+        false,
+        false,
+        false,
+        "GET",
+        (None, Some("https://client.example")),
+        false,
+    );
+}
+fn typed_client_response_cases(
+    head_request: bool,
+    discard_trailers: bool,
+    post_request: bool,
+    json_post: bool,
+    body_method: &str,
+    accept: Option<&str>,
+) {
+    typed_client_response_cases_with_text(
+        head_request,
+        discard_trailers,
+        post_request,
+        json_post,
+        body_method,
+        (accept, None),
+        false,
+    );
+}
+fn typed_client_response_cases_with_text(
+    head_request: bool,
+    discard_trailers: bool,
+    post_request: bool,
+    json_post: bool,
+    body_method: &str,
+    headers: (Option<&str>, Option<&str>),
+    text_post: bool,
+) {
     use std::io::{BufRead, BufReader, Read, Write};
+    let (accept, origin) = headers;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
     let f = Fixture::new();
+    install_client_library(&f);
     let app = f.root.join("app");
     std::fs::write(
+        app.join("sovra.toml"),
+        include_str!("../examples/http-loopback/client/sovra.toml")
+            .replace("../../../stdlib/http-client", "../http-library"),
+    )
+    .unwrap();
+
+    // This test consumer also accepts bodyless statuses; the health app still
+    // requires 200 and its exact JSON body.
+    let source = include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port);
+    assert!(source.contains("let valid = status == 200"));
+    let source = if text_post {
+        source.replace(
+            &format!("http::client::start_get({port}, \"/health\")?"),
+            &format!("http::client::start_post_text({port}, \"/health\", \"λ\")?"),
+        )
+    } else if json_post {
+        source.replace(&format!("http::client::start_get({port}, \"/health\")?"),
+            &format!("http::client::start_post_json({port}, \"/health\", std::JsonValue::String(\"λ\"))?"))
+    } else if post_request {
+        source.replace(
+            &format!("http::client::start_get({port}, \"/health\")?"),
+            &format!(
+                "http::client::start_post({port}, \"/health\", std::bytes_from_base64(\"AP8=\")?)?"
+            ),
+        )
+    } else {
+        source
+    };
+    let source = if post_request {
+        source.replace(
+            "start_post",
+            &format!("start_{}", body_method.to_ascii_lowercase()),
+        )
+    } else {
+        source
+    };
+    let source = if matches!(body_method, "DELETE" | "OPTIONS") {
+        source.replace(
+            "start_get",
+            &format!("start_{}", body_method.to_ascii_lowercase()),
+        )
+    } else {
+        source
+    };
+    let source = if let Some(origin) = origin {
+        source.replace(
+            &format!("start_get({port}, \"/health\")?"),
+            &format!("start_get_with_origin({port}, \"/health\", \"{origin}\")?"),
+        )
+    } else {
+        source
+    };
+    let source = if let Some(accept) = accept {
+        if post_request {
+            source
+                .replace("start_post_json(", "start_post_json_with_accept(")
+                .replace(
+                    "std::JsonValue::String(\"λ\"))?",
+                    &format!("std::JsonValue::String(\"λ\"), \"{accept}\")?"),
+                )
+        } else {
+            source.replace(
+                &format!("start_get({port}, \"/health\")?"),
+                &format!("start_get_with_accept({port}, \"/health\", \"{accept}\")?"),
+            )
+        }
+    } else {
+        source
+    };
+    let source = if discard_trailers {
+        source.replace("start_get", "start_get_discarding_trailers")
+    } else {
+        source
+    };
+    let source = if head_request {
+        source
+            .replace("start_get", "start_head")
+            .lines()
+            .map(|line| {
+                if line.contains("let valid = status == 200") {
+                    "            let valid = status == 200 && std::bytes_len(body) == 0;"
+                } else {
+                    line
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    } else {
+        source
+    };
+    std::fs::write(
         app.join("main.svr"),
-        include_str!("../examples/http-loopback/client/main.svr").replace("47123", &port),
+        source.replace("let valid = status == 200", "let valid = ((status == 204 || status == 205 || status == 304) && std::bytes_len(body) == 0) || status == 200"),
     )
     .unwrap();
     let policy = f.root.join("client.json");
@@ -1041,11 +1365,61 @@ fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
         if native {
             std::fs::remove_dir_all(&app).unwrap();
         }
-        for (status, body, success) in [
-            (200, "{\"ok\":true}", true),
-            (201, "{\"ok\":true}", false),
-            (200, "{\"ok\":null}", false),
-        ] {
+        let get_cases = [
+            (
+                200,
+                "Transfer-Encoding: chunked\r\nTrailer: X-End\r\n",
+                "b\r\n{\"ok\":true}\r\n0\r\nX-End: ignored\r\n\r\n",
+                discard_trailers,
+            ),
+            (
+                200,
+                "Transfer-Encoding: chunked\r\n",
+                "b\r\n{\"ok\":true}\r\n0\r\nContent-Digest: unverified\r\n\r\n",
+                discard_trailers,
+            ),
+            (200, "content-length: 11\r\n", "{\"ok\":true}", true),
+            (200, "", "{\"ok\":true}", true),
+            (200, "", "{\"ok\":null}", false),
+            (200, "", "", false),
+            (
+                200,
+                "Transfer-Encoding: chunked\r\n",
+                "5\r\n{\"ok\"\r\n6\r\n:true}\r\n0\r\n\r\n",
+                true,
+            ),
+            (
+                200,
+                "Transfer-Encoding: chunked\r\n",
+                "b\r\n{\"ok\":null}\r\n0\r\n\r\n",
+                false,
+            ),
+            (200, "Transfer-Encoding: chunked\r\n", "c\r\n", false),
+            (201, "content-length: 11\r\n", "{\"ok\":true}", false),
+            (200, "content-length: 11\r\n", "{\"ok\":null}", false),
+            (204, "", "", true),
+            (205, "content-length: 0\r\n", "", true),
+            (205, "content-length: 1\r\n", "", false),
+            (304, "", "", true),
+            (304, "content-length: 999999\r\n", "", true),
+            (204, "content-length: 0\r\n", "", false),
+            (304, "content-length: -1\r\n", "", false),
+        ];
+        let head_cases = [
+            (200, "", "", true),
+            (200, "content-length: 999999\r\n", "", true),
+            (201, "content-length: 999999\r\n", "", false),
+            (204, "", "", true),
+            (205, "content-length: 0\r\n", "", true),
+            (304, "content-length: 999999\r\n", "", true),
+            (200, "content-length: -1\r\n", "", false),
+        ];
+        let cases = if head_request {
+            &head_cases[..]
+        } else {
+            &get_cases[..]
+        };
+        for &(status, length, body, success) in cases {
             let mut command = if native {
                 let mut c = Command::new(&exe);
                 c.env_clear()
@@ -1080,18 +1454,89 @@ fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
             };
             peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
             {
-                let mut lines = BufReader::new(&peer).lines();
-                assert_eq!(lines.next().unwrap().unwrap(), "GET /health HTTP/1.1");
-                assert!(lines.any(|line| line.unwrap().is_empty()));
+                let mut reader = BufReader::new(&peer);
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                let method = if head_request {
+                    "HEAD"
+                } else if post_request || matches!(body_method, "DELETE" | "OPTIONS") {
+                    body_method
+                } else {
+                    "GET"
+                };
+                assert_eq!(line, format!("{method} /health HTTP/1.1\r\n"));
+                let mut headers = Vec::new();
+                loop {
+                    line.clear();
+                    assert!(reader.read_line(&mut line).unwrap() > 0);
+                    if line == "\r\n" {
+                        break;
+                    }
+                    headers.push(line.clone());
+                }
+                let accept_headers: Vec<_> = headers
+                    .iter()
+                    .filter(|line| line.starts_with("Accept:"))
+                    .collect();
+                if let Some(value) = accept {
+                    assert_eq!(accept_headers, vec![&format!("Accept: {value}\r\n")]);
+                } else {
+                    assert!(accept_headers.is_empty());
+                }
+                let origin_headers: Vec<_> = headers
+                    .iter()
+                    .filter(|line| line.starts_with("Origin:"))
+                    .collect();
+                if let Some(origin) = origin {
+                    assert_eq!(origin_headers, vec![&format!("Origin: {origin}\r\n")]);
+                } else {
+                    assert!(origin_headers.is_empty());
+                }
+                if post_request {
+                    let expected = if text_post {
+                        "λ".as_bytes()
+                    } else if json_post {
+                        "\"λ\"".as_bytes()
+                    } else {
+                        &[0, 255]
+                    };
+                    assert!(headers.contains(&format!("Content-Length: {}\r\n", expected.len())));
+                    let media = if text_post {
+                        "text/plain; charset=utf-8"
+                    } else if json_post {
+                        "application/json"
+                    } else {
+                        "application/octet-stream"
+                    };
+                    assert!(headers.contains(&format!("Content-Type: {media}\r\n")));
+                    let mut body = vec![0; expected.len()];
+                    reader.read_exact(&mut body).unwrap();
+                    assert_eq!(body, expected);
+                }
             }
-            // Different reason phrase, casing, order and a binary header value.
             peer.write_all(
-                format!("HTTP/1.1 {status} Result\r\ncontent-length: 11\r\nX-Extra: ").as_bytes(),
+                b"HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 103 Early Hints\r\nLink: </asset>\r\n\r\n",
             )
             .unwrap();
+            // Different reason phrase, casing, order and a binary header value.
+            peer.write_all(format!("HTTP/1.1 {status} Result\r\n{length}X-Extra: ").as_bytes())
+                .unwrap();
             peer.write_all(b"\xff\r\n\r\n").unwrap();
             peer.write_all(body.as_bytes()).unwrap();
-            // The peer write half stays open: completion must depend on framing.
+            if !head_request && status == 200 && length.is_empty() {
+                // Close-delimited responses must remain pending before peer EOF.
+                peer.set_read_timeout(Some(Duration::from_millis(50)))
+                    .unwrap();
+                let error = peer.read(&mut [0]).unwrap_err();
+                assert!(matches!(
+                    error.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ));
+                assert!(process.0.as_mut().unwrap().try_wait().unwrap().is_none());
+                peer.shutdown(std::net::Shutdown::Write).unwrap();
+                peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            }
+            // Explicitly framed responses complete while the peer remains open.
             let mut byte = [0];
             assert_eq!(peer.read(&mut byte).unwrap(), 0);
             let deadline = Instant::now() + Duration::from_secs(2);
@@ -1109,4 +1554,158 @@ fn health_client_accepts_varied_headers_without_eof_in_cli_and_native() {
             }
         }
     }
+}
+
+fn install_client_library(f: &Fixture) {
+    let directory = f.root.join("http-library");
+    std::fs::create_dir(&directory).unwrap();
+    for (name, contents) in [
+        (
+            "sovra.toml",
+            include_str!("../stdlib/http-client/sovra.toml"),
+        ),
+        ("main.svr", include_str!("../stdlib/http-client/main.svr")),
+        (
+            "client.svr",
+            include_str!("../stdlib/http-client/client.svr"),
+        ),
+    ] {
+        std::fs::write(directory.join(name), contents).unwrap();
+    }
+}
+
+#[test]
+fn routing_integration_preserves_target_only_handler_selection() {
+    let f = Fixture::new();
+    let path = f.root.join("app/main.svr");
+    let mut source = std::fs::read_to_string(&path).unwrap();
+    source.push_str(r#"
+fn assert_dispatch(method: String, target: String, expected: Int) -> std::Result<Bool,std::Error> {
+    let encoded_method = std::json_stringify(std::JsonValue::String(method))?;
+    let encoded_target = std::json_stringify(std::JsonValue::String(target))?;
+    let request = std::json_parse("{\"method\":" + encoded_method + ",\"target\":" + encoded_target + ",\"body\":\"e30=\"}")?;
+    let reply = handler(request)?;
+    return std::Result::<Bool,std::Error>::Ok(reply.status == expected);
+}
+fn test_route_compatibility() {
+    let methods: [String] = ["GET","HEAD","POST","PUT","DELETE","OPTIONS"];
+    let mut index = 0;
+    while index < std::array_len(methods) {
+        let result = assert_dispatch(methods[index],"/health",200);
+        match result {
+            std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+            std::Result::Err(error) => { let failed = 1 / 0; }
+        }
+        let echo = assert_dispatch(methods[index],"/echo",200);
+        match echo {
+            std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+            std::Result::Err(error) => { let failed = 1 / 0; }
+        }
+        let missing = assert_dispatch(methods[index],"/health?x=1",404);
+        match missing {
+            std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+            std::Result::Err(error) => { let failed = 1 / 0; }
+        }
+        index = index + 1;
+    }
+}
+"#);
+    std::fs::write(path, source).unwrap();
+    let output = f.cli("test").arg(f.root.join("app")).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed; 0 failed; 1 total"));
+}
+
+#[test]
+fn request_readers_refuse_malformed_handler_inputs() {
+    let f = Fixture::new();
+    let path = f.root.join("app/main.svr");
+    let mut source = std::fs::read_to_string(&path).unwrap();
+    source.push_str(r#"
+fn malformed_handler(input: String) -> std::Result<Bool,std::Error> {
+    let request = std::json_parse(input)?;
+    let outcome = handler(request);
+    match outcome {
+        std::Result::Ok(reply) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(error.code == "http_request_value"); }
+    }
+}
+fn test_handler_field_errors() {
+    let inputs: [String] = ["null", "{}", "{\"method\":\"GET\",\"target\":null}", "{\"method\":false,\"target\":\"/health\"}", "{\"method\":\"POST\",\"target\":\"/echo\",\"body\":7}"];
+    let mut index = 0;
+    while (index < std::array_len(inputs)) {
+        let result = malformed_handler(inputs[index]);
+        match result {
+            std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+            std::Result::Err(error) => { let failed = 1 / 0; }
+        }
+        index = index + 1;
+    }
+}
+"#);
+    std::fs::write(path, source).unwrap();
+    let output = f.cli("test").arg(f.root.join("app")).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed; 0 failed; 1 total"));
+}
+
+#[test]
+fn response_constructor_builds_commands_and_refuses_invalid_payloads() {
+    let f = Fixture::new();
+    let path = f.root.join("app/main.svr");
+    let mut source = std::fs::read_to_string(&path).unwrap();
+    source.push_str(r#"
+fn verify_command() -> std::Result<Bool,std::Error> {
+    let reply = Reply::<String>{status:200,body:"{\"ok\":true}"};
+    let command = response_command("17",reply)?;
+    let encoded = std::json_stringify(command)?;
+    let again = std::json_stringify(response_command("17",reply)?)?;
+    return std::Result::<Bool,std::Error>::Ok(encoded == "{\"status\":200,\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":\"eyJvayI6dHJ1ZX0=\",\"version\":4,\"op\":\"http.start_response\",\"handle\":17}" && again == encoded && reply.body == "{\"ok\":true}");
+}
+fn test_command_shape() {
+    let outcome = verify_command();
+    match outcome {
+        std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+        std::Result::Err(error) => { let failed = 1 / 0; }
+    }
+}
+fn test_invalid_reply_refusal() {
+    let bad_json = response_command("17",Reply::<String>{status:200,body:"{"});
+    match bad_json {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+    let bad_status = response_command("17",Reply::<String>{status:199,body:"null"});
+    match bad_status {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => { if error.code != "http_response_status" { let failed = 1 / 0; } }
+    }
+    let bodyless = response_command("17",Reply::<String>{status:204,body:"null"});
+    match bodyless {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => { if error.code != "http_response_body" { let failed = 1 / 0; } }
+    }
+    let bad_handle = response_command("17,\"op\":\"net.close\"",Reply::<String>{status:200,body:"null"});
+    match bad_handle {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+"#);
+    std::fs::write(path, source).unwrap();
+    let output = f.cli("test").arg(f.root.join("app")).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("2 passed; 0 failed; 2 total"));
 }

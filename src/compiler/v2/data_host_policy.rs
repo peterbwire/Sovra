@@ -165,6 +165,8 @@ fn network_policy(fields: &[(String, J)]) -> Result<NetworkHostV4, HostError> {
     let mut limits = NetworkLimits::DEFAULT;
     let mut listen_ports = Vec::new();
     let mut connect_ports = Vec::new();
+    let mut tls_clients = None;
+    let mut remote_tls_clients = None;
     let mut http = super::HttpExchangeLimits::DEFAULT;
     let mut access = None;
     let mut authentication = None;
@@ -195,6 +197,8 @@ fn network_policy(fields: &[(String, J)]) -> Result<NetworkHostV4, HostError> {
                     ports.push(port);
                 }
             }
+            "tls_clients" => tls_clients = Some(value),
+            "remote_tls_clients" => remote_tls_clients = Some(value),
             "http_admission" => admission = Some(http_admission(value)?),
             "http_authentication" => authentication = Some(http_command(value)?),
             "http_access" => {
@@ -284,6 +288,10 @@ fn network_policy(fields: &[(String, J)]) -> Result<NetworkHostV4, HostError> {
     for port in listen_ports {
         host.grant_port(port)?;
     }
+    host.set_tls_clients(super::tls_policy_v4::load_tls_clients(
+        tls_clients,
+        remote_tls_clients,
+    )?);
     Ok(host)
 }
 

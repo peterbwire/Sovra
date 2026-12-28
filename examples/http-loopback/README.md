@@ -161,7 +161,8 @@ svr run --experimental-generics --experimental-data --host-policy examples/http-
 ```
 
 The client uses an exact outbound grant for 127.0.0.1:47123. It starts
-a constructed `http.get` exchange and polls with cooperative yields. The host
+a constructed `http.get` exchange through the reusable `stdlib/http-client`
+package and polls with cooperative yields. The host
 owns request transmission and response reading under one deadline and budget. Its policy limits heads to 1024 bytes, bodies to 11 bytes,
 poll attempts to 512 and response time to three seconds.
 
@@ -175,3 +176,93 @@ See the [client response API](../../docs/reference/http-client-v4.md).
 Linux tests exercise the CLI and generated executable, including an independent
 peer that keeps its write half open. Native tests remove the source project and
 clear the tool search path before launch.
+
+
+The server imports the local `stdlib/http-routing` package for health, echo and
+failure-handler selection. Its table uses the current admitted method on all
+three entries, preserving the original target-only behavior. Method restrictions
+remain in the external HTTP access policy. Unknown raw targets still return 404;
+query strings are not stripped and handler failures still recover as 500.
+Build/check the app with its local dependency available. Native images retain
+the checked package graph; runtime network grants remain external.
+
+Focused Linux native tests for ordinary and authenticated HTTP handling now remove
+the copied app, routing, server-helper and middleware libraries before startup and clear PATH.
+Runtime policy remains external. Authentication still uses an explicit external
+Python verifier and credential fixtures; this is not evidence of a bundled
+production identity provider. Native signal and relocation variants have separate
+acceptance coverage.
+
+The app now imports `stdlib/http-server` for strict method/target extraction and
+explicit JSON body decoding. Valid host-produced requests retain the same routing
+and responses. Direct malformed handler inputs return errors rather than coercing
+missing or wrongly typed fields to empty strings. The serving loop still maps
+handler errors to its existing JSON 500 reply. Host framing, authentication and
+access checks remain authoritative. See the [request-reader contract](../../stdlib/http-server/README.md).
+
+Outgoing replies now use `server::response::json`. The app parses its existing
+JSON reply string, obtains the library's status/header/body descriptor, then adds
+version, operation and handle through JSON map operations before the host call.
+The host still validates handles, owns framing and drives output. Valid route,
+HEAD, JSON Content-Type and handler-error responses retain their existing behavior.
+Malformed direct reply payloads refuse before sending; this helper does not
+provide arbitrary pre-serialized response bodies or new network authority.
+
+The example now applies `middleware::middleware::limit_body(request, 1024)` after
+host receive/authentication and before route handlers. This is an explicit demo
+application policy: decoded bodies up to 1,024 bytes continue; larger bodies
+return JSON 413 (`payload_too_large`) without handler parsing. The limit applies
+to all admitted requests. Small invalid JSON on `/echo` retains the existing 500
+handler-error response. Host framing/access/authentication and transport limits
+still run first. This post-receive gate does not prevent upload allocation.
+The independent CLI/native peer cases cover an exact-limit Unicode JSON body,
+an oversized malformed JSON body and a small malformed JSON body.
+
+### Strict JSON route
+
+`/json` shares the echo handler but opts into an exact `application/json`
+Content-Type policy. The host validates/adjudicates the request first, then the
+1,024-byte body gate runs, then the Content-Type gate, then JSON parsing.
+Missing/mismatched media returns JSON 415; duplicate Content-Type values return
+JSON 400 even when identical. An oversized request returns 413 before the media
+check; matching media with malformed JSON retains handler-error 500.
+
+Header names are case-insensitive, but this example deliberately uses byte-exact
+media values: `Application/JSON` and `application/json; charset=utf-8` are refused.
+This is not general media-type parsing. `/echo` remains compatible with omitted
+Content-Type. The external example policy includes `/json`; compiled applications
+still require their runtime grants. No authentication or pre-body defense is added.
+
+### JSON media profile route
+
+`/json-media` uses the reusable `guard_json(request,1024)` while sharing the echo
+handler. It accepts case-insensitive `application/json` and an optional UTF-8
+charset token or unescaped quoted value, subject to the documented 256-byte
+media-value limit. It does not implement general MIME parsing or transcoding.
+Order remains host admission/authentication/receive, body-size gate, media gate,
+then handler. Duplicate headers return 400; missing/unsupported media returns 415;
+matching malformed JSON returns 500; oversized bodies take precedence with 413.
+
+The external target allowlist explicitly includes `/json-media`. `/json` retains
+its byte-exact policy and `/echo` remains compatible with omitted Content-Type.
+The global body gate still runs before target extraction; the route guard repeats
+its bounded size check to preserve that existing ordering. Independent CLI/native
+peer tests retain all previous routes and cover twelve media-profile cases,
+including 256/257-byte media values, the inclusive 1,024-byte body boundary and
+413 precedence over duplicate Content-Type headers.
+
+### Query inspection
+
+`/query` and the explicit raw `/query?` prefix select a query-inspection handler.
+It returns ordered `[name,value]` arrays, preserving duplicate keys. The helper
+uses form-style `+`/single percent decoding with strict UTF-8; it does not decode
+or normalize the path. Known decoding errors return JSON 400; query limits return
+414. Other recoverable errors retain the existing handler recovery path.
+
+External authorization still compares the complete raw target first. The example
+policy grants only `/query` and `/query?tag=one&tag=two`; other query strings require
+explicit grants. Equivalent decoded query spellings are not interchangeable grants.
+The independent fixtures grant extra test targets deliberately and prove that
+an ungranted lower-case escape spelling remains 403. Host policy already forbids
+malformed escapes and target grants above 256 bytes; application tests use invalid
+decoded UTF-8 and a 33-field query within the host's limit instead.

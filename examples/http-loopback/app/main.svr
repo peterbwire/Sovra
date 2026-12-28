@@ -1,60 +1,133 @@
+use routing::routes;
+use server::request;
+use server::response;
+use middleware::middleware;
 // Bounded configurable round robin; one HTTP request per accepted connection.
 struct Reply<T> { status: Int, body: T }
 struct Slot<T> { handle: T, phase: Int }
-fn field(value: std::JsonValue, key: String) -> std::JsonValue {
-    match value {
-        std::JsonValue::Object(items) => {
-            let found = std::map_get(items, key);
-            match found {
-                std::Option::Some(item) => { return item; },
-                std::Option::None() => { return std::JsonValue::Null(); }
-            }
-        },
-        std::JsonValue::Null() => { return std::JsonValue::Null(); },
-        std::JsonValue::Bool(item) => { return std::JsonValue::Null(); },
-        std::JsonValue::Int(item) => { return std::JsonValue::Null(); },
-        std::JsonValue::Float(item) => { return std::JsonValue::Null(); },
-        std::JsonValue::String(item) => { return std::JsonValue::Null(); },
-        std::JsonValue::Array(items) => { return std::JsonValue::Null(); }
+// Use the current admitted method to preserve this example's target-only dispatch.
+fn route_id(method: String, target: String) -> std::Result<Int,std::Error> {
+    let table: [routing::routes::Route<Int>] = [
+        routing::routes::Route::<Int>{method: method, target: "/health", value: 1},
+        routing::routes::Route::<Int>{method: method, target: "/echo", value: 2},
+        routing::routes::Route::<Int>{method: method, target: "/json", value: 2},
+        routing::routes::Route::<Int>{method: method, target: "/json-media", value: 2},
+        routing::routes::Route::<Int>{method: method, target: "/failure", value: 3}
+    ];
+    let selected = routing::routes::select::<Int>(table,method,target)?;
+    match selected {
+        std::Option::Some(value) => { return std::Result::<Int,std::Error>::Ok(value); },
+        std::Option::None() => { return std::Result::<Int,std::Error>::Ok(0); }
     }
 }
-fn text(value: std::JsonValue) -> String {
-    match value {
-        std::JsonValue::String(item) => { return item; },
-        std::JsonValue::Null() => { return ""; },
-        std::JsonValue::Bool(item) => { return ""; },
-        std::JsonValue::Int(item) => { return ""; },
-        std::JsonValue::Float(item) => { return ""; },
-        std::JsonValue::Array(items) => { return ""; },
-        std::JsonValue::Object(items) => { return ""; }
+fn is_query_target(target: String) -> std::Result<Bool,std::Error> {
+    if target == "/query" { return std::Result::<Bool,std::Error>::Ok(true); }
+    let bytes = std::bytes_from_text(target)?;
+    if std::bytes_len(bytes) < 7 { return std::Result::<Bool,std::Error>::Ok(false); }
+    let prefix = std::bytes_slice(bytes,0,7)?;
+    return std::Result::<Bool,std::Error>::Ok(prefix == std::bytes_from_text("/query?")?);
+}
+fn query_reply(request: std::JsonValue) -> std::Result<Reply<String>,std::Error> {
+    let outcome = server::request::form_query(request);
+    match outcome {
+        std::Result::Ok(fields) => {
+            let mut rows: [std::JsonValue] = [];
+            let mut index = 0;
+            while (index < std::array_len(fields)) {
+                let field = fields[index];
+                let pair = std::JsonValue::Array([std::JsonValue::String(field.name),std::JsonValue::String(field.value)]);
+                rows = std::array_append(rows,pair);
+                index = index + 1;
+            }
+            let body = std::json_stringify(std::JsonValue::Array(rows))?;
+            return std::Result::<Reply<String>,std::Error>::Ok(Reply::<String>{status:200,body:body});
+        },
+        std::Result::Err(error) => {
+            if error.code == "http_query_encoding" || error.code == "utf8" {
+                return std::Result::<Reply<String>,std::Error>::Ok(Reply::<String>{status:400,body:"{\"error\":\"invalid_query\"}"});
+            }
+            if error.code == "http_query_limit" {
+                return std::Result::<Reply<String>,std::Error>::Ok(Reply::<String>{status:414,body:"{\"error\":\"query_limit\"}"});
+            }
+            return std::Result::<Reply<String>,std::Error>::Err(error);
+        }
     }
 }
 fn handler(request: std::JsonValue) -> std::Result<Reply<String>, std::Error> {
-    let target = text(field(request, "target"));
-    if target == "/health" {
+    let target = server::request::target(request)?;
+    let method = server::request::method(request)?;
+    let query = is_query_target(target)?;
+    if query == true { return query_reply(request); }
+    let route = route_id(method, target)?;
+    if route == 1 {
         return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 200, body: "{\"ok\":true}"});
     }
-    if target == "/echo" {
-        let bytes = std::bytes_from_base64(text(field(request, "body")))?;
-        let input = std::bytes_to_utf8(bytes)?;
-        let value = std::json_parse(input)?;
+    if route == 2 {
+        let value = server::request::body_json(request)?;
         let output = std::json_stringify(value)?;
         return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 200, body: output});
     }
-    if target == "/failure" { let invalid = std::json_parse("{")?; }
+    if route == 3 { let invalid = std::json_parse("{")?; }
     return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 404, body: "{\"error\":\"not_found\"}"});
 }
 fn call(input: String) -> std::Result<std::JsonValue, std::Error> {
     let request = std::json_parse(input)?;
     return std::host_call(request);
 }
+fn response_command(handle: String, reply: Reply<String>) -> std::Result<std::JsonValue, std::Error> {
+    let payload = std::json_parse(reply.body)?;
+    let descriptor = server::response::json(reply.status, payload)?;
+    return descriptor_command(handle,descriptor);
+}
+fn descriptor_command(handle: String, descriptor: std::JsonValue) -> std::Result<std::JsonValue, std::Error> {
+    let token = std::json_parse(handle)?;
+    match descriptor {
+        std::JsonValue::Object(fields) => {
+            let versioned = std::map_insert(fields,"version",std::JsonValue::Int(4));
+            let operation = std::map_insert(versioned,"op",std::JsonValue::String("http.start_response"));
+            let command = std::map_insert(operation,"handle",token);
+            return std::Result::<std::JsonValue,std::Error>::Ok(std::JsonValue::Object(command));
+        },
+        std::JsonValue::Null() => {},
+        std::JsonValue::Bool(item) => {},
+        std::JsonValue::Int(item) => {},
+        std::JsonValue::Float(item) => {},
+        std::JsonValue::String(item) => {},
+        std::JsonValue::Array(items) => {}
+    }
+    return std::Result::<std::JsonValue,std::Error>::Err(std::Error{code:"http_response_value",message:"response descriptor must be an object",offset:std::Option::<Int>::None()});
+}
 fn respond(handle: String, reply: Reply<String>) -> std::Result<Bool, std::Error> {
-    let status = std::json_stringify(std::JsonValue::Int(reply.status))?;
-    let bytes = std::bytes_from_text(reply.body)?;
-    let encoded = std::bytes_to_base64(bytes)?;
-    let body = std::json_stringify(std::JsonValue::String(encoded))?;
-    let sent = call("{\"version\":4,\"op\":\"http.start_response\",\"handle\":" + handle + ",\"status\":" + status + ",\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":" + body + "}")?;
+    let command = response_command(handle, reply)?;
+    let sent = std::host_call(command)?;
     return std::Result::<Bool, std::Error>::Ok(true);
+}
+// Post-receive application policy; transport limits and authentication stay host-owned.
+fn application_response(request: std::JsonValue) -> std::Result<std::JsonValue,std::Error> {
+    let decision = middleware::middleware::limit_body(request,1024)?;
+    match decision {
+        std::Option::Some(response) => { return std::Result::<std::JsonValue,std::Error>::Ok(response); },
+        std::Option::None() => {}
+    }
+    let target = server::request::target(request)?;
+    if target == "/json" {
+        let media = middleware::middleware::require_content_type_exact(request,"application/json")?;
+        match media {
+            std::Option::Some(response) => { return std::Result::<std::JsonValue,std::Error>::Ok(response); },
+            std::Option::None() => {}
+        }
+    }
+    if target == "/json-media" {
+        // Retain the earlier global limit; this reusable route guard is self-contained.
+        let media = middleware::middleware::guard_json(request,1024)?;
+        match media {
+            std::Option::Some(response) => { return std::Result::<std::JsonValue,std::Error>::Ok(response); },
+            std::Option::None() => {}
+        }
+    }
+    let reply = handler(request)?;
+    let payload = std::json_parse(reply.body)?;
+    return server::response::json(reply.status,payload);
 }
 fn poll(handle: String, operation: String) -> std::Result<Bool, std::Error> {
     let progress = call("{\"version\":4,\"op\":\"" + operation + "\",\"handle\":" + handle + "}")?;
@@ -70,9 +143,9 @@ fn advance(slot: Slot<String>) -> std::Result<Slot<String>, std::Error> {
         let ready = poll(slot.handle, "http.poll_body")?;
         if (ready) {
             let request = call("{\"version\":4,\"op\":\"http.receive\",\"handle\":" + slot.handle + "}")?;
-            let outcome = handler(request);
+            let outcome = application_response(request);
             match outcome {
-                std::Result::Ok(reply) => { let sent = respond(slot.handle, reply)?; },
+                std::Result::Ok(reply) => { let command = descriptor_command(slot.handle,reply)?; let sent = std::host_call(command)?; },
                 std::Result::Err(error) => { let sent = respond(slot.handle, Reply::<String>{status: 500, body: "{\"error\":\"handler\"}"})?; }
             }
             return std::Result::<Slot<String>, std::Error>::Ok(Slot::<String>{handle: slot.handle, phase: 3});

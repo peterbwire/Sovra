@@ -1,0 +1,316 @@
+use server::request;
+use server::response;
+fn require(value: Bool) { if value == false { let failure = 1 / 0; } }
+fn checked(value: std::Result<Bool,std::Error>) {
+    match value {
+        std::Result::Ok(ok) => { require(ok); },
+        std::Result::Err(error) => { require(false); }
+    }
+}
+fn refused<T>(value: std::Result<T,std::Error>, code: String) -> Bool {
+    match value {
+        std::Result::Ok(item) => { return false; },
+        std::Result::Err(error) => { return error.code == code; }
+    }
+}
+fn exact() -> std::Result<Bool,std::Error> {
+    let input = std::json_parse("{\"method\":\"pOsT\",\"target\":\"/%68?x=1&x=2\",\"body\":\"zrsNCg==\"}")?;
+    let before = std::json_stringify(input)?;
+    let method = server::request::method(input)?;
+    let target = server::request::target(input)?;
+    let text = server::request::body_text(input)?;
+    let again = server::request::body_text(input)?;
+    let after = std::json_stringify(input)?;
+    return std::Result::<Bool,std::Error>::Ok(method == "pOsT" && target == "/%68?x=1&x=2" && text == "λ\r\n" && again == text && before == after);
+}
+fn test_exact_and_repeated_reads() { checked(exact()); }
+fn binary() -> std::Result<Bool,std::Error> {
+    let input = std::json_parse("{\"body\":\"AP8=\"}")?;
+    let bytes = server::request::body(input)?;
+    let hex = std::bytes_to_hex(bytes)?;
+    let empty = std::json_parse("{\"body\":\"\"}")?;
+    let text = server::request::body_text(empty)?;
+    let raw = std::bytes_to_hex(server::request::body(empty)?)?;
+    return std::Result::<Bool,std::Error>::Ok(hex == "00ff" && text == "" && raw == "");
+}
+fn test_binary_and_empty() { checked(binary()); }
+fn malformed() -> std::Result<Bool,std::Error> {
+    let input1 = std::json_parse("null")?;
+    require(refused::<String>(server::request::method(input1),"http_request_value"));
+    require(refused::<String>(server::request::target(input1),"http_request_value"));
+    require(refused::<std::Bytes>(server::request::body(input1),"http_request_value"));
+    let input2 = std::json_parse("true")?;
+    require(refused::<String>(server::request::method(input2),"http_request_value"));
+    require(refused::<String>(server::request::target(input2),"http_request_value"));
+    require(refused::<std::Bytes>(server::request::body(input2),"http_request_value"));
+    let input3 = std::json_parse("1")?;
+    require(refused::<String>(server::request::method(input3),"http_request_value"));
+    require(refused::<String>(server::request::target(input3),"http_request_value"));
+    require(refused::<std::Bytes>(server::request::body(input3),"http_request_value"));
+    let input4 = std::json_parse("1.5")?;
+    require(refused::<String>(server::request::method(input4),"http_request_value"));
+    require(refused::<String>(server::request::target(input4),"http_request_value"));
+    require(refused::<std::Bytes>(server::request::body(input4),"http_request_value"));
+    let input5 = std::json_parse("\"x\"")?;
+    require(refused::<String>(server::request::method(input5),"http_request_value"));
+    require(refused::<String>(server::request::target(input5),"http_request_value"));
+    require(refused::<std::Bytes>(server::request::body(input5),"http_request_value"));
+    let input6 = std::json_parse("[]")?;
+    require(refused::<String>(server::request::method(input6),"http_request_value"));
+    require(refused::<String>(server::request::target(input6),"http_request_value"));
+    require(refused::<std::Bytes>(server::request::body(input6),"http_request_value"));
+    let input7 = std::json_parse("{}")?;
+    require(refused::<String>(server::request::method(input7),"http_request_value"));
+    require(refused::<String>(server::request::target(input7),"http_request_value"));
+    require(refused::<std::Bytes>(server::request::body(input7),"http_request_value"));
+    let input8 = std::json_parse("{\"method\":null,\"target\":null,\"body\":null}")?;
+    require(refused::<String>(server::request::method(input8),"http_request_value"));
+    require(refused::<String>(server::request::target(input8),"http_request_value"));
+    require(refused::<std::Bytes>(server::request::body(input8),"http_request_value"));
+    let input9 = std::json_parse("{\"method\":false,\"target\":1,\"body\":[]}")?;
+    require(refused::<String>(server::request::method(input9),"http_request_value"));
+    require(refused::<String>(server::request::target(input9),"http_request_value"));
+    require(refused::<std::Bytes>(server::request::body(input9),"http_request_value"));
+    let input10 = std::json_parse("{\"method\":[],\"target\":{},\"body\":false}")?;
+    require(refused::<String>(server::request::method(input10),"http_request_value"));
+    require(refused::<String>(server::request::target(input10),"http_request_value"));
+    require(refused::<std::Bytes>(server::request::body(input10),"http_request_value"));
+    let empty = std::json_parse("{\"method\":\"\",\"target\":\"\"}")?;
+    require(refused::<String>(server::request::method(empty),"http_request_value"));
+    require(refused::<String>(server::request::target(empty),"http_request_value"));
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn test_malformed_fields() { checked(malformed()); }
+fn same_error<T,U>(a: std::Result<T,std::Error>, b: std::Result<U,std::Error>) -> Bool {
+    match a {
+        std::Result::Ok(item) => { return false; },
+        std::Result::Err(left) => {
+            match b {
+                std::Result::Ok(item) => { return false; },
+                std::Result::Err(right) => { return left.code == right.code && left.message == right.message && std::to_string(left.offset) == std::to_string(right.offset); }
+            }
+        }
+    }
+}
+fn decoding() -> std::Result<Bool,std::Error> {
+    let bad = std::json_parse("{\"body\":\"!!!!\"}")?;
+    require(same_error::<std::Bytes,std::Bytes>(server::request::body(bad),std::bytes_from_base64("!!!!")));
+    let binary = std::json_parse("{\"body\":\"/w==\"}")?;
+    let bytes = std::bytes_from_base64("/w==")?;
+    require(same_error::<String,String>(server::request::body_text(binary),std::bytes_to_utf8(bytes)));
+    let input11 = std::json_parse("{\"body\": \"\"}")?;
+    require(same_error::<std::JsonValue,std::JsonValue>(server::request::body_json(input11),std::json_parse("")));
+    let input12 = std::json_parse("{\"body\": \"ew==\"}")?;
+    require(same_error::<std::JsonValue,std::JsonValue>(server::request::body_json(input12),std::json_parse("{")));
+    let input13 = std::json_parse("{\"body\": \"eyJhIjoxLCJhIjoyfQ==\"}")?;
+    require(same_error::<std::JsonValue,std::JsonValue>(server::request::body_json(input13),std::json_parse("{\"a\":1,\"a\":2}")));
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn test_decoding_errors() { checked(decoding()); }
+fn json_values() -> std::Result<Bool,std::Error> {
+    let input14 = std::json_parse("{\"body\": \"bnVsbA==\"}")?;
+    let value14 = server::request::body_json(input14)?; let text14 = std::json_stringify(value14)?; require(text14 == "null");
+    let input15 = std::json_parse("{\"body\": \"dHJ1ZQ==\"}")?;
+    let value15 = server::request::body_json(input15)?; let text15 = std::json_stringify(value15)?; require(text15 == "true");
+    let input16 = std::json_parse("{\"body\": \"NDI=\"}")?;
+    let value16 = server::request::body_json(input16)?; let text16 = std::json_stringify(value16)?; require(text16 == "42");
+    let input17 = std::json_parse("{\"body\": \"Is67Ig==\"}")?;
+    let value17 = server::request::body_json(input17)?; let text17 = std::json_stringify(value17)?; require(text17 == "\"λ\"");
+    let input18 = std::json_parse("{\"body\": \"WzEsdHJ1ZV0=\"}")?;
+    let value18 = server::request::body_json(input18)?; let text18 = std::json_stringify(value18)?; require(text18 == "[1,true]");
+    let input19 = std::json_parse("{\"body\": \"eyJvayI6dHJ1ZX0=\"}")?;
+    let value19 = server::request::body_json(input19)?; let text19 = std::json_stringify(value19)?; require(text19 == "{\"ok\":true}");
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn test_json_values() { checked(json_values()); }
+fn response_matches(value: std::JsonValue, expected: String) -> std::Result<Bool,std::Error> {
+    let actual = std::json_stringify(value)?;
+    return std::Result::<Bool,std::Error>::Ok(actual == expected);
+}
+fn response_bytes() -> std::Result<Bool,std::Error> {
+    let body = std::bytes_from_base64("AP8=")?;
+    let reply = server::response::bytes(200,body)?;
+    let again = server::response::bytes(200,body)?;
+    require(std::json_stringify(reply)? == std::json_stringify(again)?);
+    require(std::bytes_to_hex(body)? == "00ff");
+    return response_matches(reply,"{\"status\":200,\"headers\":[[\"Content-Type\",\"application/octet-stream\"]],\"body\":\"AP8=\"}");
+}
+fn test_response_binary_repeated() { checked(response_bytes()); }
+fn response_text() -> std::Result<Bool,std::Error> {
+    let reply = server::response::text(599,"λ\r\n\"\\")?;
+    return response_matches(reply,"{\"status\":599,\"headers\":[[\"Content-Type\",\"text/plain; charset=utf-8\"]],\"body\":\"zrsNCiJc\"}");
+}
+fn test_response_text_exact() { checked(response_text()); }
+fn response_json() -> std::Result<Bool,std::Error> {
+    let input = std::json_parse("{\"ok\":true}")?;
+    let before = std::json_stringify(input)?;
+    let reply = server::response::json(201,input)?;
+    require(before == std::json_stringify(input)?);
+    require(response_matches(reply,"{\"status\":201,\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":\"eyJvayI6dHJ1ZX0=\"}")?);
+    let scalar = server::response::json(200,std::JsonValue::Null())?;
+    return response_matches(scalar,"{\"status\":200,\"headers\":[[\"Content-Type\",\"application/json\"]],\"body\":\"bnVsbA==\"}");
+}
+fn test_response_json_serialization() { checked(response_json()); }
+fn response_statuses() -> std::Result<Bool,std::Error> {
+    let body = std::bytes_from_text("")?;
+    let statuses: [Int] = [0 - 1,0,100,199,600];
+    let mut index = 0;
+    while (index < std::array_len(statuses)) {
+        require(refused::<std::JsonValue>(server::response::bytes(statuses[index],body),"http_response_status"));
+        require(refused::<std::JsonValue>(server::response::text(statuses[index],""),"http_response_status"));
+        require(refused::<std::JsonValue>(server::response::json(statuses[index],std::JsonValue::Null()),"http_response_status"));
+        index = index + 1;
+    }
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn test_response_invalid_statuses() { checked(response_statuses()); }
+fn response_bodyless() -> std::Result<Bool,std::Error> {
+    let empty = std::bytes_from_text("")?;
+    let nonempty = std::bytes_from_base64("AA==")?;
+    let statuses: [Int] = [204,205,304];
+    let mut index = 0;
+    while (index < std::array_len(statuses)) {
+        let status = statuses[index];
+        let bytes = server::response::bytes(status,empty)?;
+        let text = server::response::text(status,"")?;
+        require(response_matches(bytes,"{\"status\":" + std::to_string(status) + ",\"headers\":[[\"Content-Type\",\"application/octet-stream\"]],\"body\":\"\"}")?);
+        require(response_matches(text,"{\"status\":" + std::to_string(status) + ",\"headers\":[[\"Content-Type\",\"text/plain; charset=utf-8\"]],\"body\":\"\"}")?);
+        require(refused::<std::JsonValue>(server::response::bytes(status,nonempty),"http_response_body"));
+        require(refused::<std::JsonValue>(server::response::text(status,"x"),"http_response_body"));
+        require(refused::<std::JsonValue>(server::response::json(status,std::JsonValue::Null()),"http_response_body"));
+        index = index + 1;
+    }
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn test_response_bodyless_statuses() { checked(response_bodyless()); }
+fn request_headers() -> std::Result<Bool,std::Error> {
+    let request = std::json_parse("{\"headers\":[{\"name\":\"X-Test\",\"value\":\"YQ==\"},{\"name\":\"Other\",\"value\":\"\"},{\"name\":\"x-test\",\"value\":\"/w==\"}]}")?;
+    let before = std::json_stringify(request)?;
+    let values = server::request::header_values(request,"X-TEST")?;
+    let again = server::request::header_values(request,"x-test")?;
+    require(std::array_len(values) == 2 && std::bytes_to_hex(values[0])? == "61" && std::bytes_to_hex(values[1])? == "ff");
+    require(std::to_string(values) == std::to_string(again) && before == std::json_stringify(request)?);
+    let empty_value = server::request::header_values(request,"other")?;
+    require(std::array_len(empty_value) == 1 && std::bytes_len(empty_value[0]) == 0);
+    let missing = server::request::header_values(request,"missing")?;
+    let empty = std::json_parse("{\"headers\":[]}")?;
+    let empty_values = server::request::header_values(empty,"!#$%&'*+-.^_`|~09AZaz")?;
+    return std::Result::<Bool,std::Error>::Ok(std::array_len(missing) == 0 && std::array_len(empty_values) == 0);
+}
+fn test_request_header_values() { checked(request_headers()); }
+fn rejects_headers(input: String, query: String, code: String) -> std::Result<Bool,std::Error> {
+    let request = std::json_parse(input)?;
+    return std::Result::<Bool,std::Error>::Ok(refused::<[std::Bytes]>(server::request::header_values(request,query),code));
+}
+fn test_request_header_query_errors() {
+    checked(rejects_headers("{\"headers\":[]}","","http_header_name"));
+    checked(rejects_headers("{\"headers\":[]}","a b","http_header_name"));
+    checked(rejects_headers("{\"headers\":[]}","a:b","http_header_name"));
+    checked(rejects_headers("{\"headers\":[]}","λ","http_header_name"));
+    checked(rejects_headers("{\"headers\":[]}","X\r\n","http_header_name"));
+}
+fn test_request_header_shapes() {
+    checked(rejects_headers("null","x","http_request_value"));
+    checked(rejects_headers("{}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": 1}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [null]}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [[\"x\", \"\"]]}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [{}]}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [{\"name\": \"x\", \"value\": null}]}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [{\"name\": \"x\", \"value\": \"\"}, {\"name\": \"Bad Name\", \"value\": \"\"}]}","x","http_request_value"));
+    checked(rejects_headers("{\"headers\": [{\"name\": \"x\", \"value\": \"\"}, {\"name\": 1, \"value\": \"\"}]}","x","http_request_value"));
+}
+fn request_header_codec() -> std::Result<Bool,std::Error> {
+    let request = std::json_parse("{\"headers\":[{\"name\":\"x\",\"value\":\"YQ==\"},{\"name\":\"Other\",\"value\":\"!!!!\"}]}")?;
+    return std::Result::<Bool,std::Error>::Ok(same_error::<[std::Bytes],std::Bytes>(server::request::header_values(request,"x"),std::bytes_from_base64("!!!!")));
+}
+fn test_request_header_late_codec_error() { checked(request_header_codec()); }
+fn request_header_limits() -> std::Result<Bool,std::Error> {
+    let mut fields = "";
+    let mut index = 0;
+    while index < 64 {
+        if index != 0 { fields = fields + ","; }
+        fields = fields + "{\"name\":\"x\",\"value\":\"\"}";
+        index = index + 1;
+    }
+    let request = std::json_parse("{\"headers\":[" + fields + "]}")?;
+    let values = server::request::header_values(request,"x")?;
+    require(std::array_len(values) == 64);
+    return rejects_headers("{\"headers\":[" + fields + ",{\"name\":\"x\",\"value\":\"\"}]}","x","http_request_headers");
+}
+fn test_request_header_limits() { checked(request_header_limits()); }
+fn query_request(target: String) -> std::Result<std::JsonValue,std::Error> {
+    let encoded = std::json_stringify(std::JsonValue::String(target))?;
+    return std::json_parse("{\"target\":" + encoded + "}");
+}
+fn query_empty() -> std::Result<Bool,std::Error> {
+    let absent = server::request::form_query(query_request("/raw%zz")?)?;
+    let empty = server::request::form_query(query_request("/p?")?)?;
+    let separators = server::request::form_query(query_request("/p?&&")?)?;
+    return std::Result::<Bool,std::Error>::Ok(std::array_len(absent) == 0 && std::array_len(empty) == 0 && std::array_len(separators) == 0);
+}
+fn test_query_empty() { checked(query_empty()); }
+fn query_values() -> std::Result<Bool,std::Error> {
+    let request = query_request("/p?a=1&&a=2&flag&=v&x=a=b?c&")?;
+    let before = std::json_stringify(request)?;
+    let fields = server::request::form_query(request)?;
+    let again = server::request::form_query(request)?;
+    require(std::array_len(fields) == 5 && before == std::json_stringify(request)? && std::to_string(fields) == std::to_string(again));
+    require(fields[0].name == "a" && fields[0].value == "1" && fields[1].name == "a" && fields[1].value == "2");
+    require(fields[2].name == "flag" && fields[2].value == "" && fields[3].name == "" && fields[3].value == "v");
+    return std::Result::<Bool,std::Error>::Ok(fields[4].name == "x" && fields[4].value == "a=b?c");
+}
+fn test_query_order_and_empty_fields() { checked(query_values()); }
+fn query_decoding() -> std::Result<Bool,std::Error> {
+    let fields = server::request::form_query(query_request("/p?first+name=a%2Bb+%26%3d&%CE%BB=%ce%bb&once=%2526&hash=%23&raw=λ")?)?;
+    require(std::array_len(fields) == 5);
+    require(fields[0].name == "first name" && fields[0].value == "a+b &=");
+    require(fields[1].name == "λ" && fields[1].value == "λ");
+    return std::Result::<Bool,std::Error>::Ok(fields[2].value == "%26" && fields[3].value == "#" && fields[4].value == "λ");
+}
+fn test_query_decoding_once() { checked(query_decoding()); }
+fn query_error_at(target: String, code: String, index: Int) -> std::Result<Bool,std::Error> {
+    let outcome = server::request::form_query(query_request(target)?);
+    match outcome {
+        std::Result::Ok(fields) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(error.code == code && std::to_string(error.offset) == std::to_string(std::Option::<Int>::Some(index))); }
+    }
+}
+fn test_query_encoding_errors() {
+    checked(query_error_at("/p?x=%","http_query_encoding",5));
+    checked(query_error_at("/p?x=%0","http_query_encoding",5));
+    checked(query_error_at("/p?x=%GG","http_query_encoding",5));
+    checked(query_error_at("/p?x=ok&x=%Q0","http_query_encoding",10));
+    checked(query_error_at("/p?x=%2&y=1","http_query_encoding",5));
+    checked(query_error_at("/p?x=a#b","http_query_encoding",6));
+    checked(query_error_at("/p#x","http_query_encoding",2));
+}
+fn query_utf8() -> std::Result<Bool,std::Error> {
+    let outcome = server::request::form_query(query_request("/p?x=%FF")?);
+    let raw = std::bytes_from_base64("/w==")?;
+    require(same_error::<[server::request::QueryField<String>],String>(outcome,std::bytes_to_utf8(raw)));
+    let malformed = server::request::form_query(std::json_parse("{}")?);
+    return std::Result::<Bool,std::Error>::Ok(refused::<[server::request::QueryField<String>]>(malformed,"http_request_value"));
+}
+fn test_query_utf8_and_field_errors() { checked(query_utf8()); }
+fn query_bounds() -> std::Result<Bool,std::Error> {
+    let mut target = "/p?";
+    let mut index = 0;
+    while index < 32 {
+        if index != 0 { target = target + "&"; }
+        target = target + "x=";
+        index = index + 1;
+    }
+    let fields = server::request::form_query(query_request(target)?)?;
+    require(std::array_len(fields) == 32);
+    require(query_error_at(target + "&x=","http_query_limit",99)?);
+    let empty = server::request::form_query(query_request("/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")?)?; require(std::array_len(empty) == 0);
+    require(query_error_at("/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","http_query_limit",256)?);
+    return std::Result::<Bool,std::Error>::Ok(true);
+}
+fn query_max_value() -> std::Result<Bool,std::Error> {
+    let fields = server::request::form_query(query_request("/p?x=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")?)?;
+    return std::Result::<Bool,std::Error>::Ok(std::array_len(fields) == 1 && fields[0].value == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+}
+fn test_query_limits() { checked(query_bounds()); checked(query_max_value()); }
+fn main() { test_query_empty(); test_query_order_and_empty_fields(); test_query_decoding_once(); test_query_encoding_errors(); test_query_utf8_and_field_errors(); test_query_limits(); test_request_header_values(); test_request_header_query_errors(); test_request_header_shapes(); test_request_header_late_codec_error(); test_request_header_limits(); test_response_binary_repeated(); test_response_text_exact(); test_response_json_serialization(); test_response_invalid_statuses(); test_response_bodyless_statuses(); test_exact_and_repeated_reads(); test_binary_and_empty(); test_malformed_fields(); test_decoding_errors(); test_json_values(); }

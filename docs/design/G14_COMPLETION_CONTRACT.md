@@ -19,9 +19,11 @@ raw-target lists and shared comparison work; a trusted [Bearer-verifier embeddin
 now supports pre-body verification, public principal publication and credential
 redaction. Explicit [CLI/native command delegation](../reference/http-command-authentication-v4.md)
 now supports bounded verification and private process cleanup; reviewed production
-credential backends and secure transport remain open. Trailer integrity/
-retention, remaining protocol coverage, production server controls and G14 qualification
-remain open.
+credential backends and production secure transport remain open. Experimental
+outbound loopback HTTPS GET now passes the expanded Linux qualification at
+`74acd22` (2026-12-19): see [evidence](../G14_QUALIFICATION.md). Trailer integrity/
+retention, remaining protocol coverage, production server controls and
+additional-platform qualification remain open.
 G13's experimental Linux foundation remains complete under its documented scope.
 Task Manager feature work remains paused.
 

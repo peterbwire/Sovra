@@ -1,0 +1,287 @@
+use http::client;
+
+fn test_denied_get() {
+    let result = http::client::start_get(47123, "/health");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+fn main() { test_denied_get(); }
+
+fn check_response() -> std::Result<Bool, std::Error> {
+    let response = std::json_parse("{\"status\":201,\"body\":\"AP8=\"}")?;
+    let code = http::client::status(response)?;
+    let bytes = http::client::body(response)?;
+    let hex = std::bytes_to_hex(bytes)?;
+    return std::Result::<Bool,std::Error>::Ok(code == 201 && hex == "00ff");
+}
+fn test_response_fields() {
+    let result = check_response();
+    match result {
+        std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+        std::Result::Err(error) => { let failed = 1 / 0; }
+    }
+}
+fn test_missing_status() {
+    let result = http::client::status(std::JsonValue::Null());
+    match result {
+        std::Result::Ok(code) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+fn test_missing_body() {
+    let result = http::client::body(std::JsonValue::Null());
+    match result {
+        std::Result::Ok(bytes) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn rejected_status(input: String) -> std::Result<Bool, std::Error> {
+    let response = std::json_parse(input)?;
+    let result = http::client::status(response);
+    match result {
+        std::Result::Ok(code) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => {
+            return std::Result::<Bool,std::Error>::Ok(error.code == "http_response_value");
+        }
+    }
+}
+fn rejected_body(input: String) -> std::Result<Bool, std::Error> {
+    let response = std::json_parse(input)?;
+    let result = http::client::body(response);
+    match result {
+        std::Result::Ok(bytes) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(true); }
+    }
+}
+fn require_true(result: std::Result<Bool, std::Error>) {
+    match result {
+        std::Result::Ok(valid) => { if valid == false { let failed = 1 / 0; } },
+        std::Result::Err(error) => { let failed = 1 / 0; }
+    }
+}
+fn test_status_rejections() {
+    require_true(rejected_status("{\"status\":199}"));
+    require_true(rejected_status("{\"status\":600}"));
+    require_true(rejected_status("{\"status\":\"200\"}"));
+    require_true(rejected_status("{\"status\":true}"));
+    require_true(rejected_status("{\"status\":200.5}"));
+    require_true(rejected_status("{\"status\":[]}"));
+    require_true(rejected_status("{\"status\":{}}"));
+    require_true(rejected_status("{}"));
+}
+fn test_body_rejections() {
+    require_true(rejected_body("{\"body\":123}"));
+    require_true(rejected_body("{\"body\":true}"));
+    require_true(rejected_body("{\"body\":[]}"));
+    require_true(rejected_body("{\"body\":{}}"));
+    require_true(rejected_body("{\"body\":\"!!!!\"}"));
+    require_true(rejected_body("{\"body\":\"/x==\"}"));
+    require_true(rejected_body("{}"));
+}
+fn boundary_values() -> std::Result<Bool,std::Error> {
+    let low = http::client::status(std::json_parse("{\"status\":200}")?)?;
+    let high = http::client::status(std::json_parse("{\"status\":599}")?)?;
+    let empty = http::client::body(std::json_parse("{\"body\":\"\"}")?)?;
+    let binary = http::client::body(std::json_parse("{\"body\":\"/w==\"}")?)?;
+    let encoded = std::bytes_to_hex(binary)?;
+    return std::Result::<Bool,std::Error>::Ok(low == 200 && high == 599 &&
+        std::bytes_len(empty) == 0 && encoded == "ff");
+}
+fn test_boundary_values() { require_true(boundary_values()); }
+fn header_values() -> std::Result<Bool,std::Error> {
+    let response = std::json_parse("{\"headers\":[[\"X-Test\",\"/w==\"],[\"X-Test\",\"\"]]}")?;
+    let first = http::client::header_at(response, 0)?;
+    let second = http::client::header_at(response, 1)?;
+    let hex = std::bytes_to_hex(first.value)?;
+    return std::Result::<Bool,std::Error>::Ok(first.name == "X-Test" &&
+        second.name == "X-Test" && hex == "ff" && std::bytes_len(second.value) == 0);
+}
+fn test_headers_preserve_duplicates_and_bytes() { require_true(header_values()); }
+fn rejected_header(input: String, index: Int) -> std::Result<Bool,std::Error> {
+    let response = std::json_parse(input)?;
+    let result = http::client::header_at(response, index);
+    match result {
+        std::Result::Ok(header) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(true); }
+    }
+}
+fn test_header_refusals() {
+    require_true(rejected_header("{}", 0));
+    require_true(rejected_header("{\"headers\":[]}", 0));
+    require_true(rejected_header("{\"headers\":[[\"X\",\"\"]]}", 0 - 1));
+    require_true(rejected_header("{\"headers\":[[\"X\"]]}", 0));
+    require_true(rejected_header("{\"headers\":[[1,\"\"]]}", 0));
+    require_true(rejected_header("{\"headers\":[[\"X\",false]]}", 0));
+    require_true(rejected_header("{\"headers\":[[\"X\",\"!!!!\"]]}", 0));
+}
+
+fn validate_value(input: String) -> std::Result<Bool,std::Error> {
+    let value = std::json_parse(input)?;
+    return http::client::validate(value);
+}
+fn rejected_response(input: String) -> std::Result<Bool,std::Error> {
+    let value = std::json_parse(input)?;
+    let result = http::client::validate(value);
+    match result {
+        std::Result::Ok(valid) => { return std::Result::<Bool,std::Error>::Ok(false); },
+        std::Result::Err(error) => { return std::Result::<Bool,std::Error>::Ok(true); }
+    }
+}
+fn test_complete_response_validation() {
+    require_true(validate_value("{\"status\":200,\"body\":\"\",\"headers\":[]}"));
+    require_true(validate_value("{\"status\":599,\"body\":\"/w==\",\"headers\":[[\"X\",\"\"]]}"));
+    require_true(rejected_response("{\"body\":\"\",\"headers\":[]}"));
+    require_true(rejected_response("{\"status\":200,\"headers\":[]}"));
+    require_true(rejected_response("{\"status\":200,\"body\":\"\"}"));
+    require_true(rejected_response("{\"status\":200,\"body\":\"\",\"headers\":false}"));
+    require_true(rejected_response("{\"status\":200,\"body\":\"\",\"headers\":[[\"X\",\"\"],[\"Y\",\"!!!!\"]]}"));
+    require_true(rejected_response("{\"status\":200,\"body\":\"\",\"headers\":[[\"X\",\"\"],false]}"));
+}
+
+fn test_denied_head() {
+    let result = http::client::start_head(47123, "/health");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_trailer_discard_get() {
+    let result = http::client::start_get_discarding_trailers(47123, "/health");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_post() {
+    let body = std::bytes_from_base64("AP8=");
+    match body {
+        std::Result::Ok(bytes) => {
+            let result = http::client::start_post(47123, "/health", bytes);
+            match result {
+                std::Result::Ok(value) => { let failed = 1 / 0; },
+                std::Result::Err(error) => {}
+            }
+        },
+        std::Result::Err(error) => { let failed = 1 / 0; }
+    }
+}
+
+fn test_denied_json_post() {
+    let result = http::client::start_post_json(47123, "/health", std::JsonValue::Null());
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_put() {
+    let body = std::bytes_from_base64("AP8=");
+    match body {
+        std::Result::Ok(bytes) => {
+            let result = http::client::start_put(47123, "/health", bytes);
+            match result {
+                std::Result::Ok(value) => { let failed = 1 / 0; },
+                std::Result::Err(error) => {}
+            }
+        },
+        std::Result::Err(error) => { let failed = 1 / 0; }
+    }
+}
+
+fn test_denied_json_put() {
+    let result = http::client::start_put_json(47123, "/health", std::JsonValue::Null());
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_patch() {
+    let body = std::bytes_from_base64("AP8=");
+    match body {
+        std::Result::Ok(bytes) => {
+            let result = http::client::start_patch(47123, "/health", bytes);
+            match result {
+                std::Result::Ok(value) => { let failed = 1 / 0; },
+                std::Result::Err(error) => {}
+            }
+        },
+        std::Result::Err(error) => { let failed = 1 / 0; }
+    }
+}
+
+fn test_denied_json_patch() {
+    let result = http::client::start_patch_json(47123, "/health", std::JsonValue::Null());
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_get_with_accept() {
+    let result = http::client::start_get_with_accept(47123, "/health", "application/json");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+fn test_denied_json_post_with_accept() {
+    let result = http::client::start_post_json_with_accept(47123, "/health", std::JsonValue::Null(), "application/json");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_delete() {
+    let result = http::client::start_delete(47123, "/health");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_options() {
+    let result = http::client::start_options(47123, "/health");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_post_text() {
+    let result = http::client::start_post_text(47123, "/health", "λ");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_put_text() {
+    let result = http::client::start_put_text(47123, "/health", "λ");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_patch_text() {
+    let result = http::client::start_patch_text(47123, "/health", "λ");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}
+
+fn test_denied_get_with_origin() {
+    let result = http::client::start_get_with_origin(47123, "/health", "https://client.example");
+    match result {
+        std::Result::Ok(value) => { let failed = 1 / 0; },
+        std::Result::Err(error) => {}
+    }
+}

@@ -1,0 +1,6 @@
+[project]
+name = "sovra-http-client"
+entry = "main.svr"
+
+[modules]
+client = "client.svr"

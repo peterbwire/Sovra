@@ -107,3 +107,26 @@ shared synchronous/pending job ceiling to 0, 1 or 2 (default 2). Zero disables
 launches and returns authentication unavailable; it does not bypass verification.
 Larger, negative, fractional or mistyped values refuse policy loading. See
 [command verification](http-command-authentication-v4.md).
+
+## Experimental explicit-address TLS grants
+
+The approved [explicit-address strategy](../design/G14_REMOTE_HTTPS_PLAN.md) adds
+optional `remote_tls_clients`: exact alias/address/port/server_name/trust_file/
+connect_ms fields. It shares the 16-grant and alias namespace with `tls_clients`.
+Addresses must be canonical dotted-decimal IPv4; 0/8, multicast, reserved 240/4,
+limited broadcast and link-local destinations refuse. Explicit private/loopback
+addresses are permitted metadata. Connect caps must be integers in 1–250 ms.
+Both lists are structurally validated before any trust file is read. Existing
+trust loading and snapshot rules apply; omitted lists grant nothing.
+
+The trusted host now connects to the captured address and port through TLS.
+Certificate name and trust verification remain mandatory. One connect attempt
+uses the minimum of connect_ms, remaining aggregate deadline and network time
+allowance. Cancellation cannot interrupt that blocking syscall; OS scheduling
+prevents a hard wall-clock bound. Existing local grants keep their 50 ms cap.
+No DNS, retries, proxy use or plaintext fallback is added. Public loopback socket
+APIs remain loopback-only. Independent 127.0.0.2 peer tests verify destination
+selection, including source/CLI and source-free native consumers. Actual
+cross-machine/routed-network acceptance remains open. The full expanded Linux
+suite passed at `08566d1`; see [qualification](../G14_QUALIFICATION.md).
+Older binaries reject the new policy field.

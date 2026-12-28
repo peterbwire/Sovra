@@ -1,0 +1,6 @@
+[project]
+name = "server-reader-tests"
+entry = "main.svr"
+
+[dependencies.server]
+path = "../../../stdlib/http-server"

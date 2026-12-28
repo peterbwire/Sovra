@@ -37,6 +37,8 @@ jobs:
           python-version: '3.12'
       - name: Documentation target checker regressions
         run: node scripts/test-doc-links.mjs
+      - name: Independent TLS peer cancellation cleanup regressions
+        run: python -m unittest discover -s scripts/tests -p test_tls_peer_io.py
       - name: Vendor integrity checker regressions
         run: node scripts/test-vendored-dependencies.mjs
       - name: Source package vendor archive boundaries
@@ -293,13 +295,14 @@ jobs:
           if-no-files-found: error
 
   g14-evidence:
-    name: G14 loopback HTTP evidence (${{ matrix.os }})
+    name: G14 Linux HTTP/HTTPS evidence (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # Rust allows four hours; retain an hour for other stages and artifact upload.
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -315,8 +318,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Qualification failure and drift regressions
         run: python -m unittest discover -s scripts/tests -p test_qualify_g14.py
-      - name: Qualify frozen-source loopback HTTP subset
-        run: python scripts/qualify-g14.py
+      - name: Qualify frozen-source Linux HTTP/HTTPS subset
+        run: python scripts/qualify-g14.py --rust-timeout 14400
       - name: Upload G14 evidence including failures
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,50 +1,36 @@
+use http::client;
 fn call(input: String) -> std::Result<std::JsonValue, std::Error> {
     let request = std::json_parse(input)?;
     return std::host_call(request);
 }
-fn field(value: std::JsonValue, key: String) -> std::JsonValue {
+fn handle_id(value: std::JsonValue) -> Int {
     match value {
-        std::JsonValue::Object(items) => {
-            let found = std::map_get(items, key);
-            match found {
-                std::Option::Some(item) => { return item; },
-                std::Option::None() => { return std::JsonValue::Null(); }
-            }
-        },
-        std::JsonValue::Null() => { return std::JsonValue::Null(); },
-        std::JsonValue::Bool(item) => { return std::JsonValue::Null(); },
-        std::JsonValue::Int(item) => { return std::JsonValue::Null(); },
-        std::JsonValue::Float(item) => { return std::JsonValue::Null(); },
-        std::JsonValue::String(item) => { return std::JsonValue::Null(); },
-        std::JsonValue::Array(items) => { return std::JsonValue::Null(); }
-    }
-}
-fn text(value: std::JsonValue) -> String {
-    match value {
-        std::JsonValue::String(item) => { return item; },
-        std::JsonValue::Null() => { return ""; },
-        std::JsonValue::Bool(item) => { return ""; },
-        std::JsonValue::Int(item) => { return ""; },
-        std::JsonValue::Float(item) => { return ""; },
-        std::JsonValue::Array(items) => { return ""; },
-        std::JsonValue::Object(items) => { return ""; }
+        std::JsonValue::Int(item) => { return item; },
+        std::JsonValue::Null() => { return 0; },
+        std::JsonValue::Bool(item) => { return 0; },
+        std::JsonValue::Float(item) => { return 0; },
+        std::JsonValue::String(item) => { return 0; },
+        std::JsonValue::Array(items) => { return 0; },
+        std::JsonValue::Object(items) => { return 0; },
     }
 }
 fn health() -> std::Result<Bool, std::Error> {
-    let owner = call("{\"version\":4,\"op\":\"http.get\",\"port\":47123,\"target\":\"/health\"}")?;
-    let handle = std::json_stringify(owner)?;
+    let owner = http::client::start_get(47123, "/health")?;
+    let handle = handle_id(owner);
+    if handle <= 0 { return std::Result::<Bool,std::Error>::Ok(false); }
     let outcome = exchange(handle);
-    let closed = call("{\"version\":4,\"op\":\"net.close\",\"handle\":" + handle + "}");
+    let closed = http::client::close(handle);
     return outcome;
 }
-fn exchange(handle: String) -> std::Result<Bool, std::Error> {
+fn exchange(handle: Int) -> std::Result<Bool, std::Error> {
     let mut polls = 0;
     while polls < 512 {
-        let response = call("{\"version\":4,\"op\":\"http.poll_client_response\",\"handle\":" + handle + "}")?;
-        let status = field(response, "status");
-        if std::json_stringify(status)? != "null" {
-            let body = std::bytes_from_base64(text(field(response, "body")))?;
-            let valid = std::json_stringify(status)? == "200" && std::bytes_to_utf8(body)? == "{\"ok\":true}";
+        let response = http::client::poll(handle)?;
+        if std::json_stringify(response)? != "null" {
+            let checked = http::client::validate(response)?;
+            let status = http::client::status(response)?;
+            let body = http::client::body(response)?;
+            let valid = status == 200 && std::bytes_to_utf8(body)? == "{\"ok\":true}";
             return std::Result::<Bool,std::Error>::Ok(valid);
         }
         let yielded = call("{\"version\":4,\"op\":\"net.yield\"}")?;

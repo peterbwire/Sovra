@@ -1,4 +1,4 @@
-//! Trusted embedding foundation for bounded owned IPv4 loopback sockets.
+//! Bounded owned IPv4 sockets: public loopback APIs and private granted TLS connects.
 //! No VM, source or CLI authority is installed by this module.
 use super::HostError;
 use std::{
@@ -55,7 +55,7 @@ impl NetworkLimits {
     }
 }
 #[derive(Debug)]
-struct Slot(Arc<AtomicUsize>);
+pub(super) struct Slot(Arc<AtomicUsize>);
 impl Slot {
     fn reserve(count: &Arc<AtomicUsize>, maximum: usize) -> Result<Self, HostError> {
         let mut current = count.load(Ordering::Acquire);
@@ -140,18 +140,49 @@ impl LoopbackNetwork {
         if !self.connect_ports.contains(&port) {
             return Ok(Err(error("authority", "destination port was not granted")));
         }
+        self.connect_admitted(
+            SocketAddrV4::new(Ipv4Addr::LOCALHOST, port),
+            Duration::from_millis(self.limits.milliseconds.min(50)),
+            &mut checkpoint,
+        )
+    }
+    // Only validated TLS grants may reach this path; it never changes plaintext grants.
+    pub(super) fn connect_tls<E>(
+        &self,
+        grant: &super::TlsClientGrant,
+        deadline: Instant,
+        checkpoint: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<LoopbackStream, HostError>, E> {
+        self.connect_admitted(
+            SocketAddrV4::new(grant.address(), grant.port()),
+            deadline
+                .saturating_duration_since(Instant::now())
+                .min(Duration::from_millis(
+                    self.limits
+                        .milliseconds
+                        .min(u64::from(grant.remote_connect_ms().unwrap_or(50))),
+                )),
+            checkpoint,
+        )
+    }
+    fn connect_admitted<E>(
+        &self,
+        destination: SocketAddrV4,
+        timeout: Duration,
+        mut checkpoint: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<LoopbackStream, HostError>, E> {
         if !cfg!(target_os = "linux") {
-            return Ok(Err(error("unsupported", "loopback connect requires Linux")));
+            return Ok(Err(error("unsupported", "network connect requires Linux")));
         }
+        let deadline = Instant::now() + timeout;
         checkpoint()?;
-        let timeout = Duration::from_millis(self.limits.milliseconds.min(50));
         let result = (|| {
+            let timeout = deadline.saturating_duration_since(Instant::now());
             if timeout.is_zero() {
                 return Err(error("timeout", "connect deadline exceeded"));
             }
             let slot = Slot::reserve(&self.streams, self.limits.streams)?;
-            let destination = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port).into();
-            let start = Instant::now();
+            let destination = destination.into();
             let socket = TcpStream::connect_timeout(&destination, timeout).map_err(|e| {
                 if e.kind() == io::ErrorKind::TimedOut {
                     error("timeout", "connect deadline exceeded")
@@ -160,7 +191,7 @@ impl LoopbackNetwork {
                 }
             })?;
             socket.set_nonblocking(true).map_err(io_error)?;
-            if start.elapsed() >= timeout {
+            if Instant::now() >= deadline {
                 return Err(error("timeout", "connect deadline exceeded"));
             }
             Ok(LoopbackStream {
@@ -300,7 +331,9 @@ pub enum NetworkRead {
     /// The peer closed its sending half; no bytes were read.
     Eof,
 }
-/// Unique accepted connection owner. It is not Clone, serializable or a copy VM value.
+/// Unique connection owner; the public name is retained for compatibility.
+/// Public construction is loopback-only; private TLS construction may use a granted address.
+/// It is not Clone, serializable or a copy VM value.
 #[derive(Debug)]
 pub struct LoopbackStream {
     socket: TcpStream,
@@ -308,6 +341,10 @@ pub struct LoopbackStream {
     limits: NetworkLimits,
 }
 impl LoopbackStream {
+    pub(super) fn into_tls_parts(self) -> (TcpStream, Slot, NetworkLimits) {
+        (self.socket, self._slot, self.limits)
+    }
+
     pub(super) fn read_limit(&self) -> usize {
         self.limits.bytes
     }

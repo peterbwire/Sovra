@@ -25,12 +25,67 @@ impl Fixture {
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         std::fs::create_dir_all(root.join("app")).unwrap();
+        let routing = root.join("http-routing");
+        std::fs::create_dir(&routing).unwrap();
+        for (name, source) in [
+            (
+                "sovra.toml",
+                include_str!("../stdlib/http-routing/sovra.toml"),
+            ),
+            ("main.svr", include_str!("../stdlib/http-routing/main.svr")),
+            (
+                "routes.svr",
+                include_str!("../stdlib/http-routing/routes.svr"),
+            ),
+        ] {
+            std::fs::write(routing.join(name), source).unwrap();
+        }
+        let readers = root.join("http-server-library");
+        std::fs::create_dir(&readers).unwrap();
+        for (name, source) in [
+            (
+                "sovra.toml",
+                include_str!("../stdlib/http-server/sovra.toml"),
+            ),
+            ("main.svr", include_str!("../stdlib/http-server/main.svr")),
+            (
+                "request.svr",
+                include_str!("../stdlib/http-server/request.svr"),
+            ),
+            (
+                "response.svr",
+                include_str!("../stdlib/http-server/response.svr"),
+            ),
+        ] {
+            std::fs::write(readers.join(name), source).unwrap();
+        }
+        let middleware = root.join("http-middleware");
+        std::fs::create_dir(&middleware).unwrap();
+        std::fs::write(
+            middleware.join("sovra.toml"),
+            include_str!("../stdlib/http-middleware/sovra.toml")
+                .replace("../http-server", "../http-server-library"),
+        )
+        .unwrap();
+        std::fs::write(
+            middleware.join("main.svr"),
+            include_str!("../stdlib/http-middleware/main.svr"),
+        )
+        .unwrap();
+        std::fs::write(
+            middleware.join("middleware.svr"),
+            include_str!("../stdlib/http-middleware/middleware.svr"),
+        )
+        .unwrap();
         let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = probe.local_addr().unwrap().port();
         drop(probe);
         std::fs::write(
             root.join("app/sovra.toml"),
-            include_str!("../examples/http-loopback/app/sovra.toml"),
+            include_str!("../examples/http-loopback/app/sovra.toml")
+                .replace("../../../stdlib/http-routing", "../http-routing")
+                .replace("../../../stdlib/http-server", "../http-server-library")
+                .replace("../../../stdlib/http-middleware", "../http-middleware"),
         )
         .unwrap();
         std::fs::write(
@@ -38,7 +93,7 @@ impl Fixture {
             include_str!("../examples/http-loopback/app/main.svr")
                 .replace("47123", &port.to_string())
                 .replace("serve(13)", "serve(6)")
-                .replace("    if target == \"/health\"", "    if target == \"/identity\" { let output = std::json_stringify(request)?; return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 200, body: output}); }\n    if target == \"/health\""),
+                .replace("    if route == 1", "    if target == \"/identity\" { let output = std::json_stringify(request)?; return std::Result::<Reply<String>, std::Error>::Ok(Reply::<String>{status: 200, body: output}); }\n    if route == 1"),
         )
         .unwrap();
         std::fs::write(root.join("key"), FIXTURE_SECRET).unwrap();
@@ -418,6 +473,10 @@ fn native_delegates_authentication_without_project_node_or_embedded_credentials(
         .windows(FIXTURE_SECRET.len())
         .any(|part| part == FIXTURE_SECRET.as_bytes()));
     std::fs::remove_dir_all(f.root.join("app")).unwrap();
+    // The executable must also run without its local routing dependency source.
+    std::fs::remove_dir_all(f.root.join("http-routing")).unwrap();
+    std::fs::remove_dir_all(f.root.join("http-server-library")).unwrap();
+    std::fs::remove_dir_all(f.root.join("http-middleware")).unwrap();
     let mut server = Command::new(&exe);
     server
         .arg("--host-policy")

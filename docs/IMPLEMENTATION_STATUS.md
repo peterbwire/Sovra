@@ -31,6 +31,27 @@ not rerun for this audit. Historical passing counts belong to their recorded
 revisions, especially [G13 qualification](G13_QUALIFICATION.md) and
 [G14 qualification](G14_QUALIFICATION.md).
 
+## Latest G14 qualification — 2026-12-24
+
+The expanded Linux profile passed at `08566d1`: 24 stages and 903 Rust tests across
+23 targets, without failures, ignored or filtered tests. Exact source hashes
+remained unchanged. The existing `--rust-timeout 14400` allowance permitted the
+full run to complete; the earlier two-hour timeout remains recorded as failed.
+See [commands, hashes and coverage](G14_QUALIFICATION.md). This includes the HTTPS
+library, explicit-address host/source/native cases and composed middleware.
+Cross-machine/routed-network, broader G14 features and other-platform gates remain
+open; this does not declare G14 or production readiness complete.
+
+## Historical G14 qualification — 2026-12-19
+
+The expanded Linux loopback HTTP/HTTPS profile passed at `74acd22`: all 24 stages,
+890 Rust tests across 23 targets, with no failures, ignored or filtered tests.
+Explicit TLS endpoint/trust grants, VM cancellation/materialization controls and
+source-free native HTTPS acceptance are included. See [retained evidence and
+commands](G14_QUALIFICATION.md). This closes the bounded Linux qualification gate,
+not G14 as a whole. Remote/DNS grants, inbound TLS, production trust/identity
+lifecycle and additional-platform runtime acceptance remain open.
+
 ## Completed bounded foundations
 
 - Rust lexer/parser/AST/semantic/IR pipeline, interpreter and inspectable IR;
@@ -72,7 +93,7 @@ Direct optimized machine-code lowering; a qualified Wasm/browser backend;
 general cross-compilation/mobile runtime; closures/function values and a reviewed
 general async/task/actor model; user-facing C/C++ FFI; comprehensive regex/logging/
 crypto/database/environment/system/numerical libraries; HTTP clients, general
-outbound TCP/UDP, WebSockets, HTTPS/TLS and distributed services; remote package
+remote TCP/UDP, WebSockets, production/remote HTTPS/TLS and distributed services; remote package
 resolution/registry/publication; complete developer command surface; debugger;
 stable provider-neutral AST/semantic/refactoring APIs; measured AI-agent benefit;
 GPU/tensors/inference framework; commercial Nova; self-hosting/bootstrap.
@@ -90,3 +111,19 @@ prerequisite confusion, incomplete platform evidence, one-shot signal semantics,
 and growth of the trusted dependency boundary. Correct the baseline first, then
 continue the bounded G14 authenticated signal-cleanup acceptance slice.
 See [backlog and affected files](ENGINEERING_BACKLOG.md).
+
+
+G14 HTTPS source checkpoint: the experimental Linux generic/data profile now
+accepts exact `https.get` requests through explicit endpoint aliases and captured
+trust. VM checkpoints propagate through TLS and response materialization remains
+subject to existing VM limits. See [scope and acceptance](reference/https-client-v4.md).
+This does not complete G14, production TLS or other-platform qualification.
+
+## Linux offline packaging recheck — 2026-12-23
+
+At `797329a`, source-vendor archive checks and relocated offline native-server
+acceptance passed, including empty-cache build and execution after installation/
+project removal with PATH cleared. See [exact-revision evidence](G14_QUALIFICATION.md).
+This is focused packaging evidence; the last full G14 checkpoint remains separate.
+Cross-machine HTTPS, full expanded qualification and other-platform runtime gates
+remain open.

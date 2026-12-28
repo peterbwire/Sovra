@@ -1,0 +1,41 @@
+name: G14 isolated-network HTTPS acceptance
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-https:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - uses: Swatinem/rust-cache@v2
+      - name: Build CLI from the checked-out source
+        run: cargo build --locked --bin svr
+      - name: Verify topology admission regressions
+        run: python3 -m unittest discover -s scripts/tests -p test_https_namespace.py
+      - name: Exercise private-link namespaces
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p target/checked-evidence/https-local-interface
+          sudo -n bash scripts/test-https-namespaces.sh 2>&1 | tee target/checked-evidence/https-local-interface/setup.log
+      - name: Retain successes and failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovra-g14-isolated-https
+          path: target/checked-evidence/https-local-interface/
+          if-no-files-found: error

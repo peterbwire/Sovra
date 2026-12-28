@@ -87,12 +87,15 @@ impl NetworkStopHandleV4 {
 #[derive(Debug)]
 pub struct NetworkHostV4 {
     network: LoopbackNetwork,
+    tls_clients: Vec<super::TlsClientGrant>,
     stop: NetworkStopHandleV4,
     draining: bool,
     drain_deadline: Option<std::time::Instant>,
     owners: BTreeMap<i64, Owner>,
     limits: NetworkLimits,
-    http: super::HttpExchangeLimits,
+    // Keep the public DataHostPolicy variants compact on every supported host.
+    // Limits remain uniquely owned and connections still receive value snapshots.
+    http: Box<super::HttpExchangeLimits>,
     http_access: Option<Box<super::HttpAccessPolicy>>,
     http_verifier: Option<super::http_authentication_v4::Verifier>,
     http_admission: Option<Box<super::http_admission_v4::HttpAdmission>>,
@@ -102,16 +105,186 @@ impl NetworkHostV4 {
     pub fn new(limits: NetworkLimits) -> Result<Self, HostError> {
         Ok(Self {
             network: LoopbackNetwork::new(limits)?,
+            tls_clients: Vec::new(),
             stop: NetworkStopHandleV4(Arc::new(AtomicBool::new(false))),
             draining: false,
             drain_deadline: None,
             owners: BTreeMap::new(),
             limits,
-            http: super::HttpExchangeLimits::DEFAULT,
+            http: Box::new(super::HttpExchangeLimits::DEFAULT),
             http_access: None,
             http_verifier: None,
             http_admission: None,
         })
+    }
+    pub(super) fn set_tls_clients(&mut self, grants: Vec<super::TlsClientGrant>) {
+        self.tls_clients = grants;
+    }
+    /// Inspect an explicitly captured TLS endpoint; no plaintext grant fallback.
+    pub fn tls_client(&self, alias: &str) -> Option<&super::TlsClientGrant> {
+        self.tls_clients.iter().find(|grant| grant.alias() == alias)
+    }
+    /// One trusted TLS exchange selected solely by a captured endpoint alias.
+    ///
+    /// No source operation is registered here. Plaintext/listen grants are not
+    /// consulted or changed. The original aggregate deadline covers connect,
+    /// handshake and exchange; the host's sticky stop flag controls every stage.
+    /// Raw transport leaves HTTP framing to the caller; use `https_get` for GET.
+    pub fn tls_exchange(
+        &self,
+        alias: &str,
+        request: &[u8],
+        max_response: usize,
+        limits: super::TlsHandshakeLimits,
+    ) -> Result<Vec<u8>, HostError> {
+        let deadline = std::time::Instant::now()
+            + std::time::Duration::from_millis(
+                self.limits
+                    .milliseconds
+                    .min(self.http.milliseconds)
+                    .min(30000),
+            );
+        self.tls_exchange_until(alias, request, max_response, limits, deadline, &mut || true)
+    }
+    fn tls_exchange_until(
+        &self,
+        alias: &str,
+        request: &[u8],
+        max_response: usize,
+        limits: super::TlsHandshakeLimits,
+        deadline: std::time::Instant,
+        checkpoint: &mut dyn FnMut() -> bool,
+    ) -> Result<Vec<u8>, HostError> {
+        host_tls_checkpoint(checkpoint)?;
+        let grant = self
+            .tls_client(alias)
+            .ok_or_else(|| error("authority", "TLS endpoint was not granted"))?;
+        if self.stop_requested() {
+            return Err(error("cancelled", "host stop requested"));
+        }
+        if self.draining {
+            return Err(error("draining", "host is draining"));
+        }
+        let maximum = super::TlsHandshakeLimits::default();
+        if request.len() > self.limits.bytes.min(65536)
+            || max_response > self.limits.bytes.min(65536)
+            || self.limits.bytes == 0
+            || limits.wire_bytes == 0
+            || limits.steps == 0
+            || limits.wire_bytes > maximum.wire_bytes
+            || limits.steps > maximum.steps
+        {
+            return Err(error("limit", "TLS exchange limits refused"));
+        }
+        let milliseconds = self
+            .limits
+            .milliseconds
+            .min(self.http.milliseconds)
+            .min(30000);
+        if milliseconds == 0 {
+            return Err(error("timeout", "TLS exchange deadline exceeded"));
+        }
+        let stream = self.network.connect_tls(grant, deadline, || {
+            host_tls_checkpoint(checkpoint)?;
+            if self.stop_requested() {
+                Err(error("cancelled", "host stop requested"))
+            } else if std::time::Instant::now() >= deadline {
+                Err(error("timeout", "TLS exchange deadline exceeded"))
+            } else {
+                Ok(())
+            }
+        })??;
+        let owner = super::tls_transport_v4::authenticate_granted_tls_with_checkpoint(
+            stream,
+            grant,
+            deadline,
+            &self.stop.0,
+            limits,
+            || host_tls_checkpoint(checkpoint),
+        )?
+        .map_err(tls_error)?;
+        owner
+            .exchange_with_checkpoint(request, max_response, &self.stop.0, || {
+                host_tls_checkpoint(checkpoint)
+            })?
+            .map_err(tls_error)
+    }
+    /// Trusted HTTPS GET with grant-derived Host/SNI/trust and existing HTTP framing.
+    /// No redirect following, caller headers or proxy support is enabled.
+    /// A clean TLS close is required before publishing parsed response metadata.
+    pub fn https_get(&self, alias: &str, target: &str) -> Result<J, HostError> {
+        self.https_get_checked(alias, target, &mut || true)
+    }
+    /// HTTPS GET with unchanged caller checkpoint errors outside host errors.
+    pub fn https_get_with_checkpoint<E>(
+        &self,
+        alias: &str,
+        target: &str,
+        mut checkpoint: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<J, HostError>, E> {
+        let mut failure = None;
+        let result = self.https_get_checked(alias, target, &mut || match checkpoint() {
+            Ok(()) => true,
+            Err(error) => {
+                failure = Some(error);
+                false
+            }
+        });
+        match failure {
+            Some(error) => Err(error),
+            None => Ok(result),
+        }
+    }
+    fn https_get_checked(
+        &self,
+        alias: &str,
+        target: &str,
+        checkpoint: &mut dyn FnMut() -> bool,
+    ) -> Result<J, HostError> {
+        host_tls_checkpoint(checkpoint)?;
+        let deadline = std::time::Instant::now()
+            + std::time::Duration::from_millis(
+                self.limits
+                    .milliseconds
+                    .min(self.http.milliseconds)
+                    .min(30000),
+            );
+        let grant = self
+            .tls_client(alias)
+            .ok_or_else(|| error("authority", "TLS endpoint was not granted"))?;
+        let request =
+            super::http_client_v4::tls_get_request(grant, target, self.http.request.head_bytes)?;
+        let mut parser = super::HttpClientBuffer::new(self.http.request)
+            .map_err(|e| error(e.code, e.message))?;
+        let wire = self.tls_exchange_until(
+            alias,
+            &request,
+            self.limits.bytes.min(65536),
+            super::TlsHandshakeLimits {
+                steps: self.http.io_operations,
+                ..super::TlsHandshakeLimits::default()
+            },
+            deadline,
+            checkpoint,
+        )?;
+        host_tls_checkpoint(checkpoint)?;
+        parser
+            .feed(&wire, true)
+            .map_err(|e| error(e.code, e.message))?;
+        let response = parser
+            .response()
+            .map_err(|e| error(e.code, e.message))?
+            .ok_or_else(|| error("truncated", "HTTPS response incomplete"))?;
+        host_tls_checkpoint(checkpoint)?;
+        let result = encode_client_response(response)?;
+        host_tls_checkpoint(checkpoint)?;
+        if self.stop_requested() {
+            return Err(error("cancelled", "host stop requested"));
+        }
+        if std::time::Instant::now() >= deadline {
+            return Err(error("timeout", "HTTPS exchange deadline exceeded"));
+        }
+        Ok(result)
     }
     /// Obtain a supervisor capability bound only to this execution scope.
     pub fn stop_handle(&self) -> NetworkStopHandleV4 {
@@ -201,7 +374,7 @@ impl NetworkHostV4 {
                 "HTTP limits must be configured before socket creation",
             ));
         }
-        self.http = limits;
+        *self.http = limits;
         Ok(())
     }
     /// Configure trusted HTTP head admission before creating socket owners.
@@ -266,7 +439,7 @@ impl NetworkHostV4 {
     ) -> Result<Result<J, HostError>, E> {
         checkpoint()?;
         let fields = match request {
-            J::Object(fields) if fields.len() <= 6 => fields,
+            J::Object(fields) if fields.len() <= 8 => fields,
             _ => return Ok(Err(error("input", "bounded request object required"))),
         };
         let get = |name: &str| {
@@ -286,7 +459,21 @@ impl NetworkHostV4 {
             };
             let allowed: &[&str] = match op {
                 "net.listen" | "net.connect" => &["version", "op", "port"],
-                "http.get" => &["version", "op", "port", "target"],
+                "https.get" => &["version", "op", "endpoint", "target"],
+                "http.get" if fields.iter().any(|(key, _)| key == "discard_trailers") => {
+                    &["version", "op", "port", "target", "discard_trailers"]
+                }
+                "http.post" | "http.put" | "http.patch"
+                    if fields.iter().any(|(key, _)| key == "content_type") =>
+                {
+                    &["version", "op", "port", "target", "body", "content_type"]
+                }
+                "http.post" | "http.put" | "http.patch" => {
+                    &["version", "op", "port", "target", "body"]
+                }
+                "http.get" | "http.head" | "http.delete" | "http.options" => {
+                    &["version", "op", "port", "target"]
+                }
                 "net.drain_for" => &["version", "op", "milliseconds"],
                 "net.yield"
                 | "net.drain"
@@ -311,11 +498,25 @@ impl NetworkHostV4 {
                     ))
                 }
             };
-            if fields.len() != allowed.len() {
+            let constructed = matches!(
+                op,
+                "http.get"
+                    | "http.head"
+                    | "http.delete"
+                    | "http.options"
+                    | "http.post"
+                    | "http.put"
+                    | "http.patch"
+            );
+            let has_accept = constructed && fields.iter().any(|(key, _)| key == "accept");
+            let has_origin = constructed && fields.iter().any(|(key, _)| key == "origin");
+            if fields.len() != allowed.len() + usize::from(has_accept) + usize::from(has_origin) {
                 return Err(error("input", "request field count mismatch"));
             }
             for (index, (key, _)) in fields.iter().enumerate() {
-                if !allowed.contains(&key.as_str())
+                if !(allowed.contains(&key.as_str())
+                    || (has_accept && key == "accept")
+                    || (has_origin && key == "origin"))
                     || fields[..index].iter().any(|(other, _)| other == key)
                 {
                     return Err(error("input", "unknown or duplicate request field"));
@@ -327,6 +528,25 @@ impl NetworkHostV4 {
             Ok(op) => op,
             Err(e) => return Ok(Err(e)),
         };
+        if op == "https.get" {
+            let endpoint = match get("endpoint") {
+                Ok(J::String(value))
+                    if !value.is_empty()
+                        && value.len() <= 64
+                        && value
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') =>
+                {
+                    value
+                }
+                _ => return Ok(Err(error("input", "bounded TLS endpoint alias required"))),
+            };
+            let target = match get("target") {
+                Ok(J::String(value)) => value,
+                _ => return Ok(Err(error("input", "HTTPS target String required"))),
+            };
+            return self.https_get_with_checkpoint(endpoint, target, checkpoint);
+        }
         if op == "net.stop_requested" {
             return Ok(Ok(J::Bool(self.stop_requested())));
         }
@@ -356,7 +576,19 @@ impl NetworkHostV4 {
         if op == "net.drain" {
             return Ok(Ok(J::Int(self.begin_drain() as i64)));
         }
-        if matches!(op, "net.listen" | "net.connect" | "http.get") && self.draining {
+        if matches!(
+            op,
+            "net.listen"
+                | "net.connect"
+                | "http.get"
+                | "http.head"
+                | "http.delete"
+                | "http.options"
+                | "http.post"
+                | "http.put"
+                | "http.patch"
+        ) && self.draining
+        {
             return Ok(Err(error(
                 "draining",
                 "network listener admission is draining",
@@ -380,7 +612,31 @@ impl NetworkHostV4 {
             checkpoint()?;
             return Ok(Ok(J::Null));
         }
-        if op == "http.get" {
+        if matches!(
+            op,
+            "http.get"
+                | "http.head"
+                | "http.delete"
+                | "http.options"
+                | "http.post"
+                | "http.put"
+                | "http.patch"
+        ) {
+            let method = match op {
+                "http.head" => "HEAD",
+                "http.delete" => "DELETE",
+                "http.options" => "OPTIONS",
+                "http.post" => "POST",
+                "http.put" => "PUT",
+                "http.patch" => "PATCH",
+                _ => "GET",
+            };
+            let head_request = method == "HEAD";
+            let discard_trailers = match fields.iter().find(|(key, _)| key == "discard_trailers") {
+                None => false,
+                Some((_, J::Bool(value))) => *value,
+                _ => return Ok(Err(error("input", "discard_trailers Bool required"))),
+            };
             let port = match get("port") {
                 Ok(J::Int(n)) => match u16::try_from(*n) {
                     Ok(port) => port,
@@ -392,10 +648,69 @@ impl NetworkHostV4 {
                 Ok(J::String(target)) => target,
                 _ => return Ok(Err(error("input", "client target String required"))),
             };
-            let bytes = match super::http_client_v4::client_get_request(
+            let content_type = match fields.iter().find(|(key, _)| key == "content_type") {
+                None => "application/octet-stream",
+                Some((_, J::String(value)))
+                    if matches!(
+                        value.as_str(),
+                        "application/octet-stream"
+                            | "application/json"
+                            | "text/plain; charset=utf-8"
+                    ) =>
+                {
+                    value.as_str()
+                }
+                _ => {
+                    return Ok(Err(error(
+                        "input",
+                        "supported body-request content_type String required",
+                    )))
+                }
+            };
+            let accept = match fields.iter().find(|(key, _)| key == "accept") {
+                None => None,
+                Some((_, J::String(value)))
+                    if matches!(
+                        value.as_str(),
+                        "application/json" | "application/octet-stream" | "text/plain"
+                    ) =>
+                {
+                    Some(value.as_str())
+                }
+                _ => return Ok(Err(error("input", "supported Accept String required"))),
+            };
+            let origin = match fields.iter().find(|(key, _)| key == "origin") {
+                None => None,
+                Some((_, J::String(value)))
+                    if super::http_access_v4::valid_origin(value.as_bytes()) =>
+                {
+                    Some(value.as_str())
+                }
+                _ => {
+                    return Ok(Err(error(
+                        "input",
+                        "bounded serialized Origin String required",
+                    )))
+                }
+            };
+            let body = if matches!(op, "http.post" | "http.put" | "http.patch") {
+                match get("body").and_then(|value| {
+                    super::http_exchange_v4::decode(value, self.http.request.body_bytes)
+                }) {
+                    Ok(bytes) => Some(bytes),
+                    Err(e) => return Ok(Err(e)),
+                }
+            } else {
+                None
+            };
+            let bytes = match super::http_client_v4::client_request(
                 port,
                 target,
                 self.http.request.head_bytes,
+                method,
+                body.as_deref(),
+                content_type,
+                super::http_client_v4::ClientRequestHeaders { accept, origin },
             ) {
                 Ok(bytes) => bytes,
                 Err(e) => return Ok(Err(e)),
@@ -425,6 +740,8 @@ impl NetworkHostV4 {
                         self.http.request,
                         deadline,
                         bytes,
+                        head_request,
+                        discard_trailers,
                     )?;
                     self.owners.insert(
                         handle,
@@ -629,7 +946,7 @@ impl NetworkHostV4 {
                                 stream,
                                 accepted,
                                 self.limits,
-                                self.http,
+                                *self.http,
                             ) {
                                 Ok(pending) => pending,
                                 Err(e) => return Ok(Err(e)),
@@ -640,7 +957,7 @@ impl NetworkHostV4 {
                             stream,
                             accepted,
                             self.limits,
-                            self.http,
+                            *self.http,
                             checkpoint,
                         );
                     }
@@ -648,7 +965,7 @@ impl NetworkHostV4 {
                         stream,
                         accepted,
                         self.limits,
-                        self.http,
+                        *self.http,
                     ) {
                         Ok(pending) => pending,
                         Err(e) => return Ok(Err(e)),
@@ -978,6 +1295,9 @@ fn client_response_value(reader: &super::HttpClientReader) -> Result<J, HostErro
         .response()
         .map_err(|e| error(e.code, e.message))?
         .ok_or_else(|| error("input", "client response incomplete"))?;
+    encode_client_response(response)
+}
+fn encode_client_response(response: super::HttpClientResponse<'_>) -> Result<J, HostError> {
     let mut headers = Vec::new();
     for (name, value) in &response.head().headers {
         headers.push(J::Array(vec![
@@ -993,4 +1313,25 @@ fn client_response_value(reader: &super::HttpClientReader) -> Result<J, HostErro
             J::String(super::http_exchange_v4::encode(response.body())?),
         ),
     ]))
+}
+
+fn tls_error(value: super::TlsHandshakeError) -> HostError {
+    use super::TlsHandshakeError as E;
+    let code = match value {
+        E::Configuration(_) | E::Policy => "policy",
+        E::Timeout => "timeout",
+        E::Cancelled => "cancelled",
+        E::Limit => "limit",
+        E::Io => "io",
+        E::Tls => "tls",
+    };
+    error(code, "TLS exchange failed")
+}
+
+fn host_tls_checkpoint(checkpoint: &mut dyn FnMut() -> bool) -> Result<(), HostError> {
+    if checkpoint() {
+        Ok(())
+    } else {
+        Err(error("cancelled", "caller checkpoint interrupted TLS"))
+    }
 }
