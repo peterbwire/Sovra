@@ -126,7 +126,7 @@ reviewed; alert severity alone does not establish exploitability. macOS cancella
 was runner capacity, not a passing platform check. Recheck GitHub before each push.
 
 
-## Windows cancellation fixture follow-up — 2026-12-27
+## Windows cancellation fixture follow-up — 2026-12-28
 
 Run 52148501734 at `f1e82cf` passed Windows Clippy, macOS CI and both G14 Linux
 jobs. Windows then failed `caller_checkpoint_error_discards_authenticated_partial_response`:

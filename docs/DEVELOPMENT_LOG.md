@@ -14909,7 +14909,7 @@ This focused change requires fresh CI and does not transfer those earlier full-r
 results to its new source revision.
 
 
-## 2026-12-27 — Windows TLS cancellation peer cleanup
+## 2026-12-28 — Windows TLS cancellation peer cleanup
 
 Checked GitHub before continuing. On `f1e82cf`, Windows Clippy passed; macOS, Linux,
 both G13 profiles, both G14 profiles and Rust 1.74 jobs passed. Windows job
