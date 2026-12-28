@@ -384,7 +384,7 @@ and missed-bug rates remain unmeasured. Further benchmark expansion is deferred.
 
 Master directive additions (proposed; see backlog IDs):
 
-- [ ] Clear current CI blockers before final G14 qualification: verify the Windows policy-layout Clippy fix on Windows, triage the 34 vendored-code CodeQL findings without blanket suppression, and obtain actual macOS runner evidence. Linux successes and cancelled/skipped jobs do not close these gates.
+- [ ] Clear current CI blockers before final G14 qualification: finish Windows execution and triage the 34 vendored-code CodeQL findings without blanket suppression. At `f1e82cf`, Windows Clippy and macOS CI passed, but the Windows TLS cancellation fixture failed on a connection-reset cleanup. Its focused fixture fix requires fresh CI; earlier successes do not qualify later revisions.
 
 - [x] A01 qualified authenticated SIGINT/SIGTERM shutdown with a pending verifier for Linux CLI and project-free native launches. See [signal evidence](reference/http-signal-launch-v4.md).
 - [x] Exercise the [loopback client](design/G14_LOOPBACK_CLIENT.md) against the Sovra HTTP server through both CLI and project-free native execution in the Linux G14 suite (A09).

@@ -1,5 +1,6 @@
 """Independent Python/OpenSSL peer. All private material is public test-only data."""
 import pathlib, socket, ssl, sys
+from peer_io import wait_for_application_close
 mode = sys.argv[1]
 root = pathlib.Path(__file__).parent
 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -105,7 +106,9 @@ with socket.socket() as listener:
                                 raw.sendall(data[offset:offset + 7])
                             if mode == 'app-truncate': raw.shutdown(socket.SHUT_WR)
                             if mode == 'app-partial': print('partial response sent', flush=True)
-                            while raw.recv(4096): pass
+                            # Cancellation after the progress marker may close with RST on Windows.
+                            # Handshake, request verification and response writes remain strict.
+                            wait_for_application_close(raw, allow_reset=(mode == 'app-partial'))
                         print('peer verified authenticated application exchange', flush=True)
                         sys.exit(0)
                     # No application bytes may be sent by the handshake-only owner.

@@ -124,3 +124,15 @@ limits. Existing focused Linux policy/host/TLS/admission/exchange tests pass.
 Keep vendor files and scanner policy unchanged until findings are individually
 reviewed; alert severity alone does not establish exploitability. macOS cancellation
 was runner capacity, not a passing platform check. Recheck GitHub before each push.
+
+
+## Windows cancellation fixture follow-up — 2026-12-27
+
+Run 52148501734 at `f1e82cf` passed Windows Clippy, macOS CI and both G14 Linux
+jobs. Windows then failed `caller_checkpoint_error_discards_authenticated_partial_response`:
+the independent peer rejected the TCP reset following explicit caller cancellation.
+The fixture now admits that reset only during cleanup after verified request and
+sent-response progress markers. Runtime/TLS implementation and existing Rust
+assertions are unchanged. Four deterministic helper tests cover strict EOF/reset/
+timeout/error behavior, and all thirteen TLS transport tests pass locally. Verify
+this fix on Windows before closing the execution gate. CodeQL findings remain open.

@@ -14907,3 +14907,34 @@ heading fragments were not checked. Rechecked GitHub before pushing: the previou
 Windows failure and macOS cancellation remain; both previous G14 Linux jobs passed.
 This focused change requires fresh CI and does not transfer those earlier full-run
 results to its new source revision.
+
+
+## 2026-12-27 — Windows TLS cancellation peer cleanup
+
+Checked GitHub before continuing. On `f1e82cf`, Windows Clippy passed; macOS, Linux,
+both G13 profiles, both G14 profiles and Rust 1.74 jobs passed. Windows job
+161253688216 in run 52148501734 failed its existing
+`caller_checkpoint_error_discards_authenticated_partial_response` test: the peer
+printed the verified request and partial-response markers, then rejected a TCP
+reset while awaiting cancellation cleanup. The observer consequently received EOF
+instead of the final peer verification marker. This is the before-fix CI regression.
+
+Added a small independent-peer I/O helper. Only the `app-partial` cancellation path
+opts into accepting ConnectionResetError, after successful response writes and its
+progress marker. Other modes retain strict reset handling; timeout, TLS, broken-pipe
+and other I/O errors still propagate. Handshake/request/response assertions, caller
+error identity assertions and runtime implementation are unchanged. No test skip,
+lint suppression or cryptographic behavior change was introduced.
+
+Validation: `python3 -m unittest discover -s scripts/tests -p test_tls_peer_io.py`
+passed four deterministic tests. `cargo test --locked --test tls_transport_v4`
+passed all thirteen tests with no failures, ignored or filtered cases; retained log:
+`target/tls-transport-peer-cleanup.log`. The focused helper suite is now included in
+all three CI Rust-check matrix jobs. Parsed CI YAML and verified its test step.
+Windows execution of the fix requires the subsequent hosted run; no local Windows
+pass or new full qualification is claimed. CodeQL triage remains open.
+
+Documentation target validation passed (390 Markdown files, 1,971 local links),
+as did `git diff --check`; external URLs and fragments were not checked. Rechecked
+GitHub before pushing: the prior run remains failed only in Windows execution,
+with the other completed platform/profile jobs successful. No merge performed.

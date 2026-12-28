@@ -37,6 +37,8 @@ jobs:
           python-version: '3.12'
       - name: Documentation target checker regressions
         run: node scripts/test-doc-links.mjs
+      - name: Independent TLS peer cancellation cleanup regressions
+        run: python -m unittest discover -s scripts/tests -p test_tls_peer_io.py
       - name: Vendor integrity checker regressions
         run: node scripts/test-vendored-dependencies.mjs
       - name: Source package vendor archive boundaries
